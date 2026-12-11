@@ -1,0 +1,62 @@
+{
+    "format": "echo-tables",
+    "version": 1,
+    "title": "潮汐之下速查",
+    "tables": [
+        {
+            "id": "mood_presets",
+            "title": "预设心境",
+            "file": "mood_presets.json",
+            "fields": {
+                "key": "id",
+                "title": "alias",
+                "subtitle": "text"
+            },
+            "group": "aspect",
+            "tags": ["aspect"],
+            "search": ["alias", "text", "aspect"],
+            "labels": {
+                "alias": "别名",
+                "text": "心境原句",
+                "aspect": "面向"
+            },
+            "hide": ["id"]
+        },
+        {
+            "id": "dream_echoes",
+            "title": "梦境回声",
+            "file": "dream_echoes.json",
+            "fields": {
+                "key": "name",
+                "title": "name",
+                "body": [
+                    "trigger",
+                    "outcomes.critical_success",
+                    "outcomes.success",
+                    "outcomes.partial_success",
+                    "outcomes.critical_failure"
+                ]
+            },
+            "tags": ["tones"],
+            "search": [
+                "name",
+                "tones",
+                "trigger",
+                "outcomes.critical_success",
+                "outcomes.success",
+                "outcomes.partial_success",
+                "outcomes.critical_failure"
+            ],
+            "labels": {
+                "name": "动作",
+                "tones": "对应基调",
+                "trigger": "触发条件",
+                "outcomes.critical_success": "大成功",
+                "outcomes.success": "成功",
+                "outcomes.partial_success": "部分成功",
+                "outcomes.critical_failure": "大失败"
+            },
+            "hide": ["outcomes"]
+        }
+    ]
+}
