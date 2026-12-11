@@ -21,6 +21,16 @@
     --gold: #dfbc56;
     --error: #ffab97;
 }
+@media (forced-colors: none) {
+    :root {
+        --scroll-thumb: color-mix(in srgb, var(--ink) 38%, transparent);
+        scrollbar-width: thin;
+        scrollbar-color: transparent transparent;
+    }
+    :root:is(.page-scrolling, .page-scrollbar-hover) {
+        scrollbar-color: var(--scroll-thumb) transparent;
+    }
+}
 * {
     box-sizing: border-box;
 }

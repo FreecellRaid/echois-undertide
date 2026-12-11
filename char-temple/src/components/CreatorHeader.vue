@@ -16,6 +16,7 @@ const rearFish = Array.from({ length: 8 }, (_, index) => {
     const school = Math.floor(index / 4);
     return {
         layer: "rear",
+        xOffset: 0,
         top: 14 + (position % 2) * 9 + Math.random() * 7,
         size: 15 + Math.random() * 14,
         duration: 14 + Math.random() * 2,
@@ -26,7 +27,8 @@ const rearFish = Array.from({ length: 8 }, (_, index) => {
 });
 const frontFish = Array.from({ length: 3 }, (_, index) => ({
     layer: "front",
-    top: 5 + Math.random() * 24,
+    xOffset: index < 2 ? -8 : 8,
+    top: 5 + Math.random() * 24 + (index < 2 ? -5 : 7),
     size: 34 + Math.random() * 18,
     duration: 7 + Math.random() * 4,
     delay: -(1.2 + index * 3 + Math.random() * 2.2),
@@ -99,6 +101,7 @@ onUnmounted(() => window.removeEventListener("scroll", highlight));
             aria-hidden="true"
             :style="{
                 '--fish-top': member.top + '%',
+                '--fish-x-offset': member.xOffset + 'px',
                 '--fish-size': member.size + 'px',
                 '--sway-period': member.swayPeriod + 's',
                 '--sway-distance': member.swayDistance + 'px',
@@ -208,6 +211,20 @@ h1 {
     pointer-events: none;
 }
 
+.water::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath d='M0 0h160v160H0z' filter='url(%23grain)'/%3E%3C/svg%3E");
+    opacity: 0.2;
+    mask-image: linear-gradient(
+        to bottom,
+        #000,
+        rgb(0 0 0 / 0.5) 50%,
+        transparent
+    );
+}
+
 .light-shafts {
     position: absolute;
     inset: -20% -12% -5%;
@@ -260,12 +277,12 @@ h1 {
 
 .fish {
     position: absolute;
-    left: calc(100% + 12px);
+    left: calc(100% + 12px + var(--fish-x-offset));
     top: var(--fish-top);
     width: var(--fish-size);
     aspect-ratio: 2.25;
-    opacity: 0.36;
-    background: color-mix(in srgb, var(--ink) 84%, var(--gold));
+    opacity: 0.8;
+    background: var(--gold);
     clip-path: polygon(
         0 51%,
         14% 27%,
