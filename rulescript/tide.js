@@ -1,10 +1,17 @@
-if (String(cmdArgs.overflow ?? "").trim()) {
-    throw new Error("最多三个心境、一项骰数修正和一个额外湿格");
-}
-
-const tokens = ["mood1", "mood2", "mood3", "modifier", "wetOnFailure"]
+// Validate the actual tokens rather than treating a filled positional slot as an error.
+const tokens = [
+    "mood1",
+    "mood2",
+    "mood3",
+    "overflow",
+    "modifier",
+    "wetOnFailure",
+]
     .map((name) => String(cmdArgs[name] ?? "").trim())
     .filter(Boolean);
+if (tokens.length > 5) {
+    throw new Error("最多三个心境、一项骰数修正和一个额外湿格");
+}
 
 const moods = readMoods();
 const selected = new Set();
