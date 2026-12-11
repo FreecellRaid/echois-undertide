@@ -1,4 +1,3 @@
-import preset from "../../data/character_preset.json";
 const profileFields = {
     name: "姓名",
     age: "年龄",
@@ -8,6 +7,13 @@ const profileFields = {
     anchor: "现实锚点",
 };
 const zones = { pool: "潮汐池", growth: "成长圈" };
+export type Preset = {
+    id: string;
+    revision: number;
+    poolSize: number;
+    growthSize: number;
+    maxAspectDifference: number;
+};
 export type Zone = keyof typeof zones;
 export type Aspect = "亮" | "暗";
 export type Slot = { aspect: Aspect; text: string; alias: string };
@@ -29,17 +35,17 @@ const reserved = [
     "prototype",
 ];
 const blank = (): Slot => ({ aspect: "亮", text: "", alias: "" });
-const count = (zone: Zone) =>
+const count = (preset: Preset, zone: Zone) =>
     zone === "pool" ? preset.poolSize : preset.growthSize;
-const initial = (): State => ({
+const initial = (preset: Preset): State => ({
     name: "",
     age: "",
     gender: "",
     appearance: "",
     background: "",
     anchor: "",
-    pool: Array.from({ length: count("pool") }, blank),
-    growth: Array.from({ length: count("growth") }, blank),
+    pool: Array.from({ length: count(preset, "pool") }, blank),
+    growth: Array.from({ length: count(preset, "growth") }, blank),
 });
 const shorten = (s: string, n = 8) => [...s].slice(0, n).join("");
 const norm = (s: string) => s.trim().toLowerCase();
@@ -51,7 +57,7 @@ function uniqueAlias(base: string, used: Set<string>) {
     }
     return alias;
 }
-function evaluate(state: State) {
+function evaluate(preset: Preset, state: State) {
     const errors = [];
     const rows: (Slot & { region: Zone })[] = [];
     const details: Record<Zone, { alias: string; error: string }[]> = {
@@ -101,7 +107,7 @@ function evaluate(state: State) {
     }
     const filled = state.pool.filter((slot) => slot.text.trim()).length;
     if (
-        filled === count("pool") &&
+        filled === count(preset, "pool") &&
         Math.abs(2 * lights - filled) > preset.maxAspectDifference
     )
         errors.push(
@@ -118,12 +124,13 @@ function shuffled<T>(items: T[]) {
     return result;
 }
 function draw(
+    preset: Preset,
     zone: Zone,
     keywordOnly: boolean,
     moods: Mood[],
     keywords: Keyword[],
 ) {
-    const size = count(zone),
+    const size = count(preset, zone),
         diff = preset.maxAspectDifference;
     const low = Math.ceil((size - diff) / 2),
         high = Math.floor((size + diff) / 2);
@@ -154,7 +161,11 @@ function draw(
     }
     return shuffled(result);
 }
-function payload(state: State, result: ReturnType<typeof evaluate>) {
+function payload(
+    preset: Preset,
+    state: State,
+    result: ReturnType<typeof evaluate>,
+) {
     const scope: Record<string, string | number | Record<string, string>[]> = {
         预设标识: preset.id,
         预设修订: preset.revision,
@@ -199,5 +210,4 @@ export {
     evaluate,
     draw,
     payload,
-    preset,
 };

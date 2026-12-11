@@ -9,6 +9,7 @@ const props = defineProps<{
   label: string;
   detail: { alias: string; error: string };
   checked: boolean;
+  canChoose: boolean;
 }>();
 const emit = defineEmits<{
   edit: [change: Partial<Slot>];
@@ -65,6 +66,7 @@ function updateAlias(event: Event) {
         <button
           type="button"
           data-action="choose"
+          :disabled="!canChoose"
           @click="emit('choose', $event)"
         >
           <Icon name="choose" />预设

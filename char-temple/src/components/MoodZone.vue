@@ -3,7 +3,7 @@ import { computed } from "vue";
 import Icon from "../Icon.vue";
 import {
     count,
-    preset,
+    type Preset,
     zones,
     type evaluate,
     type Slot,
@@ -13,6 +13,9 @@ import MoodSlot from "./MoodSlot.vue";
 
 const props = defineProps<{
     zone: Zone;
+    preset: Preset;
+    hasMoods: boolean;
+    hasKeywords: boolean;
     slots: Slot[];
     result: ReturnType<typeof evaluate>;
     checked: boolean;
@@ -32,8 +35,8 @@ const usedGrowth = computed(
 const unbalanced = computed(() => {
     const { filled, lights } = props.result;
     return (
-        filled === count("pool") &&
-        Math.abs(2 * lights - filled) > preset.maxAspectDifference
+        filled === count(props.preset, "pool") &&
+        Math.abs(2 * lights - filled) > props.preset.maxAspectDifference
     );
 });
 </script>
@@ -41,27 +44,35 @@ const unbalanced = computed(() => {
 <template>
     <section :id="zone">
         <h2>{{ zones[zone] }}</h2>
-        <output v-if="zone === 'pool'"
-            >已填 {{ result.filled }} / {{ count(zone) }}　亮
-            {{ result.lights }} · 暗 {{ result.filled - result.lights }}</output
-        >
-        <output v-else>已用 {{ usedGrowth }} / {{ count(zone) }}</output>
-        <div class="actions">
-            <button data-action="preset" @click="emit('redraw', false)">
-                <Icon name="preset" />重抽全部心境
-            </button>
-            <button data-action="keyword" @click="emit('redraw', true)">
-                <Icon name="keyword" />重抽全部关键词
-            </button>
-            <button v-if="canUndo" data-action="undo" @click="emit('undo')">
-                <Icon name="undo" />撤销重抽
-            </button>
+        <div class="subtitle">
+            <output v-if="zone === 'pool'"
+                >已填 {{ result.filled }} / {{ count(preset, zone) }}　亮
+                {{ result.lights }} · 暗
+                {{ result.filled - result.lights }}</output
+            >
+            <output v-else
+                >已用 {{ usedGrowth }} / {{ count(preset, zone) }}</output
+            >
+            <div class="actions">
+                <button
+                    data-action="preset"
+                    :disabled="!hasMoods"
+                    @click="emit('redraw', false)"
+                >
+                    <Icon name="preset" />随机抽取心境
+                </button>
+                <button
+                    data-action="keyword"
+                    :disabled="!hasKeywords"
+                    @click="emit('redraw', true)"
+                >
+                    <Icon name="keyword" />随机抽取关键词
+                </button>
+                <button v-if="canUndo" data-action="undo" @click="emit('undo')">
+                    <Icon name="undo" />撤销重抽
+                </button>
+            </div>
         </div>
-        <p class="note">
-            {{
-                zone === "growth" ? "成长格可留空。" : ""
-            }}重抽会替换本区全部槽位。仅抽关键词会清空原句。
-        </p>
         <p v-if="zone === 'pool' && unbalanced" class="balance error">
             亮暗差超过 {{ preset.maxAspectDifference }}，请调整面向。
         </p>
@@ -74,9 +85,20 @@ const unbalanced = computed(() => {
                 :label="zones[zone]"
                 :detail="result.details[zone][index]"
                 :checked="checked"
+                :can-choose="hasMoods"
                 @edit="emit('edit', index, $event)"
                 @choose="emit('choose', index, $event)"
             />
         </div>
     </section>
 </template>
+
+<style>
+.subtitle {
+    display: flex;
+    align-items: center;
+}
+.actions {
+    margin-left: auto;
+}
+</style>

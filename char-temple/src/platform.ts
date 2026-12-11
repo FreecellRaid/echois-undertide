@@ -7,13 +7,14 @@ import {
     type Aspect,
     type Keyword,
     type Mood,
+    type Preset,
     type State,
     type payload,
 } from "./model";
-import bundledMoods from "../../data/mood_presets.json";
-import bundledKeywords from "../../data/mood_keywords.json";
 
-export function usePlatform(onRestore: (state: State) => void) {
+export function usePlatform(
+    onRestore: (data: Record<string, unknown>) => void,
+) {
     const embedded = window.parent !== window;
     function restore(event: MessageEvent) {
         if (
@@ -24,21 +25,7 @@ export function usePlatform(onRestore: (state: State) => void) {
             return;
         const data = event.data.data;
         if (!data || typeof data !== "object") return;
-        const next = initial();
-        for (const key of profileKeys) next[key] = String(data[key] ?? "");
-        for (const zone of zoneKeys) {
-            next[zone] = next[zone].map((empty, index) => {
-                const row = data[zone]?.[index];
-                return row
-                    ? {
-                          aspect: row.aspect === "暗" ? "暗" : "亮",
-                          text: String(row.text ?? ""),
-                          alias: String(row.alias ?? ""),
-                      }
-                    : empty;
-            });
-        }
-        onRestore(next);
+        onRestore(data);
     }
     window.addEventListener("message", restore);
     onUnmounted(() => window.removeEventListener("message", restore));
@@ -58,14 +45,119 @@ export function usePlatform(onRestore: (state: State) => void) {
     };
 }
 
-export function useMoodLibrary() {
-    const moods = shallowRef(bundledMoods as Mood[]);
-    const keywords = shallowRef(bundledKeywords as Keyword[]);
-    onMounted(() => {
-        void loadShared("mood_presets.json", moods, isMoodRow);
-        void loadShared("mood_keywords.json", keywords, isKeywordRow);
+export function restoreDraft(
+    preset: Preset,
+    data: Record<string, unknown>,
+): State {
+    const next = initial(preset);
+    for (const key of profileKeys) next[key] = String(data[key] ?? "");
+    for (const zone of zoneKeys) {
+        next[zone] = next[zone].map((empty, index) => {
+            const slots = data[zone];
+            const row = Array.isArray(slots) ? slots[index] : undefined;
+            return row
+                ? {
+                      aspect: row.aspect === "暗" ? "暗" : "亮",
+                      text: String(row.text ?? ""),
+                      alias: String(row.alias ?? ""),
+                  }
+                : empty;
+        });
+    }
+    return next;
+}
+
+const files = {
+    preset: "character_preset.json",
+    moods: "mood_presets.json",
+    keywords: "mood_keywords.json",
+} as const;
+type DataFile = (typeof files)[keyof typeof files];
+
+async function readData(name: DataFile): Promise<unknown> {
+    if (import.meta.env.DEV) {
+        if (name === files.preset)
+            return (await import("../../data/character_preset.json")).default;
+        if (name === files.moods)
+            return (await import("../../data/mood_presets.json")).default;
+        return (await import("../../data/mood_keywords.json")).default;
+    }
+    const api = (window as Window & { EI?: DataAPI }).EI;
+    if (!api?.dataFiles?.includes(name))
+        throw new Error(`缺少数据文件 ${name}`);
+    return api.loadData(name);
+}
+
+function isPreset(value: unknown): value is Preset {
+    if (!value || typeof value !== "object") return false;
+    const { id, revision, poolSize, growthSize, maxAspectDifference } =
+        value as Partial<Preset>;
+    const integer = (n: unknown): n is number =>
+        typeof n === "number" && Number.isInteger(n);
+    return (
+        hasText(id) &&
+        integer(revision) &&
+        revision >= 1 &&
+        integer(poolSize) &&
+        poolSize > 0 &&
+        integer(growthSize) &&
+        growthSize >= 0 &&
+        poolSize + growthSize <= 198 &&
+        integer(maxAspectDifference) &&
+        maxAspectDifference >= poolSize % 2 &&
+        maxAspectDifference <= poolSize
+    );
+}
+
+export function useCreatorData(onPreset: (preset: Preset) => void) {
+    const preset = shallowRef<Preset>();
+    const moods = shallowRef<Mood[]>([]);
+    const keywords = shallowRef<Keyword[]>([]);
+    const presetError = shallowRef("");
+    const libraryErrors = shallowRef<string[]>([]);
+
+    async function loadLibrary<T extends { aspect: Aspect }>(
+        name: DataFile,
+        target: { value: T[] },
+        valid: (row: unknown) => row is T,
+        minimum: number,
+    ) {
+        try {
+            const rows = await readData(name);
+            if (
+                !Array.isArray(rows) ||
+                !rows.every(valid) ||
+                !["亮", "暗"].every(
+                    (face) =>
+                        rows.filter((row) => row.aspect === face).length >=
+                        minimum,
+                )
+            ) {
+                throw new Error("格式无效或词条数量不足");
+            }
+            target.value = rows;
+        } catch {
+            libraryErrors.value = [...libraryErrors.value, name];
+        }
+    }
+
+    onMounted(async () => {
+        try {
+            const config = await readData(files.preset);
+            if (!isPreset(config)) throw new Error("规则预设格式无效");
+            onPreset(config);
+            preset.value = config;
+            const minimum = Math.max(
+                count(config, "pool"),
+                count(config, "growth"),
+            );
+            void loadLibrary(files.moods, moods, isMoodRow, minimum);
+            void loadLibrary(files.keywords, keywords, isKeywordRow, minimum);
+        } catch {
+            presetError.value = `无法加载 ${files.preset}。请检查角色模板或关联规则的数据文件，再重新打开创建器。`;
+        }
     });
-    return { moods, keywords };
+    return { preset, moods, keywords, presetError, libraryErrors };
 }
 
 type DataAPI = {
@@ -96,28 +188,4 @@ function hasAspect(value: unknown): value is { aspect: Aspect } {
         "aspect" in value &&
         (value.aspect === "亮" || value.aspect === "暗")
     );
-}
-async function loadShared<T extends { aspect: Aspect }>(
-    name: string,
-    target: { value: T[] },
-    valid: (row: unknown) => row is T,
-) {
-    const api = (window as Window & { EI?: DataAPI }).EI;
-    if (!api?.dataFiles?.includes(name)) return;
-    try {
-        const rows = await api.loadData(name);
-        if (
-            Array.isArray(rows) &&
-            rows.every(valid) &&
-            (["亮", "暗"] as const).every(
-                (face) =>
-                    rows.filter((row) => row.aspect === face).length >=
-                    count("pool"),
-            )
-        ) {
-            target.value = rows;
-        }
-    } catch {
-        /* Keep the bundled dictionary available when EI data is unavailable. */
-    }
 }

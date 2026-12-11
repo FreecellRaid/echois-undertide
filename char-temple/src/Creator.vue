@@ -19,26 +19,43 @@ import {
     type State,
     type Zone,
 } from "./model";
-import { usePlatform, useMoodLibrary } from "./platform";
+import { usePlatform, useCreatorData, restoreDraft } from "./platform";
 
-const state = reactive(initial());
-const result = computed(() => evaluate(state));
+const state = ref<State>();
 const undo = reactive<Partial<Record<Zone, Slot[]>>>({});
 const checked = ref(false);
 const message = ref("");
-const { moods, keywords } = useMoodLibrary();
 const pickerOpen = ref(false);
 const activeSlot = ref({ zone: "pool" as Zone, index: 0 });
 const pickerTrigger = shallowRef<HTMLElement>();
 let restoring = false;
 
-function snapshot(): State {
+let pendingDraft: Record<string, unknown> | undefined;
+const { preset, moods, keywords, presetError, libraryErrors } = useCreatorData(
+    (config) => {
+        state.value = pendingDraft
+            ? restoreDraft(config, pendingDraft)
+            : initial(config);
+        pendingDraft = undefined;
+    },
+);
+const result = computed(() =>
+    preset.value && state.value
+        ? evaluate(preset.value, state.value)
+        : undefined,
+);
+
+function snapshot(state: State): State {
     return JSON.parse(JSON.stringify(state));
 }
 
-const platform = usePlatform((next) => {
+const platform = usePlatform((data) => {
+    if (!preset.value) {
+        pendingDraft = data;
+        return;
+    }
     restoring = true;
-    Object.assign(state, next);
+    state.value = restoreDraft(preset.value, data);
     for (const zone of zoneKeys) delete undo[zone];
     checked.value = false;
     message.value = "";
@@ -50,32 +67,40 @@ const platform = usePlatform((next) => {
 
 watch(
     state,
-    () => {
-        if (restoring) return;
+    (current, previous) => {
+        if (restoring || !current || !previous) return;
         message.value = "";
-        platform.save(snapshot());
+        platform.save(snapshot(current));
     },
-    { flush: "post" },
+    { flush: "post", deep: true },
 );
 
 function editSlot(zone: Zone, index: number, change: Partial<Slot>) {
-    Object.assign(state[zone][index], change);
+    if (!state.value) return;
+    Object.assign(state.value[zone][index], change);
     delete undo[zone];
 }
 
 function redraw(zone: Zone, keywordOnly: boolean) {
+    if (!preset.value || !state.value) return;
     try {
-        const next = draw(zone, keywordOnly, moods.value, keywords.value);
-        undo[zone] = state[zone];
-        state[zone] = next;
+        const next = draw(
+            preset.value,
+            zone,
+            keywordOnly,
+            moods.value,
+            keywords.value,
+        );
+        undo[zone] = state.value[zone];
+        state.value[zone] = next;
     } catch (error) {
         message.value = error instanceof Error ? error.message : "重抽失败";
     }
 }
 function undoDraw(zone: Zone) {
     const previous = undo[zone];
-    if (!previous) return;
-    state[zone] = previous;
+    if (!previous || !state.value) return;
+    state.value[zone] = previous;
     delete undo[zone];
 }
 function openPicker(zone: Zone, index: number, event: MouseEvent) {
@@ -85,7 +110,8 @@ function openPicker(zone: Zone, index: number, event: MouseEvent) {
 }
 function choose(row: Mood) {
     const { zone, index } = activeSlot.value;
-    state[zone][index] = {
+    if (!state.value) return;
+    state.value[zone][index] = {
         aspect: row.aspect,
         text: row.text,
         alias: shorten(row.alias),
@@ -94,24 +120,28 @@ function choose(row: Mood) {
     pickerOpen.value = false;
 }
 function submit() {
+    const config = preset.value,
+        current = state.value,
+        evaluation = result.value;
+    if (!config || !current || !evaluation) return;
     checked.value = true;
     const missing = profileKeys
-        .filter((key) => !state[key].trim())
+        .filter((key) => !current[key].trim())
         .map((key) => profileFields[key]);
     if (missing.length) {
         message.value = "请填写：" + missing.join("、");
         return;
     }
-    const age = Number(state.age);
+    const age = Number(current.age);
     if (!Number.isInteger(age) || age < 12 || age > 16) {
         message.value = "年龄应为 12 到 16 岁的整数。";
         return;
     }
-    if (result.value.errors.length) {
-        message.value = result.value.errors[0];
+    if (evaluation.errors.length) {
+        message.value = evaluation.errors[0];
         return;
     }
-    const card = payload(snapshot(), result.value);
+    const card = payload(config, snapshot(current), evaluation);
     if (new TextEncoder().encode(JSON.stringify(card)).length > 100000) {
         message.value = "角色数据超过平台大小限制，请缩短人物描述。";
         return;
@@ -125,37 +155,55 @@ function submit() {
 </script>
 
 <template>
-    <CreatorHeader />
-    <main>
-        <CharacterProfile
-            :profile="state"
-            @edit="(key, value) => (state[key] = value)"
-        />
-        <MoodZone
-            v-for="zone in zoneKeys"
-            :key="zone"
-            :zone="zone"
-            :slots="state[zone]"
-            :result="result"
-            :checked="checked"
-            :can-undo="Boolean(undo[zone])"
-            @edit="(index, change) => editSlot(zone, index, change)"
-            @choose="(index, event) => openPicker(zone, index, event)"
-            @redraw="redraw(zone, $event)"
-            @undo="undoDraw(zone)"
-        />
-        <footer id="submission" tabindex="-1">
-            <button id="submit" class="primary" @click="submit">
-                <Icon name="submit" />提交角色卡
-            </button>
-            <p id="message" role="status">{{ message }}</p>
-        </footer>
+    <main v-if="!preset || !state || !result">
+        <p role="status">{{ presetError || "正在加载角色创建规则…" }}</p>
     </main>
+    <template v-else>
+        <CreatorHeader />
+        <main>
+            <p v-if="libraryErrors.length" class="error" role="status">
+                无法加载
+                {{
+                    libraryErrors.join("、")
+                }}，对应的选词或重抽暂不可用。仍可手动填写心境。
+            </p>
+            <CharacterProfile
+                :profile="state"
+                @edit="
+                    (key, value) => {
+                        if (state) state[key] = value;
+                    }
+                "
+            />
+            <MoodZone
+                v-for="zone in zoneKeys"
+                :key="zone"
+                :zone="zone"
+                :preset="preset"
+                :has-moods="moods.length > 0"
+                :has-keywords="keywords.length > 0"
+                :slots="state[zone]"
+                :result="result"
+                :checked="checked"
+                :can-undo="Boolean(undo[zone])"
+                @edit="(index, change) => editSlot(zone, index, change)"
+                @choose="(index, event) => openPicker(zone, index, event)"
+                @redraw="redraw(zone, $event)"
+                @undo="undoDraw(zone)"
+            />
+            <footer id="submission" tabindex="-1">
+                <button id="submit" class="primary" @click="submit">
+                    <Icon name="submit" />提交角色卡
+                </button>
+                <p id="message" role="status">{{ message }}</p>
+            </footer>
+        </main>
 
-    <MoodPicker
-        v-model:open="pickerOpen"
-        :moods="moods"
-        :trigger="pickerTrigger"
-        @choose="choose"
-    />
+        <MoodPicker
+            v-model:open="pickerOpen"
+            :moods="moods"
+            :trigger="pickerTrigger"
+            @choose="choose"
+        />
+    </template>
 </template>
