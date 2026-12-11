@@ -10,7 +10,7 @@ let modifier;
 let extraMood;
 
 for (const token of tokens) {
-    if (/^h[+-]?\d+$/i.test(token)) {
+    if (/^m[+-]?\d+$/i.test(token)) {
         if (modifier !== undefined) {
             throw new Error("每次检定只能指定一项骰数修正");
         }
