@@ -171,10 +171,10 @@ function payload(
         预设修订: preset.revision,
     };
     for (const key of profileKeys) {
-        const label = profileFields[key];
-        if (key !== "name")
-            scope[label] =
-                key === "age" ? Number(state.age) : state[key].trim();
+        if (key === "name") continue;
+        const value = state[key].trim();
+        if (value)
+            scope[profileFields[key]] = key === "age" ? Number(value) : value;
     }
     scope["心境表"] = result.rows.map((row) => ({
         区域: row.region,
@@ -188,7 +188,11 @@ function payload(
     > = Object.create(null);
     for (const row of result.rows)
         attributes[row.alias] = { value: 0, min: 0, max: 2, category: "心境" };
-    attributes["锚点有效"] = { value: 1, min: 0, max: 1 };
+    attributes["锚点有效"] = {
+        value: state.anchor.trim() ? 1 : 0,
+        min: 0,
+        max: 1,
+    };
     attributes["上次锚点重投夜次"] = { value: 0, min: 0 };
     return {
         type: "echoisland-character-result",

@@ -10,8 +10,6 @@ import {
     evaluate,
     initial,
     payload,
-    profileFields,
-    profileKeys,
     shorten,
     zoneKeys,
     type Mood,
@@ -125,14 +123,14 @@ function submit() {
         evaluation = result.value;
     if (!config || !current || !evaluation) return;
     checked.value = true;
-    const missing = profileKeys
-        .filter((key) => !current[key].trim())
-        .map((key) => profileFields[key]);
-    if (missing.length) {
-        message.value = "请填写：" + missing.join("、");
+    if (!current.name.trim()) {
+        message.value = "请填写姓名。";
         return;
     }
-    const age = Number(current.age);
+    if (current.age.trim() && !Number.isFinite(Number(current.age))) {
+        message.value = "请填写有效的年龄数字。";
+        return;
+    }
 
     if (evaluation.errors.length) {
         message.value = evaluation.errors[0];

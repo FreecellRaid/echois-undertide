@@ -29,6 +29,7 @@ const anchor = field("anchor");
                     v-model="name"
                     maxlength="200"
                     autocomplete="off"
+                    required
                     placeholder="你是……"
             /></label>
             <label
