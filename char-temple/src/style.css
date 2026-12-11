@@ -285,7 +285,7 @@ footer {
     padding-top: 20px;
     border-top: 3px double var(--ink);
 }
-dialog {
+.picker-dialog { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 4; overflow: auto;
     background: var(--sheet);
     color: var(--ink);
     width: min(92vw, 500px);

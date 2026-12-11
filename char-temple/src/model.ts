@@ -8,6 +8,15 @@ const profileFields = {
     anchor: "现实锚点",
 };
 const zones = { pool: "潮汐池", growth: "成长圈" };
+export type Zone = keyof typeof zones;
+export type Aspect = "亮" | "暗";
+export type Slot = { aspect: Aspect; text: string; alias: string };
+export type Mood = Slot & { id: string };
+export type Keyword = { aspect: Aspect; keyword: string };
+export type ProfileKey = keyof typeof profileFields;
+export type State = Record<ProfileKey, string> & Record<Zone, Slot[]>;
+export const profileKeys = Object.keys(profileFields) as ProfileKey[];
+export const zoneKeys = Object.keys(zones) as Zone[];
 const reserved = [
     "预设标识",
     "预设修订",
@@ -19,16 +28,22 @@ const reserved = [
     "constructor",
     "prototype",
 ];
-const blank = () => ({ aspect: "亮", text: "", alias: "" });
-const count = (zone) => (zone === "pool" ? preset.poolSize : preset.growthSize);
-const initial = () => ({
-    ...Object.fromEntries(Object.keys(profileFields).map((key) => [key, ""])),
+const blank = (): Slot => ({ aspect: "亮", text: "", alias: "" });
+const count = (zone: Zone) =>
+    zone === "pool" ? preset.poolSize : preset.growthSize;
+const initial = (): State => ({
+    name: "",
+    age: "",
+    gender: "",
+    appearance: "",
+    background: "",
+    anchor: "",
     pool: Array.from({ length: count("pool") }, blank),
     growth: Array.from({ length: count("growth") }, blank),
 });
-const shorten = (s, n = 8) => [...s].slice(0, n).join("");
-const norm = (s) => s.trim().toLowerCase();
-function uniqueAlias(base, used) {
+const shorten = (s: string, n = 8) => [...s].slice(0, n).join("");
+const norm = (s: string) => s.trim().toLowerCase();
+function uniqueAlias(base: string, used: Set<string>) {
     let alias = shorten(base);
     for (let n = 2; used.has(norm(alias)); n++) {
         const suffix = String(n);
@@ -36,16 +51,19 @@ function uniqueAlias(base, used) {
     }
     return alias;
 }
-function evaluate(state) {
+function evaluate(state: State) {
     const errors = [];
-    const rows = [];
-    const details = { pool: [], growth: [] };
+    const rows: (Slot & { region: Zone })[] = [];
+    const details: Record<Zone, { alias: string; error: string }[]> = {
+        pool: [],
+        growth: [],
+    };
     const seenTexts = new Set();
     const used = new Set(reserved.map(norm));
     const explicit = state.pool.map((slot) => norm(slot.alias)).filter(Boolean);
     const protectedNames = new Set([...used, ...explicit]);
     let lights = 0;
-    for (const zone of Object.keys(zones)) {
+    for (const zone of zoneKeys) {
         state[zone].forEach((slot, index) => {
             const text = slot.text.trim(),
                 entered = slot.alias.trim();
@@ -91,7 +109,7 @@ function evaluate(state) {
         );
     return { details, rows, errors, filled, lights };
 }
-function shuffled(items) {
+function shuffled<T>(items: T[]) {
     const result = items.slice();
     for (let i = result.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -99,7 +117,12 @@ function shuffled(items) {
     }
     return result;
 }
-function draw(zone, keywordOnly, moods, keywords) {
+function draw(
+    zone: Zone,
+    keywordOnly: boolean,
+    moods: Mood[],
+    keywords: Keyword[],
+) {
     const size = count(zone),
         diff = preset.maxAspectDifference;
     const low = Math.ceil((size - diff) / 2),
@@ -108,16 +131,18 @@ function draw(zone, keywordOnly, moods, keywords) {
         zone === "pool"
             ? low + Math.floor(Math.random() * (high - low + 1))
             : Math.floor(Math.random() * (size + 1));
-    const result = [],
+    const result: Slot[] = [],
         taken = new Set(reserved.map(norm)),
         texts = new Set();
-    for (const aspect of ["亮", "暗"]) {
+    for (const aspect of ["亮", "暗"] as const) {
         let needed = aspect === "亮" ? lights : size - lights;
-        for (const row of shuffled(keywordOnly ? keywords : moods)) {
+        for (const row of shuffled<Mood | Keyword>(
+            keywordOnly ? keywords : moods,
+        )) {
             if (!needed) break;
             if (row.aspect !== aspect) continue;
-            const alias = shorten(keywordOnly ? row.keyword : row.alias);
-            const text = keywordOnly ? "" : row.text;
+            const alias = shorten("keyword" in row ? row.keyword : row.alias);
+            const text = "keyword" in row ? "" : row.text;
             if (taken.has(norm(alias)) || (text && texts.has(norm(text))))
                 continue;
             taken.add(norm(alias));
@@ -129,9 +154,13 @@ function draw(zone, keywordOnly, moods, keywords) {
     }
     return shuffled(result);
 }
-function payload(state, result) {
-    const scope = { 预设标识: preset.id, 预设修订: preset.revision };
-    for (const [key, label] of Object.entries(profileFields)) {
+function payload(state: State, result: ReturnType<typeof evaluate>) {
+    const scope: Record<string, string | number | Record<string, string>[]> = {
+        预设标识: preset.id,
+        预设修订: preset.revision,
+    };
+    for (const key of profileKeys) {
+        const label = profileFields[key];
         if (key !== "name")
             scope[label] =
                 key === "age" ? Number(state.age) : state[key].trim();
@@ -142,7 +171,10 @@ function payload(state, result) {
         面向: row.aspect,
         别名: row.alias,
     }));
-    const attributes = Object.create(null);
+    const attributes: Record<
+        string,
+        { value: number; min: number; max?: number; category?: string }
+    > = Object.create(null);
     for (const row of result.rows)
         attributes[row.alias] = { value: 0, min: 0, max: 2, category: "心境" };
     attributes["锚点有效"] = { value: 1, min: 0, max: 1 };
