@@ -40,8 +40,13 @@ function updateAlias(event: Event) {
                     class="slot-alias"
                     :value="slot.alias"
                     data-field="alias"
-                    :aria-label="label + ' ' + (index + 1) + ' 别名，最多 8 字'"
-                    :placeholder="detail.alias || '点击修改别名'"
+                    :aria-label="
+                        label +
+                        ' ' +
+                        (index + 1) +
+                        ' 简称，最多 8 字，用于检定指令'
+                    "
+                    placeholder="点击填写简称"
                     @input="updateAlias"
                     @compositionend="updateAlias"
                 />
@@ -71,21 +76,15 @@ function updateAlias(event: Event) {
                     </button>
                 </div>
             </div>
-            <div class="slot-text-field">
-                <textarea
-                    v-model="text"
-                    class="slot-text"
-                    maxlength="500"
-                    data-field="text"
-                    :aria-label="label + ' ' + (index + 1) + ' 心境词条'"
-                    placeholder="点击输入心境"
-                />
-            </div>
-            <small
-                v-if="detail.alias && slot.alias.trim() !== detail.alias"
-                class="resolved"
-                >落卡别名：{{ detail.alias }}</small
-            >
+            <textarea
+                v-model="text"
+                class="slot-text"
+                maxlength="500"
+                data-field="text"
+                :aria-label="label + ' ' + (index + 1) + ' 心境词条'"
+                placeholder="点击输入心境，可在上方输入简称便于检定"
+            />
+
             <div v-if="checked || slot.text.trim()" class="error">
                 {{ detail.error }}
             </div>
@@ -95,7 +94,7 @@ function updateAlias(event: Event) {
 
 <style scoped>
 .slot {
-    --slot-surface: #f6e9be;
+    --slot-surface: #f1eacf;
     --slot-ink: #31291e;
     --slot-rule: #a79566;
     --slot-muted: #63553a;
@@ -106,7 +105,7 @@ function updateAlias(event: Event) {
     isolation: isolate;
     overflow: hidden;
     min-width: 0;
-    padding: 12px 13px 14px 20px;
+    padding: 12px 16px 14px;
     border: 1px solid var(--slot-rule);
     background: var(--slot-surface);
     color: var(--slot-ink);
@@ -139,18 +138,27 @@ function updateAlias(event: Event) {
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-}
-
-.slot-head {
     padding-bottom: 8px;
     border-bottom: 1px solid var(--slot-rule);
 }
 
-.slot-alias {
+.slot-alias,
+.slot-text {
     min-width: 0;
-    padding: 5px 2px;
-    border: 0;
+    padding: 5px 7px;
+    border: 1px solid transparent;
+    outline: none;
     background: transparent;
+}
+
+.slot-alias:focus,
+.slot-text:focus {
+    border-color: var(--slot-rule);
+    outline: 1px solid var(--slot-ink);
+    outline-offset: 0;
+}
+
+.slot-alias {
     font: 700 16px/1.4 var(--serif);
 }
 
@@ -186,31 +194,20 @@ function updateAlias(event: Event) {
     outline-color: var(--slot-ink);
 }
 
-.slot-text-field {
-    display: flex;
-    align-items: center;
-    margin-top: 8px;
-    padding: 3px;
-    border: 1px solid var(--slot-rule);
-    border-radius: 2px;
-    background: color-mix(in srgb, var(--slot-surface) 60%, transparent);
-}
-
 .slot-text {
-    min-width: 0;
-    padding: 5px 7px;
-    border: 0;
-    background: transparent;
-}
-
-.slot-text-field button {
-    flex: none;
-    margin-left: 3px;
+    display: block;
+    margin-top: 6px;
+    resize: none;
 }
 
 .slot-alias::placeholder,
+.slot-text::placeholder {
+    color: var(--slot-muted);
+}
+
 .resolved {
     color: var(--slot-muted);
+    font-size: 13px;
 }
 
 .error {

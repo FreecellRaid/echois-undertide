@@ -34,17 +34,10 @@ const usedGrowth = computed(
         props.slots.filter((slot) => slot.text.trim() || slot.alias.trim())
             .length,
 );
-const unbalanced = computed(() => {
-    const { filled, lights } = props.result;
-    return (
-        filled === count(props.preset, "pool") &&
-        Math.abs(2 * lights - filled) > props.preset.maxAspectDifference
-    );
-});
 </script>
 
 <template>
-    <section :id="zone">
+    <section :class="`anchor-${zone}`">
         <h2>{{ zones[zone] }}</h2>
         <div class="subtitle">
             <output v-if="zone === 'pool'"
@@ -57,7 +50,7 @@ const unbalanced = computed(() => {
             >
             <div class="actions">
                 <button v-if="canUndo" data-action="undo" @click="emit('undo')">
-                    <ReplyIcon aria-hidden="true" />撤销重抽
+                    <ReplyIcon aria-hidden="true" />撤销抽取
                 </button>
                 <button
                     data-action="preset"
@@ -75,9 +68,6 @@ const unbalanced = computed(() => {
                 </button>
             </div>
         </div>
-        <p v-if="zone === 'pool' && unbalanced" class="balance error">
-            亮暗差超过 {{ preset.maxAspectDifference }}，请调整面向。
-        </p>
         <div class="slots">
             <MoodSlot
                 v-for="(slot, index) in slots"
@@ -101,6 +91,28 @@ const unbalanced = computed(() => {
     align-items: center;
 }
 .actions {
-    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 10px 0 5px auto;
+}
+.slots {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr));
+}
+output {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+@media (max-width: 480px) {
+    .actions {
+        gap: 5px;
+    }
+    .actions button {
+        font-size: 14px;
+        padding-inline: 8px;
+    }
 }
 </style>

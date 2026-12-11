@@ -32,96 +32,13 @@ body {
     color: var(--ink);
     background: var(--paper);
 }
-header,
-nav,
-main {
-    padding-inline: var(--gutter);
-}
-header {
-    background-color: var(--sheet);
-    background-image: radial-gradient(
-        color-mix(in srgb, var(--rule) 30%, transparent) 0.6px,
-        transparent 0.85px
-    );
-    background-size: 4px 5px;
-    padding-block: 18px;
-}
-.masthead {
-    position: relative;
-    padding: 22px 0;
-    border-block: 1px solid var(--ink);
-}
-h1,
-h2,
-.film {
-    font-family: var(--serif);
-}
-h1,
-h2 {
-    margin: 0;
-}
-h1 {
-    font-size: clamp(32px, 6vw, 62px);
-    line-height: 1.25;
-    letter-spacing: 0.09em;
-    margin-top: 10px;
-}
-.film {
-    display: inline-block;
-    color: #faf6e9;
-    background:
-        repeating-linear-gradient(to right, #eee9d9 0 4px, transparent 4px 8px)
-            3px 2px / calc(100% - 6px) 2px no-repeat,
-        repeating-linear-gradient(to right, #eee9d9 0 4px, transparent 4px 8px)
-            3px calc(100% - 2px) / calc(100% - 6px) 2px no-repeat,
-        #26241f;
-    padding: 5px 13px;
-    letter-spacing: 0.13em;
-    font-size: 12px;
-}
-.tide-mark {
-    position: absolute;
-    right: 1%;
-    top: 50%;
-    transform: translateY(-50%);
-    width: clamp(88px, 22vw, 184px);
-}
-nav {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    display: flex;
-    gap: clamp(12px, 4vw, 44px);
-    background: var(--sheet);
-    border-block: 1px solid var(--ink);
-}
-nav button {
-    padding: 12px 1px 9px;
-    background: transparent;
-    white-space: nowrap;
-    color: var(--muted);
-    border: 0;
-    border-bottom: 3px solid transparent;
-    border-radius: 0;
-}
-nav button:hover {
-    border-color: transparent;
-    box-shadow: none;
-    color: var(--ink);
-}
-nav button[aria-current] {
-    color: var(--ink);
-    font-weight: 650;
-    border-color: var(--ink);
-}
-main {
-    padding-block: 10px 32px;
-}
 section {
     padding-block: 26px 10px;
     scroll-margin-top: 58px;
 }
 h2 {
+    margin: 0;
+    font-family: var(--serif);
     font-size: clamp(21px, 3vw, 29px);
     letter-spacing: 0.07em;
 }
@@ -129,7 +46,7 @@ section h2 {
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-bottom: 14px;
+    margin-bottom: 8px;
 }
 section h2::before {
     content: "";
@@ -208,44 +125,6 @@ button:hover {
 button:active {
     transform: translateY(1px);
 }
-.primary {
-    background: var(--gold);
-    color: var(--accent-ink);
-    border-color: var(--ink);
-    padding: 9px 23px;
-    font-weight: 650;
-}
-.profile,
-.slots {
-    display: grid;
-    gap: 12px;
-    grid-template-columns: 2fr 1fr 1fr;
-}
-.slots {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr));
-}
-.dialog-head,
-.actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-.actions {
-    flex-wrap: wrap;
-    margin: 10px 0 5px;
-}
-.note,
-.resolved {
-    color: var(--muted);
-    font-size: 13px;
-}
-.note {
-    margin: 6px 0 14px;
-}
-output {
-    font-variant-numeric: tabular-nums;
-    font-weight: 600;
-}
 .error {
     color: var(--error);
     font-size: 13px;
@@ -253,72 +132,8 @@ output {
 .error:empty {
     display: none;
 }
-footer {
-    margin-top: 24px;
-    padding-top: 20px;
-    border-top: 3px double var(--ink);
-}
-.icon-credit {
-    color: var(--muted);
-}
-.picker-dialog {
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    z-index: 4;
-    overflow: auto;
-    background: var(--sheet);
-    color: var(--ink);
-    width: min(92vw, 500px);
-    max-height: 84vh;
-    padding: 20px;
-    border: 1px solid var(--ink);
-    box-shadow: 4px 4px 0 var(--ink);
-}
-dialog::backdrop {
-    background: #17151299;
-}
-.dialog-head {
-    justify-content: space-between;
-}
-#options {
-    overflow: auto;
-    max-height: 46vh;
-}
-#options button {
-    display: block;
-    text-align: start;
-    width: 100%;
-    margin: 4px 0;
-}
 @media (max-width: 480px) {
     :root {
         --gutter: 14px;
-    }
-    .profile {
-        grid-template-columns: 1fr 1fr;
-        gap: 0 12px;
-    }
-    .profile label:first-child {
-        grid-column: 1/-1;
-    }
-    nav {
-        font-size: 14px;
-        justify-content: space-between;
-        gap: 4px;
-    }
-    header {
-        padding-block: 10px;
-    }
-    .masthead {
-        padding-block: 15px;
-    }
-    .actions {
-        gap: 5px;
-    }
-    .actions button {
-        font-size: 14px;
-        padding-inline: 8px;
     }
 }

@@ -12,7 +12,7 @@ const activeSection = ref("profile");
 const navigation = ref<HTMLElement>();
 
 function scrollToSection(id: string) {
-    const section = document.getElementById(id);
+    const section = document.querySelector(`.anchor-${id}`);
     if (!section) return;
     const offset = (navigation.value?.offsetHeight ?? 0) + 8;
     window.scrollTo({
@@ -24,7 +24,7 @@ function scrollToSection(id: string) {
 function highlight() {
     let current = "profile";
     for (const id of Object.keys(sections)) {
-        const section = document.getElementById(id);
+        const section = document.querySelector(`.anchor-${id}`);
         if (section && section.getBoundingClientRect().top <= 72) current = id;
     }
     const page = document.documentElement;
@@ -96,7 +96,7 @@ onUnmounted(() => window.removeEventListener("scroll", highlight));
             v-for="(label, id) in sections"
             :key="id"
             type="button"
-            :aria-controls="id"
+            :class="`nav-${id}`"
             :aria-current="activeSection === id ? 'location' : undefined"
             @click="scrollToSection(id)"
         >
@@ -104,3 +104,95 @@ onUnmounted(() => window.removeEventListener("scroll", highlight));
         </button>
     </nav>
 </template>
+
+<style scoped>
+header,
+nav {
+    padding-inline: var(--gutter);
+}
+header {
+    background-color: var(--sheet);
+    background-image: radial-gradient(
+        color-mix(in srgb, var(--rule) 30%, transparent) 0.6px,
+        transparent 0.85px
+    );
+    background-size: 4px 5px;
+    padding-block: 18px;
+}
+.masthead {
+    position: relative;
+    padding: 22px 0;
+    border-block: 1px solid var(--ink);
+}
+h1,
+.film {
+    font-family: var(--serif);
+}
+h1 {
+    font-size: clamp(32px, 6vw, 62px);
+    line-height: 1.25;
+    letter-spacing: 0.09em;
+    margin: 10px 0 0;
+}
+.film {
+    display: inline-block;
+    color: #faf6e9;
+    background:
+        repeating-linear-gradient(to right, #eee9d9 0 4px, transparent 4px 8px)
+            3px 2px / calc(100% - 6px) 2px no-repeat,
+        repeating-linear-gradient(to right, #eee9d9 0 4px, transparent 4px 8px)
+            3px calc(100% - 2px) / calc(100% - 6px) 2px no-repeat,
+        #26241f;
+    padding: 5px 13px;
+    letter-spacing: 0.13em;
+    font-size: 12px;
+}
+.tide-mark {
+    position: absolute;
+    right: 1%;
+    top: 50%;
+    transform: translateY(-50%);
+    width: clamp(88px, 22vw, 184px);
+}
+nav {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    gap: clamp(12px, 4vw, 44px);
+    background: var(--sheet);
+    border-block: 1px solid var(--ink);
+}
+nav button {
+    padding: 12px 1px 9px;
+    background: transparent;
+    white-space: nowrap;
+    color: var(--muted);
+    border: 0;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+}
+nav button:hover {
+    border-color: transparent;
+    box-shadow: none;
+    color: var(--ink);
+}
+nav button[aria-current] {
+    color: var(--ink);
+    font-weight: 650;
+    border-color: var(--ink);
+}
+@media (max-width: 480px) {
+    nav {
+        font-size: 14px;
+        justify-content: space-between;
+        gap: 4px;
+    }
+    header {
+        padding-block: 10px;
+    }
+    .masthead {
+        padding-block: 15px;
+    }
+}
+</style>

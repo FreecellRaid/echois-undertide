@@ -20,19 +20,19 @@ const anchor = field("anchor");
 </script>
 
 <template>
-    <section id="profile">
+    <section class="anchor-profile">
         <h2>人物资料</h2>
         <div class="profile">
             <label
                 >姓名<input
-                    id="name"
+                    class="field-name"
                     v-model="name"
                     maxlength="200"
                     autocomplete="off"
             /></label>
             <label
                 >年龄<input
-                    id="age"
+                    class="field-age"
                     v-model="age"
                     type="number"
                     min="12"
@@ -40,23 +40,26 @@ const anchor = field("anchor");
                     placeholder="12–16"
             /></label>
             <label
-                >性别<input id="gender" v-model="gender" maxlength="10000"
+                >性别<input
+                    class="field-gender"
+                    v-model="gender"
+                    maxlength="10000"
             /></label>
         </div>
         <label
             >外貌特征<textarea
-                id="appearance"
+                class="field-appearance"
                 v-model="appearance"
                 rows="2"
                 maxlength="10000"
             ></textarea>
         </label>
     </section>
-    <section id="story">
+    <section class="anchor-story">
         <h2>背景与锚点</h2>
         <label
             >背景故事<textarea
-                id="background"
+                class="field-background"
                 v-model="background"
                 rows="3"
                 maxlength="10000"
@@ -65,10 +68,28 @@ const anchor = field("anchor");
         </label>
         <label
             >现实锚点<input
-                id="anchor"
+                class="field-anchor"
                 v-model="anchor"
                 maxlength="10000"
                 placeholder="一件随身携带、对你意义非凡的物品"
         /></label>
     </section>
 </template>
+
+<style scoped>
+.profile {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: 1fr 1fr 1fr;
+}
+
+@media (max-width: 480px) {
+    .profile {
+        grid-template-columns: 1fr 1fr;
+        gap: 0 12px;
+    }
+    .profile label:first-child {
+        grid-column: 1/-1;
+    }
+}
+</style>

@@ -143,14 +143,14 @@ function submit() {
     }
     const card = payload(config, snapshot(current), evaluation);
     if (new TextEncoder().encode(JSON.stringify(card)).length > 100000) {
-        message.value = "角色数据超过平台大小限制，请缩短人物描述。";
+        message.value = "角色数据超过回声岛限制，请缩短人物描述。";
         return;
     }
     if (platform.embedded) {
         platform.save(card.creatorState);
         platform.submit(card);
         message.value = "角色卡已发送至回声岛。";
-    } else message.value = "本地校验通过。在回声岛角色模板中打开即可提交。";
+    } else message.value = "本地校验通过，在回声岛角色模板中打开即可提交。";
 }
 </script>
 
@@ -191,18 +191,18 @@ function submit() {
                 @redraw="redraw(zone, $event)"
                 @undo="undoDraw(zone)"
             />
-            <footer id="submission" tabindex="-1">
-                <button id="submit" class="primary" @click="submit">
+            <footer class="anchor-submission" tabindex="-1">
+                <p class="submit-message" role="status">{{ message }}</p>
+                <button class="submit-button" @click="submit">
                     <CheckCircleIcon aria-hidden="true" />提交角色卡
                 </button>
-                <p id="message" role="status">{{ message }}</p>
-                <small
-                    class="icon-credit"
-                    title="https://creativecommons.org/licenses/by/4.0/"
-                >
-                    图标来自 Solar Icons · CC BY 4.0
-                </small>
             </footer>
+            <div
+                class="icon-credit"
+                title="https://creativecommons.org/licenses/by/4.0/"
+            >
+                模板图标来自 Solar Icons · CC BY 4.0
+            </div>
         </main>
 
         <MoodPicker
@@ -213,3 +213,35 @@ function submit() {
         />
     </template>
 </template>
+
+<style scoped>
+main {
+    padding-inline: var(--gutter);
+}
+main {
+    padding-block: 10px 32px;
+}
+.submit-button {
+    background: var(--gold);
+    color: var(--accent-ink);
+    border-color: var(--ink);
+    padding: 8px 20px;
+    font-weight: 650;
+    margin-left: auto;
+    margin-bottom: 10px;
+}
+footer {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 3px double var(--ink);
+}
+.icon-credit {
+    color: var(--muted);
+    text-align: right;
+    font-size: small;
+}
+
+.anchor-submission {
+    display: flex;
+}
+</style>

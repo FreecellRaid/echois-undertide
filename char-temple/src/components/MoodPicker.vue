@@ -47,25 +47,25 @@ const options = computed(() =>
         >
             <div class="dialog-head">
                 <DialogTitle as="h2">选择预设心境</DialogTitle>
-                <DialogClose id="closePicker"
+                <DialogClose class="picker-close" aria-label="关闭"
                     ><CloseCircleIcon aria-hidden="true"
                 /></DialogClose>
             </div>
             <label
-                >搜索原句或别名<input
-                    id="query"
+                >搜索心境或心境简称<input
+                    class="picker-query"
                     ref="searchInput"
                     v-model="query"
                     type="search"
             /></label>
             <label
-                >面向<select id="filter" v-model="filter">
+                >面向<select class="picker-filter" v-model="filter">
                     <option value="">全部</option>
                     <option>亮</option>
                     <option>暗</option>
                 </select></label
             >
-            <div id="options">
+            <div class="picker-options">
                 <button
                     v-for="(row, i) in options"
                     :key="row.id || i"
@@ -78,3 +78,37 @@ const options = computed(() =>
         </DialogContent>
     </DialogRoot>
 </template>
+
+<style scoped>
+.picker-dialog {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 4;
+    overflow: auto;
+    background: var(--sheet);
+    color: var(--ink);
+    width: min(92vw, 500px);
+    max-height: 84vh;
+    padding: 20px;
+    border: 1px solid var(--ink);
+    box-shadow: 4px 4px 0 var(--ink);
+}
+.dialog-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-content: space-between;
+}
+.picker-options {
+    overflow: auto;
+    max-height: 46vh;
+}
+.picker-options button {
+    display: block;
+    text-align: start;
+    width: 100%;
+    margin: 4px 0;
+}
+</style>
