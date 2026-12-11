@@ -95,7 +95,7 @@ const unbalanced = computed(() => {
     </section>
 </template>
 
-<style>
+<style scoped>
 .subtitle {
     display: flex;
     align-items: center;

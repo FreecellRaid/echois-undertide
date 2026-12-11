@@ -41,7 +41,7 @@ function updateAlias(event: Event) {
                     :value="slot.alias"
                     data-field="alias"
                     :aria-label="label + ' ' + (index + 1) + ' 别名，最多 8 字'"
-                    :placeholder="detail.alias || '别名'"
+                    :placeholder="detail.alias || '点击修改别名'"
                     @input="updateAlias"
                     @compositionend="updateAlias"
                 />
@@ -50,6 +50,14 @@ function updateAlias(event: Event) {
                     role="group"
                     :aria-label="label + ' ' + (index + 1) + ' 面向'"
                 >
+                    <button
+                        type="button"
+                        data-action="choose"
+                        :disabled="!canChoose"
+                        @click="emit('choose', $event)"
+                    >
+                        <Book2Icon aria-hidden="true" />
+                    </button>
                     <button
                         v-for="aspect in aspects"
                         :key="aspect"
@@ -63,24 +71,16 @@ function updateAlias(event: Event) {
                     </button>
                 </div>
             </div>
-            <div class="slot-text-head">
-                <label :for="label + '-' + index + '-text'">原句</label>
-                <button
-                    type="button"
-                    data-action="choose"
-                    :disabled="!canChoose"
-                    @click="emit('choose', $event)"
-                >
-                    <Book2Icon aria-hidden="true" />预设
-                </button>
+            <div class="slot-text-field">
+                <textarea
+                    v-model="text"
+                    class="slot-text"
+                    maxlength="500"
+                    data-field="text"
+                    :aria-label="label + ' ' + (index + 1) + ' 心境词条'"
+                    placeholder="点击输入心境"
+                />
             </div>
-            <input
-                :id="label + '-' + index + '-text'"
-                v-model="text"
-                class="slot-text"
-                maxlength="500"
-                data-field="text"
-            />
             <small
                 v-if="detail.alias && slot.alias.trim() !== detail.alias"
                 class="resolved"
@@ -127,15 +127,14 @@ function updateAlias(event: Event) {
     position: absolute;
     z-index: -1;
     left: -5px;
-    bottom: -15px;
-    font: 700 112px/1 var(--serif);
+    bottom: -20px;
+    font: 700 144px/1 var(--serif);
     font-variant-numeric: tabular-nums;
     opacity: 0.12;
     pointer-events: none;
 }
 
-.slot-head,
-.slot-text-head {
+.slot-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -152,7 +151,7 @@ function updateAlias(event: Event) {
     padding: 5px 2px;
     border: 0;
     background: transparent;
-    font: 700 19px/1.4 var(--serif);
+    font: 700 16px/1.4 var(--serif);
 }
 
 .aspect-buttons {
@@ -163,11 +162,12 @@ function updateAlias(event: Event) {
 
 .slot button {
     white-space: nowrap;
-    min-height: 36px;
+    min-height: 28px;
     padding-inline: 8px;
+    padding: 4px 6px;
     border-color: var(--slot-rule);
     background: var(--slot-surface);
-    font-size: 13px;
+    font-size: 12px;
 }
 
 .slot button[aria-pressed="true"] {
@@ -186,17 +186,26 @@ function updateAlias(event: Event) {
     outline-color: var(--slot-ink);
 }
 
-.slot-text-head {
-    margin-block: 8px 4px;
-}
-
-.slot-text-head label {
-    margin: 0;
+.slot-text-field {
+    display: flex;
+    align-items: center;
+    margin-top: 8px;
+    padding: 3px;
+    border: 1px solid var(--slot-rule);
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--slot-surface) 60%, transparent);
 }
 
 .slot-text {
-    border-color: var(--slot-rule);
-    background: color-mix(in srgb, var(--slot-surface) 80%, transparent);
+    min-width: 0;
+    padding: 5px 7px;
+    border: 0;
+    background: transparent;
+}
+
+.slot-text-field button {
+    flex: none;
+    margin-left: 3px;
 }
 
 .slot-alias::placeholder,

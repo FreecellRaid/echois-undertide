@@ -48,8 +48,8 @@ const options = computed(() =>
             <div class="dialog-head">
                 <DialogTitle as="h2">选择预设心境</DialogTitle>
                 <DialogClose id="closePicker"
-                    ><CloseCircleIcon aria-hidden="true" />关闭</DialogClose
-                >
+                    ><CloseCircleIcon aria-hidden="true"
+                /></DialogClose>
             </div>
             <label
                 >搜索原句或别名<input
