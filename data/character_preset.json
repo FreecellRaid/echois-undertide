@@ -1,0 +1,7 @@
+{
+  "id": "trial",
+  "revision": 1,
+  "poolSize": 12,
+  "growthSize": 6,
+  "maxAspectDifference": 2
+}
