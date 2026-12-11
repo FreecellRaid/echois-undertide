@@ -53,8 +53,7 @@ header {
 }
 h1,
 h2,
-.film,
-.slot-head strong {
+.film {
     font-family: var(--serif);
 }
 h1,
@@ -218,44 +217,11 @@ button:active {
 .slots {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr));
 }
-.slot {
-    padding: 12px 15px 15px;
-    border: 1px solid var(--rule);
-    background: var(--sheet);
-}
-.slot-head,
 .dialog-head,
 .actions {
     display: flex;
     align-items: center;
     gap: 8px;
-}
-.slot-head {
-    border-bottom: 1px solid var(--rule);
-    padding-bottom: 9px;
-}
-.slot-head strong {
-    font-size: 22px;
-    font-variant-numeric: tabular-nums;
-    line-height: 1;
-}
-.slot-head select {
-    width: auto;
-    padding: 3px;
-    background: var(--gold);
-    color: var(--accent-ink);
-}
-.slot[data-aspect="暗"] select {
-    background: var(--ink);
-    color: var(--sheet);
-}
-.slot-head button {
-    margin-left: auto;
-}
-.slot input,
-.slot textarea {
-    border-width: 0 0 1px;
-    background: var(--paper);
 }
 .actions {
     flex-wrap: wrap;
