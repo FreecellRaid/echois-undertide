@@ -36,6 +36,10 @@
 }
 body {
     margin: 0;
+}
+.creator-surface {
+    display: flow-root;
+    min-height: 100vh;
     font:
         15px/1.65 system-ui,
         sans-serif;
