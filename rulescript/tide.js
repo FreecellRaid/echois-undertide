@@ -1,8 +1,10 @@
-const tokens = ["part1", "part2", "part3", "part4", "part5", "overflow"]
+if (String(cmdArgs.overflow ?? "").trim()) {
+    throw new Error("最多三个心境、一项骰数修正和一个额外湿格");
+}
+
+const tokens = ["mood1", "mood2", "mood3", "modifier", "wetOnFailure"]
     .map((name) => String(cmdArgs[name] ?? "").trim())
     .filter(Boolean);
-if (tokens.length > 5)
-    throw new Error("最多三个心境、一项骰数修正和一个额外湿格");
 
 const moods = readMoods();
 const selected = new Set();
