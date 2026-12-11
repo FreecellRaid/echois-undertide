@@ -2,6 +2,7 @@
 import { computed, nextTick, reactive, ref, shallowRef, watch } from "vue";
 import { CheckCircleIcon } from "@solar-icons/vue/bold-duotone/check-circle";
 import CreatorHeader from "./components/CreatorHeader.vue";
+import CreatorNav from "./components/CreatorNav.vue";
 import CharacterProfile from "./components/CharacterProfile.vue";
 import MoodZone from "./components/MoodZone.vue";
 import MoodPicker from "./components/MoodPicker.vue";
@@ -155,6 +156,7 @@ function submit() {
     </main>
     <template v-else>
         <CreatorHeader />
+        <CreatorNav />
         <main>
             <p v-if="libraryErrors.length" class="error" role="status">
                 无法加载

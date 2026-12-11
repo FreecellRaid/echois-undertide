@@ -40,11 +40,15 @@ const usedGrowth = computed(
     <section :class="`anchor-${zone}`">
         <h2>{{ zones[zone] }}</h2>
         <div class="subtitle">
-            <output v-if="zone === 'pool'"
-                >已填 {{ result.filled }} / {{ count(preset, zone) }}　亮
-                {{ result.lights }} · 暗
-                {{ result.filled - result.lights }}</output
-            >
+            <output v-if="zone === 'pool'">
+                <span
+                    >已填 {{ result.filled }} / {{ count(preset, zone) }}</span
+                >
+                <span
+                    >亮 {{ result.lights }} · 暗
+                    {{ result.filled - result.lights }}</span
+                >
+            </output>
             <output v-else
                 >已填 {{ usedGrowth }} / {{ count(preset, zone) }}</output
             >
@@ -89,13 +93,19 @@ const usedGrowth = computed(
 .subtitle {
     display: flex;
     align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin-bottom: 10px;
 }
 .actions {
     display: flex;
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
-    margin: 10px 0 5px auto;
+    min-width: 0;
+    max-width: 100%;
+    margin-left: auto;
 }
 .slots {
     display: grid;
@@ -103,16 +113,34 @@ const usedGrowth = computed(
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr));
 }
 output {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
     font-variant-numeric: tabular-nums;
     font-weight: 600;
 }
-@media (max-width: 480px) {
+@media (max-width: 600px) {
+    .subtitle {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+    }
     .actions {
-        gap: 5px;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 88px), 1fr));
+        gap: 6px;
+        margin-left: 0;
     }
     .actions button {
-        font-size: 14px;
-        padding-inline: 8px;
+        min-width: 0;
+        min-height: 40px;
+        gap: 4px;
+        padding-inline: 5px;
+        font-size: 13px;
+        line-height: 1.3;
+    }
+    .actions button svg {
+        width: 15px;
+        height: 15px;
     }
 }
 </style>
