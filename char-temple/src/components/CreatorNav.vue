@@ -73,16 +73,12 @@ nav {
     padding-inline: var(--gutter);
 }
 
-nav::before,
-nav::after {
+nav::before {
     content: "";
     position: absolute;
     inset: 0 0 -10px;
     pointer-events: none;
     z-index: -1;
-}
-
-nav::before {
     background: linear-gradient(
         to bottom,
         var(--paper) 8%,
@@ -110,24 +106,9 @@ nav::before {
     transition: opacity 0.35s ease;
 }
 
-nav::after {
-    inset: 0 0 auto;
-    height: 7px;
-    background: color-mix(in srgb, var(--ink) 34%, var(--gold));
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 144 7'%3E%3Cpath d='M0 3.5C24 0 48 0 72 3.5S120 7 144 3.5' fill='none' stroke='black' stroke-width='1'/%3E%3C/svg%3E")
-        0 0 / 144px 7px repeat-x;
-    opacity: 0;
-    transition: opacity 0.4s ease;
-}
-
 nav.pinned::before {
     opacity: 0.96;
 }
-nav.pinned::after {
-    opacity: 0.48;
-    animation: current-drift 8s linear infinite;
-}
-
 nav button {
     position: relative;
     padding: 16px 2px 12px;
@@ -168,12 +149,6 @@ nav button[aria-current]::before {
     transform: translate(-50%, 0) scaleX(1);
 }
 
-@keyframes current-drift {
-    to {
-        mask-position: 144px 0;
-    }
-}
-
 @media (max-width: 480px) {
     nav {
         font-size: 14px;
@@ -183,11 +158,7 @@ nav button[aria-current]::before {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    nav.pinned::after {
-        animation: none;
-    }
     nav::before,
-    nav::after,
     nav button,
     nav button::before {
         transition: none;

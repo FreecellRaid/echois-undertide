@@ -33,20 +33,7 @@ const fish = [...rearFish, ...frontFish];
     <header class="masthead">
         <div class="water" aria-hidden="true">
             <div class="light-shafts"></div>
-            <svg
-                class="seabed-light"
-                viewBox="0 0 760 180"
-                preserveAspectRatio="none"
-            >
-                <g fill="none" stroke="currentColor" stroke-linecap="round">
-                    <path
-                        d="M-10 92C31 89 52 127 105 115S154 80 197 88s57 37 111 28 78-46 122-34 52 48 110 36 75-36 120-22 63 25 110 15M-10 152c52-21 80 6 125 3s52-29 101-22 56 31 108 20 76-30 125-15 59 26 103 11 82-8 118 4 59-7 100-19"
-                    />
-                    <path
-                        d="M33 74c-6 19 24 27 29 42s-10 22-5 33 32 12 38 34m68-112c20 10 12 16 3 26s-15 23-2 32 19 8 22 14-3 21-17 39m91-118c-22 19-8 35 15 47s19 26 1 42-14 19-10 31m91-130c18 15 18 33 4 46s-12 25 1 31 25 18 18 50m101-118c-10 14-6 31 12 46s18 30-2 43-13 21-7 29m100-110c17 10 24 18 14 33s-6 27 14 34 18 29 10 43m76-105c-5 18-12 29 6 41s37 15 26 33-5 25 6 31"
-                    />
-                </g>
-            </svg>
+            <div class="header-waves"></div>
         </div>
         <span
             v-for="(member, index) in fish"
@@ -169,42 +156,58 @@ h1 {
 }
 
 .light-shafts {
+    --beam-gold: 38%;
+    --beam-gold-soft: 30%;
+    --beam-white: color-mix(in srgb, var(--sheet) 45%, white);
+    --beam-fade-start: 16%;
     position: absolute;
     inset: -20% -12% -5%;
     background:
         linear-gradient(
             114deg,
             transparent 18%,
-            color-mix(in srgb, var(--gold) 18%, transparent) 24%,
+            color-mix(in srgb, var(--gold) var(--beam-gold), transparent) 24%,
             transparent 35%
         ),
         linear-gradient(
             109deg,
             transparent 48%,
-            color-mix(in srgb, var(--sheet) 84%, transparent) 56%,
+            color-mix(in srgb, var(--beam-white) 84%, transparent) 56%,
             transparent 65%
         ),
         linear-gradient(
             103deg,
             transparent 63%,
-            color-mix(in srgb, var(--gold) 15%, transparent) 73%,
+            color-mix(in srgb, var(--gold) var(--beam-gold-soft), transparent)
+                73%,
             transparent 85%
         );
-    mask-image: linear-gradient(#000, transparent 95%);
+    mask-image: linear-gradient(#000 var(--beam-fade-start), transparent 95%);
     transform-origin: 60% 0;
     animation: light-drift 12s ease-in-out infinite alternate;
 }
 
-.seabed-light {
+:global(html.dark .masthead .light-shafts) {
+    --beam-gold: 18%;
+    --beam-gold-soft: 15%;
+    --beam-white: var(--sheet);
+    --beam-fade-start: 0%;
+}
+
+.header-waves {
+    --long-wave: clamp(190px, 34vw, 400px);
+    --short-wave: clamp(132px, 23vw, 268px);
     position: absolute;
-    inset: 20% -8% -8%;
-    width: 116%;
-    height: 88%;
-    color: color-mix(in srgb, var(--gold) 59%, var(--ink));
-    stroke-width: 1.6;
-    mask-image: linear-gradient(transparent 10%, #000 54%, transparent 98%);
-    opacity: 0.22;
-    animation: caustic-drift 15s ease-in-out infinite alternate;
+    inset: auto 0 8%;
+    height: 60px;
+    opacity: 0.36;
+    background: color-mix(in srgb, var(--gold) 59%, var(--ink));
+    mask:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 60' preserveAspectRatio='none'%3E%3Cpath d='M0 30C53.33 12 106.67 12 160 30S266.67 48 320 30' fill='none' stroke='black' stroke-width='1.8'/%3E%3C/svg%3E")
+            0 0 / var(--long-wave) 100% repeat-x,
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 224 60' preserveAspectRatio='none'%3E%3Cpath d='M0 34C37.33 44 74.67 44 112 34S186.67 24 224 34' fill='none' stroke='black' stroke-opacity='.64' stroke-width='1.4'/%3E%3C/svg%3E")
+            0 0 / var(--short-wave) 100% repeat-x;
+    animation: header-wave-drift 16s linear infinite;
 }
 
 .fish-track {
@@ -265,14 +268,11 @@ h1 {
     }
 }
 
-@keyframes caustic-drift {
-    from {
-        transform: translate(-2%, 2%) skewX(-7deg);
-        opacity: 0.15;
-    }
+@keyframes header-wave-drift {
     to {
-        transform: translate(2%, -2%) skewX(5deg);
-        opacity: 0.35;
+        mask-position:
+            calc(-1 * var(--long-wave)) 0,
+            calc(2 * var(--short-wave)) 0;
     }
 }
 
@@ -315,7 +315,7 @@ h1 {
 @media (prefers-reduced-motion: reduce) {
     .title-character,
     .light-shafts,
-    .seabed-light,
+    .header-waves,
     .fish {
         animation: none;
     }
