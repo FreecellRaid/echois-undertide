@@ -88,16 +88,21 @@ async function readData(name: DataFile): Promise<unknown> {
     return api.loadData(name);
 }
 
-function isPreset(value: unknown): value is Preset {
-    if (!value || typeof value !== "object") return false;
-    const { id, revision, poolSize, growthSize, maxAspectDifference } =
-        value as Partial<Preset>;
+function parsePreset(value: unknown): Preset | undefined {
+    if (!value || typeof value !== "object") return;
+    const { version, id, revision, poolSize, growthSize, maxAspectDifference } =
+        value as Partial<Preset> & { id?: unknown; revision?: unknown };
     const integer = (n: unknown): n is number =>
         typeof n === "number" && Number.isInteger(n);
-    return (
+    const presetVersion =
+        version === undefined &&
         hasText(id) &&
         integer(revision) &&
-        revision >= 1 &&
+        revision >= 1
+            ? `${id.trim()}-v${revision}`
+            : version;
+    if (
+        hasText(presetVersion) &&
         integer(poolSize) &&
         poolSize > 0 &&
         integer(growthSize) &&
@@ -106,7 +111,14 @@ function isPreset(value: unknown): value is Preset {
         integer(maxAspectDifference) &&
         maxAspectDifference >= poolSize % 2 &&
         maxAspectDifference <= poolSize
-    );
+    ) {
+        return {
+            version: presetVersion.trim(),
+            poolSize,
+            growthSize,
+            maxAspectDifference,
+        };
+    }
 }
 
 export function useCreatorData(onPreset: (preset: Preset) => void) {
@@ -143,8 +155,8 @@ export function useCreatorData(onPreset: (preset: Preset) => void) {
 
     onMounted(async () => {
         try {
-            const config = await readData(files.preset);
-            if (!isPreset(config)) throw new Error("规则预设格式无效");
+            const config = parsePreset(await readData(files.preset));
+            if (!config) throw new Error("规则预设格式无效");
             onPreset(config);
             preset.value = config;
             const minimum = Math.max(

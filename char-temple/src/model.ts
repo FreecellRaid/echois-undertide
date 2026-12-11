@@ -8,8 +8,7 @@ const profileFields = {
 };
 const zones = { pool: "潮汐池", growth: "成长圈" };
 export type Preset = {
-    id: string;
-    revision: number;
+    version: string;
     poolSize: number;
     growthSize: number;
     maxAspectDifference: number;
@@ -24,8 +23,7 @@ export type State = Record<ProfileKey, string> & Record<Zone, Slot[]>;
 export const profileKeys = Object.keys(profileFields) as ProfileKey[];
 export const zoneKeys = Object.keys(zones) as Zone[];
 const reserved = [
-    "预设标识",
-    "预设修订",
+    "版本",
     "心境表",
     "锚点有效",
     "上次锚点重投夜次",
@@ -167,8 +165,7 @@ function payload(
     result: ReturnType<typeof evaluate>,
 ) {
     const scope: Record<string, string | number | Record<string, string>[]> = {
-        预设标识: preset.id,
-        预设修订: preset.revision,
+        版本: preset.version,
     };
     for (const key of profileKeys) {
         if (key === "name") continue;
