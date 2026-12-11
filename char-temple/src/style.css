@@ -95,14 +95,21 @@ nav {
     background: var(--sheet);
     border-block: 1px solid var(--ink);
 }
-nav a {
+nav button {
     padding: 12px 1px 9px;
-    text-decoration: none;
+    background: transparent;
     white-space: nowrap;
     color: var(--muted);
+    border: 0;
     border-bottom: 3px solid transparent;
+    border-radius: 0;
 }
-nav a[aria-current] {
+nav button:hover {
+    border-color: transparent;
+    box-shadow: none;
+    color: var(--ink);
+}
+nav button[aria-current] {
     color: var(--ink);
     font-weight: 650;
     border-color: var(--ink);
