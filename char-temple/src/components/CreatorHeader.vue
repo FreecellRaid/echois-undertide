@@ -2,12 +2,27 @@
 import { onMounted, onUnmounted, ref } from "vue";
 import { zones } from "../model";
 
+const titlePrefix = "潮汐之下";
+const titleName = "游离者角色卡";
+
 const sections = {
     profile: "人物资料",
     story: "背景与锚点",
     ...zones,
     submission: "提交",
 };
+const fish = Array.from({ length: 8 }, (_, index) => {
+    const position = index % 4;
+    const school = Math.floor(index / 4);
+    return {
+        top: 14 + (position % 2) * 9 + Math.random() * 7,
+        size: 15 + Math.random() * 14,
+        duration: 14 + Math.random() * 2,
+        delay: -(4 + school * 7 + position * 0.55 + Math.random() * 0.45),
+        swayPeriod: 1.4 + Math.random() * 1.1,
+    };
+});
+const isPinned = ref(false);
 const activeSection = ref("profile");
 const navigation = ref<HTMLElement>();
 
@@ -22,10 +37,14 @@ function scrollToSection(id: string) {
 }
 
 function highlight() {
+    const navBounds = navigation.value?.getBoundingClientRect();
+    isPinned.value = Boolean(navBounds && navBounds.top <= 1);
+    const threshold = (navBounds?.height ?? 0) + 12;
     let current = "profile";
     for (const id of Object.keys(sections)) {
         const section = document.querySelector(`.anchor-${id}`);
-        if (section && section.getBoundingClientRect().top <= 72) current = id;
+        if (section && section.getBoundingClientRect().top <= threshold)
+            current = id;
     }
     const page = document.documentElement;
     const atBottom =
@@ -42,56 +61,66 @@ onUnmounted(() => window.removeEventListener("scroll", highlight));
 </script>
 
 <template>
-    <header>
-        <div class="masthead">
-            <small class="film">潮汐之下　／　试玩版</small>
-            <h1>游离者角色卡</h1>
+    <header class="masthead">
+        <div class="water" aria-hidden="true">
+            <div class="light-shafts"></div>
             <svg
-                class="tide-mark"
-                viewBox="0 0 200 130"
-                fill="none"
-                aria-hidden="true"
+                class="seabed-light"
+                viewBox="0 0 760 180"
+                preserveAspectRatio="none"
             >
-                <g stroke="currentColor">
-                    <ellipse
-                        cx="100"
-                        cy="67"
-                        rx="92"
-                        ry="54"
-                        transform="rotate(-15 100 67)"
-                        stroke-dasharray="1 4"
-                    />
-                    <ellipse
-                        cx="100"
-                        cy="67"
-                        rx="80"
-                        ry="43"
-                        transform="rotate(-15 100 67)"
+                <g fill="none" stroke="currentColor" stroke-linecap="round">
+                    <path
+                        d="M-10 92C31 89 52 127 105 115S154 80 197 88s57 37 111 28 78-46 122-34 52 48 110 36 75-36 120-22 63 25 110 15M-10 152c52-21 80 6 125 3s52-29 101-22 56 31 108 20 76-30 125-15 59 26 103 11 82-8 118 4 59-7 100-19"
                     />
                     <path
-                        fill="var(--gold)"
-                        d="m103 12 5 31 20-17-9 24 30-9-20 17 34 3-31 9 26 13-33-1 16 23-26-16 4 27-16-23-10 26 1-30-26 17 14-23-33 5 25-17-32-6 31-6-21-16 31 6-10-26 21 19z"
+                        d="M33 74c-6 19 24 27 29 42s-10 22-5 33 32 12 38 34m68-112c20 10 12 16 3 26s-15 23-2 32 19 8 22 14-3 21-17 39m91-118c-22 19-8 35 15 47s19 26 1 42-14 19-10 31m91-130c18 15 18 33 4 46s-12 25 1 31 25 18 18 50m101-118c-10 14-6 31 12 46s18 30-2 43-13 21-7 29m100-110c17 10 24 18 14 33s-6 27 14 34 18 29 10 43m76-105c-5 18-12 29 6 41s37 15 26 33-5 25 6 31"
                     />
-                    <g transform="rotate(-15 102 67)">
-                        <path
-                            fill="var(--sheet)"
-                            stroke-width="2"
-                            d="M76 67q22-30 51 0-23 28-51 0Z"
-                        />
-                        <circle cx="102" cy="66" r="9" fill="currentColor" />
-                        <circle
-                            cx="105"
-                            cy="63"
-                            r="2"
-                            fill="var(--sheet)"
-                            stroke="none"
-                        />
-                    </g>
                 </g>
             </svg>
+            <span
+                v-for="(member, index) in fish"
+                :key="index"
+                class="fish-track"
+                :style="{
+                    '--fish-top': member.top + '%',
+                    '--fish-size': member.size + 'px',
+                    '--sway-period': member.swayPeriod + 's',
+                    animationDuration: member.duration + 's',
+                    animationDelay: member.delay + 's',
+                }"
+            >
+                <span class="fish"></span>
+            </span>
         </div>
+        <h1 :aria-label="titlePrefix + '·' + titleName">
+            <span class="title-prefix" aria-hidden="true">
+                <span
+                    v-for="(character, index) in titlePrefix"
+                    :key="index"
+                    class="title-character"
+                    :style="{ '--phase': index }"
+                    >{{ character }}</span
+                >
+            </span>
+            <span
+                class="title-dot title-character"
+                :style="{ '--phase': titlePrefix.length }"
+                aria-hidden="true"
+                >·</span
+            >
+            <span class="title-name" aria-hidden="true">
+                <span
+                    v-for="(character, index) in titleName"
+                    :key="index"
+                    class="title-character"
+                    :style="{ '--phase': titlePrefix.length + index + 1 }"
+                    >{{ character }}</span
+                >
+            </span>
+        </h1>
     </header>
-    <nav ref="navigation" aria-label="表单导航">
+    <nav ref="navigation" :class="{ pinned: isPinned }" aria-label="表单导航">
         <button
             v-for="(label, id) in sections"
             :key="id"
@@ -106,93 +135,335 @@ onUnmounted(() => window.removeEventListener("scroll", highlight));
 </template>
 
 <style scoped>
-header,
-nav {
-    padding-inline: var(--gutter);
-}
-header {
-    background-color: var(--sheet);
-    background-image: radial-gradient(
-        color-mix(in srgb, var(--rule) 30%, transparent) 0.6px,
-        transparent 0.85px
-    );
-    background-size: 4px 5px;
-    padding-block: 18px;
-}
 .masthead {
     position: relative;
-    padding: 22px 0;
-    border-block: 1px solid var(--ink);
-}
-h1,
-.film {
-    font-family: var(--serif);
-}
-h1 {
-    font-size: clamp(32px, 6vw, 62px);
-    line-height: 1.25;
-    letter-spacing: 0.09em;
-    margin: 10px 0 0;
-}
-.film {
-    display: inline-block;
-    color: #faf6e9;
+    isolation: isolate;
+    overflow: hidden;
+    display: grid;
+    align-items: center;
+    min-height: clamp(116px, 18.75vw, 189px);
+    padding: 20px var(--gutter);
     background:
-        repeating-linear-gradient(to right, #eee9d9 0 4px, transparent 4px 8px)
-            3px 2px / calc(100% - 6px) 2px no-repeat,
-        repeating-linear-gradient(to right, #eee9d9 0 4px, transparent 4px 8px)
-            3px calc(100% - 2px) / calc(100% - 6px) 2px no-repeat,
-        #26241f;
-    padding: 5px 13px;
-    letter-spacing: 0.13em;
-    font-size: 12px;
+        radial-gradient(
+            ellipse at 70% -35%,
+            color-mix(in srgb, var(--gold) 23%, transparent),
+            transparent 70%
+        ),
+        linear-gradient(var(--sheet) 22%, var(--paper));
 }
-.tide-mark {
+
+h1 {
+    position: relative;
+    width: fit-content;
+    margin: 0 auto;
+    font: 700 clamp(34px, 6vw, 64px)/1.2 var(--serif);
+    letter-spacing: 0.06em;
+    text-align: center;
+}
+
+.title-character {
+    display: inline-block;
+    animation: character-wave 4.6s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+    animation-delay: calc(var(--phase) * -330ms);
+}
+
+.title-prefix {
+    font-size: 0.5em;
+    font-weight: 600;
+    letter-spacing: 0.17em;
+}
+
+.title-dot {
+    margin-inline: 0.45em;
+    color: color-mix(in srgb, var(--gold) 60%, var(--ink));
+    font-size: 0.55em;
+}
+
+.title-name {
+    --wave-blur: 2px;
+    white-space: nowrap;
+    font-size: 0.8em;
+}
+
+.water {
     position: absolute;
-    right: 1%;
-    top: 50%;
-    transform: translateY(-50%);
-    width: clamp(88px, 22vw, 184px);
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
 }
+
+.light-shafts {
+    position: absolute;
+    inset: -20% -12% -5%;
+    background:
+        linear-gradient(
+            114deg,
+            transparent 18%,
+            color-mix(in srgb, var(--gold) 18%, transparent) 24%,
+            transparent 35%
+        ),
+        linear-gradient(
+            109deg,
+            transparent 48%,
+            color-mix(in srgb, var(--sheet) 84%, transparent) 56%,
+            transparent 65%
+        ),
+        linear-gradient(
+            103deg,
+            transparent 63%,
+            color-mix(in srgb, var(--gold) 15%, transparent) 73%,
+            transparent 85%
+        );
+    mask-image: linear-gradient(#000, transparent 95%);
+    transform-origin: 60% 0;
+    animation: light-drift 12s ease-in-out infinite alternate;
+}
+
+.seabed-light {
+    position: absolute;
+    inset: 20% -8% -8%;
+    width: 116%;
+    height: 88%;
+    color: color-mix(in srgb, var(--gold) 59%, var(--ink));
+    stroke-width: 1.6;
+    mask-image: linear-gradient(transparent 10%, #000 54%, transparent 98%);
+    opacity: 0.22;
+    animation: caustic-drift 15s ease-in-out infinite alternate;
+}
+
+.fish-track {
+    position: absolute;
+    inset: 0;
+    animation: swim-across linear infinite;
+}
+
+.fish {
+    position: absolute;
+    left: calc(100% + 12px);
+    top: var(--fish-top);
+    width: var(--fish-size);
+    aspect-ratio: 2.25;
+    opacity: 0.36;
+    background: color-mix(in srgb, var(--ink) 84%, var(--gold));
+    clip-path: polygon(
+        0 51%,
+        14% 27%,
+        36% 11%,
+        54% 15%,
+        75% 39%,
+        100% 8%,
+        92% 50%,
+        100% 93%,
+        75% 64%,
+        53% 88%,
+        34% 89%,
+        13% 73%
+    );
+    animation: fish-sway var(--sway-period) ease-in-out infinite alternate;
+}
+
 nav {
     position: sticky;
     top: 0;
     z-index: 2;
+    isolation: isolate;
     display: flex;
+    justify-content: center;
     gap: clamp(12px, 4vw, 44px);
-    background: var(--sheet);
-    border-block: 1px solid var(--ink);
+    padding-inline: var(--gutter);
 }
+
+nav::before,
+nav::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 -10px;
+    pointer-events: none;
+    z-index: -1;
+}
+
+nav::before {
+    background: linear-gradient(
+        to bottom,
+        var(--paper) 8%,
+        var(--paper) 54%,
+        color-mix(in srgb, var(--paper) 82%, transparent) 75%,
+        transparent 100%
+    );
+    clip-path: polygon(
+        0 0,
+        100% 0,
+        100% 90%,
+        95% 93%,
+        88% 88%,
+        80% 91%,
+        72% 96%,
+        63% 90%,
+        54% 88%,
+        45% 94%,
+        36% 97%,
+        28% 93%,
+        19% 87%,
+        10% 92%,
+        0 94%
+    );
+    transition: opacity 0.35s ease;
+}
+
+nav::after {
+    inset: 0 0 auto;
+    height: 7px;
+    background: color-mix(in srgb, var(--ink) 34%, var(--gold));
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 144 7'%3E%3Cpath d='M0 3.5C24 0 48 0 72 3.5S120 7 144 3.5' fill='none' stroke='black' stroke-width='1'/%3E%3C/svg%3E")
+        0 0 / 144px 7px repeat-x;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+}
+
+nav.pinned::before {
+    opacity: 0.96;
+}
+nav.pinned::after {
+    opacity: 0.48;
+    animation: current-drift 8s linear infinite;
+}
+
 nav button {
-    padding: 12px 1px 9px;
+    position: relative;
+    padding: 16px 2px 12px;
     background: transparent;
     white-space: nowrap;
     color: var(--muted);
     border: 0;
-    border-bottom: 3px solid transparent;
     border-radius: 0;
+    transition: color 0.2s ease;
 }
+
+nav button::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 17px;
+    height: 5px;
+    border-radius: 50% 48% 50% 42%;
+    background: var(--gold);
+    opacity: 0;
+    transform: translate(-50%, 3px) scaleX(0.25);
+    transition:
+        transform 0.3s ease,
+        opacity 0.25s ease;
+}
+
 nav button:hover {
-    border-color: transparent;
     box-shadow: none;
     color: var(--ink);
 }
 nav button[aria-current] {
     color: var(--ink);
     font-weight: 650;
-    border-color: var(--ink);
 }
+nav button[aria-current]::before {
+    opacity: 1;
+    transform: translate(-50%, 0) scaleX(1);
+}
+
+@keyframes character-wave {
+    0%,
+    100% {
+        transform: translateY(2px);
+        filter: blur(0);
+    }
+    50% {
+        transform: translateY(-3px);
+        filter: blur(var(--wave-blur, 0px));
+    }
+}
+
+@keyframes light-drift {
+    from {
+        transform: skewX(-6deg) translateX(-3%);
+        opacity: 0.48;
+    }
+    to {
+        transform: skewX(5deg) translateX(4%);
+        opacity: 0.82;
+    }
+}
+
+@keyframes caustic-drift {
+    from {
+        transform: translate(-2%, 2%) skewX(-7deg);
+        opacity: 0.15;
+    }
+    to {
+        transform: translate(2%, -2%) skewX(5deg);
+        opacity: 0.35;
+    }
+}
+
+@keyframes swim-across {
+    from {
+        transform: translate(0, 0);
+    }
+    to {
+        transform: translate(calc(-100% - 52px), 59%);
+    }
+}
+
+@keyframes fish-sway {
+    from {
+        transform: translateY(-2px) rotate(-7deg) scaleX(0.94);
+    }
+    to {
+        transform: translateY(2px) rotate(-17deg) scaleX(1);
+    }
+}
+
+@keyframes current-drift {
+    to {
+        mask-position: 144px 0;
+    }
+}
+
 @media (max-width: 480px) {
+    .title-prefix {
+        display: block;
+        margin-bottom: 8px;
+    }
+    .title-dot {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
     nav {
         font-size: 14px;
         justify-content: space-between;
         gap: 4px;
     }
-    header {
-        padding-block: 10px;
+    .fish {
+        opacity: 0.23;
     }
-    .masthead {
-        padding-block: 15px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .title-character,
+    .light-shafts,
+    .seabed-light,
+    .fish,
+    nav.pinned::after {
+        animation: none;
+    }
+    .fish-track {
+        animation-play-state: paused;
+    }
+    nav::before,
+    nav::after,
+    nav button,
+    nav button::before {
+        transition: none;
     }
 }
 </style>
