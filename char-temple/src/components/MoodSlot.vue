@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import Icon from "../Icon.vue";
+import { Book2Icon } from "@solar-icons/vue/bold-duotone/book-2";
 import { shorten, type Aspect, type Slot } from "../model";
 
 const props = defineProps<{
@@ -71,7 +71,7 @@ function updateAlias(event: Event) {
                     :disabled="!canChoose"
                     @click="emit('choose', $event)"
                 >
-                    <Icon name="choose" />预设
+                    <Book2Icon aria-hidden="true" />预设
                 </button>
             </div>
             <input

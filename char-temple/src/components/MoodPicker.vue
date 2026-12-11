@@ -7,7 +7,7 @@ import {
     DialogTitle,
     DialogClose,
 } from "reka-ui";
-import Icon from "../Icon.vue";
+import { CloseCircleIcon } from "@solar-icons/vue/bold-duotone/close-circle";
 import { norm } from "../model";
 import type { Mood } from "../model";
 
@@ -48,7 +48,7 @@ const options = computed(() =>
             <div class="dialog-head">
                 <DialogTitle as="h2">选择预设心境</DialogTitle>
                 <DialogClose id="closePicker"
-                    ><Icon name="close" />关闭</DialogClose
+                    ><CloseCircleIcon aria-hidden="true" />关闭</DialogClose
                 >
             </div>
             <label

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref, shallowRef, watch } from "vue";
-import Icon from "./Icon.vue";
+import { CheckCircleIcon } from "@solar-icons/vue/bold-duotone/check-circle";
 import CreatorHeader from "./components/CreatorHeader.vue";
 import CharacterProfile from "./components/CharacterProfile.vue";
 import MoodZone from "./components/MoodZone.vue";
@@ -193,9 +193,15 @@ function submit() {
             />
             <footer id="submission" tabindex="-1">
                 <button id="submit" class="primary" @click="submit">
-                    <Icon name="submit" />提交角色卡
+                    <CheckCircleIcon aria-hidden="true" />提交角色卡
                 </button>
                 <p id="message" role="status">{{ message }}</p>
+                <small
+                    class="icon-credit"
+                    title="https://creativecommons.org/licenses/by/4.0/"
+                >
+                    图标来自 Solar Icons · CC BY 4.0
+                </small>
             </footer>
         </main>
 

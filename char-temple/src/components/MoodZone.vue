@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import Icon from "../Icon.vue";
+import { DiceIcon } from "@solar-icons/vue/bold-duotone/dice";
+import { PenIcon } from "@solar-icons/vue/bold-duotone/pen";
+import { ReplyIcon } from "@solar-icons/vue/bold-duotone/reply";
 import {
     count,
     type Preset,
@@ -54,22 +56,22 @@ const unbalanced = computed(() => {
                 >已用 {{ usedGrowth }} / {{ count(preset, zone) }}</output
             >
             <div class="actions">
+                <button v-if="canUndo" data-action="undo" @click="emit('undo')">
+                    <ReplyIcon aria-hidden="true" />撤销重抽
+                </button>
                 <button
                     data-action="preset"
                     :disabled="!hasMoods"
                     @click="emit('redraw', false)"
                 >
-                    <Icon name="preset" />随机抽取心境
+                    <DiceIcon aria-hidden="true" />随机抽取心境
                 </button>
                 <button
                     data-action="keyword"
                     :disabled="!hasKeywords"
                     @click="emit('redraw', true)"
                 >
-                    <Icon name="keyword" />随机抽取关键词
-                </button>
-                <button v-if="canUndo" data-action="undo" @click="emit('undo')">
-                    <Icon name="undo" />撤销重抽
+                    <PenIcon aria-hidden="true" />随机抽取关键词
                 </button>
             </div>
         </div>

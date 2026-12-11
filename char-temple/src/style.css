@@ -258,6 +258,9 @@ footer {
     padding-top: 20px;
     border-top: 3px double var(--ink);
 }
+.icon-credit {
+    color: var(--muted);
+}
 .picker-dialog {
     position: fixed;
     top: 50%;

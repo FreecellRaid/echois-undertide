@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@solar-icons/vue':
+        specifier: ^2.8.0
+        version: 2.8.0(vue@3.5.33(typescript@5.9.3))
       reka-ui:
         specifier: 2.6.1
         version: 2.6.1(typescript@5.9.3)(vue@3.5.33(typescript@5.9.3))
@@ -372,6 +375,12 @@ packages:
     resolution: {integrity: sha512-X7FT0rNtt+BsMBV4A3pIK2TRbyfS1LwslTz0qw7cThJ4FUQntijz4DdMpFHE+Xf3bs+L+v1wofO59bSFCNDvHA==}
     cpu: [x64]
     os: [win32]
+
+  '@solar-icons/vue@2.8.0':
+    resolution: {integrity: sha512-nAqOx8RsIM5CDc4tfKrXerldg2/cH+/ADwbltRYd7csj/epDb01fEWwtzuzBWsFhlMEWbWL0YrpT8B4kGBfDEg==}
+    engines: {node: '>=16'}
+    peerDependencies:
+      vue: '>=3.0.0'
 
   '@swc/helpers@0.5.24':
     resolution: {integrity: sha512-6tcXo4kA8HgGO7AVmawB57RYi/piBPYVHVcO6dXjX+SZw8GoHmi262sp4v2Ha2kNP9Cx84qei27yT+fjS1lxgg==}
@@ -844,6 +853,10 @@ snapshots:
 
   '@rollup/rollup-win32-x64-msvc@4.70.2':
     optional: true
+
+  '@solar-icons/vue@2.8.0(vue@3.5.33(typescript@5.9.3))':
+    dependencies:
+      vue: 3.5.33(typescript@5.9.3)
 
   '@swc/helpers@0.5.24': {}
 
