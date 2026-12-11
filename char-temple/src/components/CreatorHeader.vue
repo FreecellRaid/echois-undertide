@@ -11,17 +11,29 @@ const sections = {
     ...zones,
     submission: "提交",
 };
-const fish = Array.from({ length: 8 }, (_, index) => {
+const rearFish = Array.from({ length: 8 }, (_, index) => {
     const position = index % 4;
     const school = Math.floor(index / 4);
     return {
+        layer: "rear",
         top: 14 + (position % 2) * 9 + Math.random() * 7,
         size: 15 + Math.random() * 14,
         duration: 14 + Math.random() * 2,
         delay: -(4 + school * 7 + position * 0.55 + Math.random() * 0.45),
         swayPeriod: 1.4 + Math.random() * 1.1,
+        swayDistance: 2,
     };
 });
+const frontFish = Array.from({ length: 3 }, (_, index) => ({
+    layer: "front",
+    top: 5 + Math.random() * 24,
+    size: 34 + Math.random() * 18,
+    duration: 7 + Math.random() * 4,
+    delay: -(1.2 + index * 3 + Math.random() * 2.2),
+    swayPeriod: 0.9 + Math.random() * 1.7,
+    swayDistance: 3 + Math.random() * 3,
+}));
+const fish = [...rearFish, ...frontFish];
 const isPinned = ref(false);
 const activeSection = ref("profile");
 const navigation = ref<HTMLElement>();
@@ -78,21 +90,24 @@ onUnmounted(() => window.removeEventListener("scroll", highlight));
                     />
                 </g>
             </svg>
-            <span
-                v-for="(member, index) in fish"
-                :key="index"
-                class="fish-track"
-                :style="{
-                    '--fish-top': member.top + '%',
-                    '--fish-size': member.size + 'px',
-                    '--sway-period': member.swayPeriod + 's',
-                    animationDuration: member.duration + 's',
-                    animationDelay: member.delay + 's',
-                }"
-            >
-                <span class="fish"></span>
-            </span>
         </div>
+        <span
+            v-for="(member, index) in fish"
+            :key="index"
+            class="fish-track"
+            :class="`fish-track-${member.layer}`"
+            aria-hidden="true"
+            :style="{
+                '--fish-top': member.top + '%',
+                '--fish-size': member.size + 'px',
+                '--sway-period': member.swayPeriod + 's',
+                '--sway-distance': member.swayDistance + 'px',
+                animationDuration: member.duration + 's',
+                animationDelay: member.delay + 's',
+            }"
+        >
+            <span class="fish"></span>
+        </span>
         <h1 :aria-label="titlePrefix + '·' + titleName">
             <span class="title-prefix" aria-hidden="true">
                 <span
@@ -154,6 +169,7 @@ onUnmounted(() => window.removeEventListener("scroll", highlight));
 
 h1 {
     position: relative;
+    z-index: 1;
     width: fit-content;
     margin: 0 auto;
     font: 700 clamp(34px, 6vw, 64px)/1.2 var(--serif);
@@ -234,7 +250,12 @@ h1 {
 .fish-track {
     position: absolute;
     inset: 0;
+    pointer-events: none;
     animation: swim-across linear infinite;
+}
+
+.fish-track-front {
+    z-index: 2;
 }
 
 .fish {
@@ -407,16 +428,17 @@ nav button[aria-current]::before {
         transform: translate(0, 0);
     }
     to {
-        transform: translate(calc(-100% - 52px), 59%);
+        transform: translate(calc(-100% - 80px), 59%);
     }
 }
 
 @keyframes fish-sway {
     from {
-        transform: translateY(-2px) rotate(-7deg) scaleX(0.94);
+        transform: translateY(calc(-1 * var(--sway-distance))) rotate(-7deg)
+            scaleX(0.94);
     }
     to {
-        transform: translateY(2px) rotate(-17deg) scaleX(1);
+        transform: translateY(var(--sway-distance)) rotate(-17deg) scaleX(1);
     }
 }
 
@@ -444,7 +466,7 @@ nav button[aria-current]::before {
         gap: 4px;
     }
     .fish {
-        opacity: 0.23;
+        opacity: 0.4;
     }
 }
 

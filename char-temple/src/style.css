@@ -57,10 +57,32 @@ section h2::before {
     transform: rotate(45deg);
 }
 section h2::after {
-    content: "";
     flex: 1;
-    height: 4px;
-    border-block: 1px solid var(--rule);
+}
+section h2::after,
+.anchor-submission::before {
+    content: "";
+    height: 14px;
+    background: var(--rule);
+    mask:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 14'%3E%3Cpath d='M0 7C16 1 32 1 48 7S80 13 96 7' fill='none' stroke='black' stroke-width='1'/%3E%3C/svg%3E")
+            0 0 / 96px 14px repeat-x,
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 144 14'%3E%3Cpath d='M0 7C24 10 48 10 72 7S120 4 144 7' fill='none' stroke='black' stroke-opacity='.7' stroke-width='1'/%3E%3C/svg%3E")
+            0 0 / 144px 14px repeat-x;
+    animation: section-wave-drift 12s linear infinite;
+}
+@keyframes section-wave-drift {
+    to {
+        mask-position:
+            -192px 0,
+            144px 0;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    section h2::after,
+    .anchor-submission::before {
+        animation: none;
+    }
 }
 label {
     display: grid;

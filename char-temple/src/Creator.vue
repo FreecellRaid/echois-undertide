@@ -133,10 +133,7 @@ function submit() {
         return;
     }
     const age = Number(current.age);
-    if (!Number.isInteger(age) || age < 12 || age > 16) {
-        message.value = "年龄应为 12 到 16 岁的整数。";
-        return;
-    }
+
     if (evaluation.errors.length) {
         message.value = evaluation.errors[0];
         return;
@@ -231,9 +228,14 @@ main {
     margin-bottom: 10px;
 }
 footer {
+    position: relative;
     margin-top: 24px;
-    padding-top: 20px;
-    border-top: 3px double var(--ink);
+    padding-top: 23px;
+}
+footer::before {
+    position: absolute;
+    inset: 0 0 auto;
+    pointer-events: none;
 }
 .icon-credit {
     color: var(--muted);

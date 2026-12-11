@@ -29,14 +29,14 @@ const anchor = field("anchor");
                     v-model="name"
                     maxlength="200"
                     autocomplete="off"
+                    placeholder="你是……"
             /></label>
             <label
                 >年龄<input
                     class="field-age"
                     v-model="age"
                     type="number"
-                    min="12"
-                    max="16"
+                    min="0"
                     placeholder="12–16"
             /></label>
             <label
@@ -52,6 +52,7 @@ const anchor = field("anchor");
                 v-model="appearance"
                 rows="2"
                 maxlength="10000"
+                placeholder="描述你的外貌特征"
             ></textarea>
         </label>
     </section>
@@ -63,7 +64,7 @@ const anchor = field("anchor");
                 v-model="background"
                 rows="3"
                 maxlength="10000"
-                placeholder="用三五句话写下日常，以及至少一个与现实世界的牵绊。"
+                placeholder="用三五句话写下你的日常，至少包含一个与现实牵绊。"
             ></textarea>
         </label>
         <label

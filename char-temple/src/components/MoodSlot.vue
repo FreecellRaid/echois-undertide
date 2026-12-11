@@ -82,7 +82,7 @@ function updateAlias(event: Event) {
                 maxlength="500"
                 data-field="text"
                 :aria-label="label + ' ' + (index + 1) + ' 心境词条'"
-                placeholder="点击输入心境，可在上方输入简称便于检定"
+                placeholder="点击填写或修改心境，可在上方输入简称便于检定"
             />
 
             <div v-if="checked || slot.text.trim()" class="error">

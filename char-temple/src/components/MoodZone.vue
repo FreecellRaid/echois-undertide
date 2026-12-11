@@ -46,7 +46,7 @@ const usedGrowth = computed(
                 {{ result.filled - result.lights }}</output
             >
             <output v-else
-                >已用 {{ usedGrowth }} / {{ count(preset, zone) }}</output
+                >已填 {{ usedGrowth }} / {{ count(preset, zone) }}</output
             >
             <div class="actions">
                 <button v-if="canUndo" data-action="undo" @click="emit('undo')">
@@ -57,14 +57,14 @@ const usedGrowth = computed(
                     :disabled="!hasMoods"
                     @click="emit('redraw', false)"
                 >
-                    <DiceIcon aria-hidden="true" />随机抽取心境
+                    <DiceIcon aria-hidden="true" />抽取心境
                 </button>
                 <button
                     data-action="keyword"
                     :disabled="!hasKeywords"
                     @click="emit('redraw', true)"
                 >
-                    <PenIcon aria-hidden="true" />随机抽取关键词
+                    <PenIcon aria-hidden="true" />抽取关键词
                 </button>
             </div>
         </div>
