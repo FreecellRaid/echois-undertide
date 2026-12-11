@@ -31,32 +31,36 @@
                 "title": "name",
                 "body": [
                     "trigger",
-                    "outcomes.critical_success",
-                    "outcomes.success",
-                    "outcomes.partial_success",
-                    "outcomes.critical_failure"
+                    "critical_success",
+                    "success",
+                    "partial_success",
+                    "critical_failure"
                 ]
             },
-            "tags": ["tones"],
+            "tags": [
+                "tone_1",
+                "tone_2"
+            ],
             "search": [
                 "name",
-                "tones",
+                "tone_1",
+                "tone_2",
                 "trigger",
-                "outcomes.critical_success",
-                "outcomes.success",
-                "outcomes.partial_success",
-                "outcomes.critical_failure"
+                "critical_success",
+                "success",
+                "partial_success",
+                "critical_failure"
             ],
             "labels": {
                 "name": "动作",
-                "tones": "对应基调",
+                "tone_1": "基调一",
+                "tone_2": "基调二",
                 "trigger": "触发条件",
-                "outcomes.critical_success": "大成功",
-                "outcomes.success": "成功",
-                "outcomes.partial_success": "部分成功",
-                "outcomes.critical_failure": "大失败"
-            },
-            "hide": ["outcomes"]
+                "critical_success": "大成功",
+                "success": "成功",
+                "partial_success": "部分成功",
+                "critical_failure": "大失败"
+            }
         }
     ]
 }
