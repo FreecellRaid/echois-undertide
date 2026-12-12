@@ -1,0 +1,27 @@
+# 潮汐之下无头面板
+
+本目录直接使用 [echois-frame-template](https://github.com/FreecellRaid/echois-frame-template/tree/7ba4b54317cc7750b55719ca0a663689626547ff) 作为作品工程。从本目录运行 `pnpm install --frozen-lockfile` 安装依赖，`pnpm dev` 使用本地 EI 模拟器，`pnpm run lint` 执行类型检查、Vite 构建和官方 frame build/lint，产物为 dist/index.html。src/main.ts 创建无头面板后再挂载空白 App.vue。房间界面可在该 Vue 组件中取得同一实例。
+
+```js
+const panel = await window.undertidePanel;
+const card = await panel.character(); // PL 读取本机观看角色
+panel.toggleMood(card.moods[0].别名);
+panel.roll({ modifier: 1 });
+```
+
+## 房间配置
+
+预设全局变量「夜次」「梦境深度」「梦的指针」为数字，「场景类型」「节拍」为文本，「潮汐全览角色」为列表（初值为空），「潮汐当前渗透」初值为空，进行中存对象。初始夜次、深度、场景和刻度由 DK 配置。每个角色的「潮汐怪诞碎片」是独立的房间角色变量，首次登记时创建。只有心境状态写入角色卡。
+
+## 接口
+
+- `visibleActors()` 和 `overview()` 返回可查看角色名单和卡片快照。DK 和获授权的观看角色可查全桌玩家角色。普通 PL 只读自己的卡。DK 调用 `grantView(name, true/false)` 授予或撤回全览。授权按平台展示名匹配，改名后 DK 应更新名单。全览只授予面板查看权。EI 是客户端接口，这层过滤不构成服务端数据保密。
+- `character(name?)` 返回心境、碎片、潮汐池湿格别名及 infiltrationDue。`watchCharacter(name)` 切换实时关注的卡；每次只订阅一张，避免多人房间触及 32 路上限。`onChange(fn)` 通知界面重新读快照，返回取消函数。房间总览可随时主动刷新。关闭节点时调用 `dispose()`。
+- PL 自动跟随观看者，DK 用 `selectTarget(name)` 选定代骰角色。两者都可用 `toggleMood(alias)`、`selection`、`roll({modifier, extraWet})`、`wind(alias)` 和 `dry()`。收到续跑提示时用 `dry(true)` 发送 .dry sunk。掷骰和湿格由聊天指令裁定，面板只发指令。
+- `room()` 读取全桌进度。`setRoom(key, value)` 手动填写单项，`advancePointer(delta)` 接受正负步数。`pointerSuggestion(reason)` 为检定大失败、拒绝判定、渗透、狂想大失败给出步数和可选节拍建议，由 DK 确认使用。已在渗透结算中推进的步数无需再次应用。
+- 三个潮汐池湿格触发渗透提示。多人同时触发时 DK 决定顺序，调用 `beginInfiltration(name, [a,b,c])` 取得事件 ID。桌上叙事结束后调用 `finishInfiltration(id, {description, pointerDelta: 1})`，三格沉底，叙述作为一份碎片记入该角色，指针按 DK 选择调整。传 0 可以只结算心境和碎片。
+- `infiltration()` 读取当前可见的事件。平台限流或断线时重新读取事件，待额度恢复后用同一 ID 继续；进入“结算中”后重试沿用已确认的碎片描述和步数。DK 用 `cancelInfiltration(id)` 结束当前流程；若已部分写入，可用手动接口调整已沉底心境或碎片。每个房间由一个 DK 面板负责结算，避免两个 DK 窗口同时确认。
+- `setMoods(name, aliases, state)` 手动修改心境（正常 0、湿格 1、沉底 2）。DK 可改玩家角色，PL 可改自己的心境。别名受平台指令解析限制，特殊别名可在角色卡手动调整。
+- DK 用 `saveFragment(name, {description, night, source, active})` 添加碎片并取得 ID。再次传入同一 id 可编辑描述、来源、取得夜次或有效状态。`removeFragment(name,id)` 删除。不同角色可持有同名碎片。
+
+运行 `node --test sandbox-node/panel.test.mjs` 检查模拟 EI 流程。真实多人权限、消息解析和 EI.st 的属性同步时序需要在房间中联调。

@@ -1,0 +1,4 @@
+build/
+dist/
+ei.d.ts
+pnpm-lock.yaml
