@@ -32,7 +32,11 @@ const fish = [...rearFish, ...frontFish];
 <template>
     <header class="masthead">
         <div class="water" aria-hidden="true">
-            <div class="light-shafts"></div>
+            <div class="light-shafts">
+                <span class="light-beam light-beam-left"></span>
+                <span class="light-beam light-beam-center"></span>
+                <span class="light-beam light-beam-right"></span>
+            </div>
             <div class="header-waves"></div>
         </div>
         <span
@@ -162,29 +166,38 @@ h1 {
     --beam-fade-start: 16%;
     position: absolute;
     inset: -20% -12% -5%;
-    background:
-        linear-gradient(
-            114deg,
-            transparent 18%,
-            color-mix(in srgb, var(--gold) var(--beam-gold), transparent) 24%,
-            transparent 35%
-        ),
-        linear-gradient(
-            109deg,
-            transparent 48%,
-            color-mix(in srgb, var(--beam-white) 84%, transparent) 56%,
-            transparent 65%
-        ),
-        linear-gradient(
-            103deg,
-            transparent 63%,
-            color-mix(in srgb, var(--gold) var(--beam-gold-soft), transparent)
-                73%,
-            transparent 85%
-        );
-    mask-image: linear-gradient(#000 var(--beam-fade-start), transparent 95%);
-    transform-origin: 60% 0;
-    animation: light-drift 12s ease-in-out infinite alternate;
+    opacity: 0.68;
+}
+
+.light-beam {
+    position: absolute;
+    inset: 0;
+    mask-image: linear-gradient(
+        #000 var(--beam-fade-start),
+        transparent var(--beam-fade-end)
+    );
+}
+
+.light-beam-left {
+    --beam-fade-end: 88%;
+    background: color-mix(in srgb, var(--gold) var(--beam-gold), transparent);
+    clip-path: polygon(24% 0, 29% 0, 21% 100%, 8% 100%);
+}
+
+.light-beam-center {
+    --beam-fade-end: 98%;
+    background: color-mix(in srgb, var(--beam-white) 84%, transparent);
+    clip-path: polygon(50% 0, 54% 0, 49% 100%, 35% 100%);
+}
+
+.light-beam-right {
+    --beam-fade-end: 75%;
+    background: color-mix(
+        in srgb,
+        var(--gold) var(--beam-gold-soft),
+        transparent
+    );
+    clip-path: polygon(75% 0, 80% 0, 75% 100%, 62% 100%);
 }
 
 :global(html.dark .masthead .light-shafts) {
@@ -257,17 +270,6 @@ h1 {
     }
 }
 
-@keyframes light-drift {
-    from {
-        transform: skewX(-6deg) translateX(-3%);
-        opacity: 0.48;
-    }
-    to {
-        transform: skewX(5deg) translateX(4%);
-        opacity: 0.82;
-    }
-}
-
 @keyframes header-wave-drift {
     to {
         mask-position:
@@ -314,7 +316,6 @@ h1 {
 
 @media (prefers-reduced-motion: reduce) {
     .title-character,
-    .light-shafts,
     .header-waves,
     .fish {
         animation: none;
