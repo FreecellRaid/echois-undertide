@@ -6,6 +6,7 @@ if ((phase && phase !== "sunk") || String(cmdArgs.overflow ?? "").trim()) {
 const wet = [];
 const sunk = [];
 for (const mood of readMoods()) {
+    if (mood.region !== "pool") continue;
     const state = moodState(mood);
     if (state === 1 && !phase) wet.push(moodAssignment(mood, 0));
     if (state === 2) sunk.push(moodAssignment(mood, 1));
