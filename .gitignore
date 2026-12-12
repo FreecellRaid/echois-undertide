@@ -27,3 +27,9 @@ todo.md
 undertide-official-assets/
 echois-official-docs/
 draft/
+
+
+build/
+dist/
+.env*
+*.local
