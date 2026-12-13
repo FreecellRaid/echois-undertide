@@ -1,4 +1,5 @@
 <script setup>
+import DryingActions from './DryingActions.vue';
 import { usePanelView } from '../../panelView.js';
 const { gm, name, card, busy, selected, canAct, toggleMood, roll } = usePanelView();
 </script>
@@ -33,16 +34,29 @@ const { gm, name, card, busy, selected, canAct, toggleMood, roll } = usePanelVie
                 </div>
             </div>
         </div>
-        <button
-            class="primary"
-            v-if="canAct"
-            :disabled="
-                busy || selected.some((a) => !card.moods.some((m) => m.别名 === a && !m.state))
-            "
-            @click="roll()"
-        >
-            {{ gm ? '代骰' : '检定' }} ·
-            {{ selected.length ? selected.join('、') : '硬撑' }}
-        </button>
+        <div class="check-actions" v-if="canAct">
+            <button
+                class="primary"
+                :disabled="
+                    busy || selected.some((a) => !card.moods.some((m) => m.别名 === a && !m.state))
+                "
+                @click="roll()"
+            >
+                {{ gm ? '代骰' : '检定' }} ·
+                {{ selected.length ? selected.join('、') : '硬撑' }}
+            </button>
+            <DryingActions :key="name" />
+        </div>
     </section>
 </template>
+<style scoped>
+.check-actions {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+.check-actions .primary {
+    flex: 1;
+    min-width: 0;
+}
+</style>

@@ -166,3 +166,16 @@ test("真实宿主的未知变量文本和已解码的范围对象", async () =>
     assert.deepEqual(await panel.visibleActors(), ["乙"]);
     panel.dispose();
 });
+test("风干和晾干按观看者自发，DK 指定角色代发", async () => {
+    const { ei, messages } = fixture();
+    const panel = await createPanel(ei);
+    panel.wind("四");
+    panel.dry();
+    ei.me = "GM";
+    panel.selectTarget("乙");
+    panel.wind("一");
+    panel.dry();
+    panel.dry(true);
+    assert.deepEqual(messages, [".wind 四", ".dry", "%乙%.wind 一", "%乙%.dry", "%乙%.dry sunk"]);
+    panel.dispose();
+});

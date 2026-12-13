@@ -135,6 +135,8 @@ export function providePanelView(panel, EI) {
                 panel.roll();
                 for (const alias of panel.selection) panel.toggleMood(alias);
             }, '检定指令已发送'),
+        wind: (alias) => run(() => panel.wind(alias), '风干指令已发送'),
+        dry: (sunkOnly) => run(() => panel.dry(sunkOnly), '晾干指令已发送'),
         startInfiltration: () => run(trigger, gm.value ? '渗透已开始' : '已提交渗透'),
         finishInfiltration: () =>
             run(
