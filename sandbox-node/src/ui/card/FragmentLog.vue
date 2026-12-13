@@ -1,0 +1,22 @@
+<script setup>
+import { usePanelView } from '../../panelView.js';
+const { card, canAct, fragment, busy, recordFragment } = usePanelView();
+</script>
+<template>
+    <section class="fragments">
+        <h2>怪诞碎片</h2>
+        <div class="scroll">
+            <ul v-if="card.fragments.length">
+                <li v-for="f in card.fragments" :key="f.id">
+                    {{ f.description }}
+                    <small>{{ f.source }}</small>
+                </li>
+            </ul>
+            <p v-else>还没有记录碎片。</p>
+        </div>
+        <form v-if="canAct" @submit.prevent="recordFragment()">
+            <input aria-label="碎片描述" v-model="fragment" placeholder="写下怪诞的细节" />
+            <button :disabled="busy || !fragment.trim()">记录碎片</button>
+        </form>
+    </section>
+</template>

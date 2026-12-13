@@ -1,0 +1,27 @@
+<script setup>
+import { usePanelView } from '../../panelView.js';
+const { gm, progress, busy, changeProgress } = usePanelView();
+</script>
+<template>
+    <header>
+        <div>
+            <small>潮汐之下</small>
+            <h1>{{ gm ? '守梦人手记' : '游离者手记' }}</h1>
+        </div>
+        <div class="progress">
+            <label v-for="key in ['梦境深度', '梦的指针']" :key="key">
+                {{ key }}
+                <input
+                    v-if="gm"
+                    type="number"
+                    min="0"
+                    step="1"
+                    :value="progress[key]"
+                    :disabled="busy"
+                    @change="changeProgress(key, $event.target.valueAsNumber)"
+                />
+                <strong v-else>{{ progress[key] ?? '—' }}</strong>
+            </label>
+        </div>
+    </header>
+</template>

@@ -15,8 +15,8 @@ async function start() {
         installMock();
     }
     window.undertidePanel = createPanel(EI);
-    await window.undertidePanel;
-    createApp(App).mount('#app');
+    const panel = await window.undertidePanel;
+    createApp(App, { panel }).mount('#app');
 }
 
 void start();

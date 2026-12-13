@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createPanel } from "./src/panel.mjs";
+import { createPanel } from "../src/panel.mjs";
 
 function fixture() {
     const data = new Map([["角色.玩家", ["甲", "乙"]], ["梦的指针", 2], ["夜次", 1]]);
@@ -96,5 +96,19 @@ test("DK 可手动修正、撤回全览、取消渗透及关闭指针联动", as
     await assert.rejects(panel.room());
     await assert.rejects(panel.character("乙"));
     await assert.rejects(panel.setMoods("乙", ["一"], 2));
+    panel.dispose();
+});
+test("PL 可记录自己的碎片并向 DK 提请渗透", async () => {
+    const { ei } = fixture();
+    const panel = await createPanel(ei);
+    await panel.addPersonalFragment("甲", "倒流的雨");
+    await assert.rejects(panel.addPersonalFragment("乙", "门"));
+    await panel.requestInfiltration("甲", ["一", "二", "三"]);
+    ei.me = "GM";
+    const card = await panel.character("甲");
+    assert.equal(card.fragments[0].description, "倒流的雨");
+    await panel.beginInfiltration("甲", card.request.aliases);
+    assert.equal((await panel.character("甲")).request, null);
+    assert.equal((await panel.character("乙")).fragments.length, 0);
     panel.dispose();
 });

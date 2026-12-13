@@ -1,0 +1,152 @@
+import { computed, inject, onBeforeUnmount, onMounted, provide, ref } from 'vue';
+
+const viewKey = Symbol('undertide panel view');
+
+export function providePanelView(panel, EI) {
+    const gm = ref(false),
+        names = ref([]),
+        name = ref(''),
+        card = ref(null),
+        selected = ref([]);
+    const progress = ref({}),
+        event = ref(null),
+        wet = ref([]),
+        fragment = ref(''),
+        story = ref('');
+    const busy = ref(false),
+        message = ref(''),
+        pointerStep = ref(1);
+    let viewer,
+        off,
+        revision = 0;
+    async function refresh() {
+        const version = ++revision;
+        const actors = await panel.visibleActors();
+        if (version !== revision) return;
+        gm.value = EI.isGM;
+        if (viewer !== EI.me) {
+            name.value = '';
+            viewer = EI.me;
+        }
+        const target = gm.value ? panel.actor() : actors.includes(name.value) ? name.value : EI.me;
+        if (gm.value && !actors.includes(target) && actors.length) {
+            panel.selectTarget(actors[0]);
+            return;
+        }
+        const viewing = actors.includes(target) ? target : '';
+        if (name.value !== viewing) {
+            card.value = null;
+            fragment.value = story.value = '';
+            wet.value = [];
+            name.value = viewing;
+        }
+        names.value = actors;
+        const [next, room, active] = await Promise.all([
+            viewing ? panel.character(viewing) : null,
+            panel.progress(),
+            panel.infiltration(),
+        ]);
+        if (version !== revision) return;
+        if (card.value?.request?.id !== next?.request?.id && next?.request)
+            wet.value = [...next.request.aliases];
+        wet.value = wet.value.filter((a) => next?.wet.includes(a));
+        if (event.value?.id !== active?.id) {
+            story.value = '';
+            pointerStep.value = 1;
+        }
+        card.value = next;
+        progress.value = room;
+        event.value = active;
+        selected.value = panel.selection;
+    }
+    function reload() {
+        refresh().catch((e) => (message.value = e.message));
+    }
+    onMounted(() => {
+        off = panel.onChange(reload);
+        reload();
+    });
+    onBeforeUnmount(() => {
+        ++revision;
+        off?.();
+    });
+    async function run(action, success = '') {
+        if (busy.value) return;
+        busy.value = true;
+        message.value = '';
+        try {
+            await action();
+            await refresh();
+            message.value = success;
+        } catch (e) {
+            message.value = e.message;
+        } finally {
+            busy.value = false;
+        }
+    }
+    function switchTo(target) {
+        card.value = null;
+        wet.value = [];
+        fragment.value = story.value = '';
+        if (gm.value) panel.selectTarget(target);
+        else {
+            name.value = target;
+            return panel.watchCharacter(target);
+        }
+    }
+    function trigger() {
+        return gm.value
+            ? panel.beginInfiltration(name.value, [...wet.value])
+            : panel.requestInfiltration(name.value, [...wet.value]);
+    }
+    async function saveFragment() {
+        if (gm.value) await panel.saveFragment(name.value, { description: fragment.value.trim() });
+        else await panel.addPersonalFragment(name.value, fragment.value);
+        fragment.value = '';
+    }
+    function changeProgress(key, value) {
+        return run(() => panel.setRoom(key, value), '进度已保存');
+    }
+    const canAct = computed(() => gm.value || (card.value && name.value === EI.me));
+    provide(viewKey, {
+        gm,
+        names,
+        name,
+        card,
+        selected,
+        busy,
+        message,
+        progress,
+        event,
+        wet,
+        fragment,
+        story,
+        pointerStep,
+        canAct,
+        changeProgress,
+        selectActor: (target) => run(() => switchTo(target)),
+        toggleMood: (alias) => run(() => panel.toggleMood(alias)),
+        roll: () =>
+            run(() => {
+                panel.roll();
+                for (const alias of panel.selection) panel.toggleMood(alias);
+            }, '检定指令已发送'),
+        startInfiltration: () => run(trigger, gm.value ? '渗透已开始' : '已提交渗透'),
+        finishInfiltration: () =>
+            run(
+                () =>
+                    panel.finishInfiltration(event.value.id, {
+                        description: story.value,
+                        pointerDelta: pointerStep.value,
+                    }),
+                '渗透已结算',
+            ),
+        cancelInfiltration: () => run(() => panel.cancelInfiltration(event.value.id)),
+        recordFragment: () => run(saveFragment, '已记录碎片'),
+    });
+}
+export function usePanelView() {
+    const view = inject(viewKey);
+    if (!view) throw new Error('面板界面需要由 App 挂载');
+    return view;
+}

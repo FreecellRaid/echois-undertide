@@ -1,6 +1,6 @@
 # 潮汐之下无头面板
 
-本目录直接使用 [echois-frame-template](https://github.com/FreecellRaid/echois-frame-template/tree/7ba4b54317cc7750b55719ca0a663689626547ff) 作为作品工程。从本目录运行 `pnpm install --frozen-lockfile` 安装依赖，`pnpm dev` 使用本地 EI 模拟器，`pnpm run lint` 执行类型检查、Vite 构建和官方 frame build/lint，产物为 dist/index.html。src/main.ts 创建无头面板后再挂载空白 App.vue。房间界面可在该 Vue 组件中取得同一实例。
+本目录直接使用 [echois-frame-template](https://github.com/FreecellRaid/echois-frame-template/tree/7ba4b54317cc7750b55719ca0a663689626547ff) 作为作品工程。从本目录运行 `pnpm install --frozen-lockfile` 安装依赖，`pnpm dev` 使用本地 EI 模拟器，`pnpm run lint` 执行类型检查、Vite 构建和官方 frame build/lint，产物为 dist/index.html。src/main.ts 创建无头面板后再挂载角色卡风格的 App.vue。房间界面可在该 Vue 组件中取得同一实例。
 
 ```js
 const panel = await window.undertidePanel;
@@ -8,6 +8,12 @@ const card = await panel.character(); // PL 读取本机观看角色
 panel.toggleMood(card.moods[0].别名);
 panel.roll({ modifier: 1 });
 ```
+
+开发预览默认进入 DK，地址加 `?view=pl` 可试用 PL。PL 可登记自己的碎片，选择三个潮汐池湿格提请渗透。DK 点击左侧该玩家的头像切换角色即可确认。深度和指针对全桌展示，由 DK 修改。玩家需要具备沙盒操作权限才能同步写入。
+
+## 更换界面
+
+在 `src/ui/index.js` 导出房间自己的布局组件即可。现有横向界面和样式位于 `src/ui/card/`。布局及子组件在 setup 中调用 `usePanelView()` 取得同一份响应式状态、表单草稿和操作方法，例如 `selectActor(name)`、`toggleMood(alias)` 和 `roll()`。根组件统一管理订阅生命周期。
 
 ## 房间配置
 
@@ -24,4 +30,4 @@ panel.roll({ modifier: 1 });
 - `setMoods(name, aliases, state)` 手动修改心境（正常 0、湿格 1、沉底 2）。DK 可改玩家角色，PL 可改自己的心境。别名受平台指令解析限制，特殊别名可在角色卡手动调整。
 - DK 用 `saveFragment(name, {description, night, source, active})` 添加碎片并取得 ID。再次传入同一 id 可编辑描述、来源、取得夜次或有效状态。`removeFragment(name,id)` 删除。不同角色可持有同名碎片。
 
-运行 `node --test sandbox-node/panel.test.mjs` 检查模拟 EI 流程。真实多人权限、消息解析和 EI.st 的属性同步时序需要在房间中联调。
+运行 `node --test sandbox-node/test/panel.test.mjs` 检查模拟 EI 流程。真实多人权限、消息解析和 EI.st 的属性同步时序需要在房间中联调。

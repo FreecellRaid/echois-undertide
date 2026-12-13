@@ -1,11 +1,8 @@
-<template>
-    <main></main>
-</template>
+<script setup>
+import PanelLayout from './ui/index.js';
+import { providePanelView } from './panelView.js';
 
-<style>
-body {
-    margin: 0;
-    color: var(--ei-fg);
-    background: transparent;
-}
-</style>
+const props = defineProps({ panel: { type: Object, required: true } });
+providePanelView(props.panel, window.EI);
+</script>
+<template><PanelLayout /></template>

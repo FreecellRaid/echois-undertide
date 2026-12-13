@@ -5,7 +5,7 @@ import vue from '@vitejs/plugin-vue';
 export default defineConfig({
   publicDir: false,
   plugins: [
-    vue(),
+    vue({ template: { compilerOptions: { isCustomElement: tag => tag === 'character' } } }),
     {
       name: 'echois-frame-html',
       apply: 'build',

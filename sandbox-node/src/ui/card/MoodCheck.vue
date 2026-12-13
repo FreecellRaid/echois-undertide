@@ -1,0 +1,48 @@
+<script setup>
+import { usePanelView } from '../../panelView.js';
+const { gm, name, card, busy, selected, canAct, toggleMood, roll } = usePanelView();
+</script>
+<template>
+    <section class="check">
+        <h2>
+            心境检定
+            <small>{{ name }}</small>
+        </h2>
+        <div class="scroll">
+            <div
+                v-for="[region, title] in [
+                    ['pool', '潮汐池'],
+                    ['growth', '成长圈'],
+                ]"
+                :key="region"
+            >
+                <h3 v-if="card.moods.some((m) => m.区域 === region)">{{ title }}</h3>
+                <div class="grid">
+                    <button
+                        v-for="m in card.moods.filter((m) => m.区域 === region)"
+                        :key="m.别名"
+                        class="mood"
+                        :disabled="busy || (m.state !== 0 && !selected.includes(m.别名)) || !canAct"
+                        :aria-pressed="selected.includes(m.别名)"
+                        @click="toggleMood(m.别名)"
+                    >
+                        <b>{{ m.别名 }}</b>
+                        <small>{{ ['正常', '湿格', '沉底'][m.state] }}</small>
+                        <span>{{ m.原句 }}</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <button
+            class="primary"
+            v-if="canAct"
+            :disabled="
+                busy || selected.some((a) => !card.moods.some((m) => m.别名 === a && !m.state))
+            "
+            @click="roll()"
+        >
+            {{ gm ? '代骰' : '检定' }} ·
+            {{ selected.length ? selected.join('、') : '硬撑' }}
+        </button>
+    </section>
+</template>

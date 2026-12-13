@@ -64,7 +64,7 @@ export function installMock() {
     };
     const presets: Variables = {
         当前: { 观看者: fixture.me, 发言者: fixture.speaker },
-        角色: { 玩家: now.players },
+        角色: { 玩家: now.players, ...clone(fixture.cards) },
     };
     const get = (path: string, scope: EIScope = 'scope') => {
         const parts = segments(path);
@@ -113,13 +113,15 @@ export function installMock() {
             const paths = Object.keys(batch);
             if (!paths.length || paths.length > 16)
                 throw Object.assign(new Error('批量路径数量无效'), { code: 'TOO_MANY_PATHS' });
-            const next = clone(state[target]);
+            const roleWrite = paths.every((k) => k.startsWith('角色.'));
+            const next = clone(roleWrite ? presets : state[target]);
             for (const [key, item] of Object.entries(batch)) {
                 if (paths.some((other) => key.startsWith(other + '.')))
                     throw Object.assign(new Error(key), { code: 'INVALID_PATH', path: key });
                 write(next, key, item);
             }
-            state[target] = next;
+            if (roleWrite) presets.角色 = next.角色!;
+            else state[target] = next;
             for (const notify of listeners) notify();
         },
         subscribe(path, cb, scope) {
@@ -145,6 +147,13 @@ export function installMock() {
             return exact
                 ? clone(resolve(exact[1]))
                 : template.replace(/\$\{([^{}]+)\}/g, (_, path) => String(resolve(path) ?? ''));
+        },
+        async st(name, text) {
+            for (const pair of text.split(',')) {
+                const [alias, value] = pair.split('=');
+                write(presets, '角色.' + name + '.' + alias, Number(value));
+            }
+            for (const notify of listeners) notify();
         },
         msg(text) {
             console.info('[EI.msg]', text);

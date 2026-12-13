@@ -28,6 +28,8 @@ function path(actor, key) {
     return '角色.' + part(actor) + '.' + part(key);
 }
 const fragmentKey = '潮汐怪诞碎片';
+const playerFragments = '潮汐玩家碎片';
+const requestKey = '潮汐渗透提议';
 const readList = (value) => {
     if (value == null || value === '') return [];
     if (typeof value === 'string') value = JSON.parse(value);
@@ -73,9 +75,11 @@ export async function createPanel(ei = window.EI) {
     async function character(name = actor()) {
         const viewer = ei.me;
         check((await visibleActors()).includes(name), '无权查看该角色');
-        const [table, records] = await Promise.all([
+        const [table, records, personal, request] = await Promise.all([
             ei.read(path(name, '心境表')),
             ei.read(path(name, fragmentKey)),
+            ei.read(path(name, playerFragments)),
+            ei.read(path(name, requestKey)),
         ]);
         const moods = await Promise.all(
             readList(table).map(async (row) => {
@@ -86,7 +90,14 @@ export async function createPanel(ei = window.EI) {
         );
         check(viewer === ei.me && (await visibleActors()).includes(name), '观看权限已改变');
         const wet = moods.filter((m) => m.区域 === 'pool' && m.state === 1).map((m) => m.别名);
-        return { name, moods, fragments: readList(records), wet, infiltrationDue: wet.length >= 3 };
+        return {
+            name,
+            moods,
+            request,
+            fragments: [...readList(records), ...readList(personal)],
+            wet,
+            infiltrationDue: wet.length >= 3,
+        };
     }
     function send(command) {
         const name = actor();
@@ -145,6 +156,8 @@ export async function createPanel(ei = window.EI) {
         };
         bind('心境表', refresh);
         bind(fragmentKey, changed);
+        bind(playerFragments, changed);
+        bind(requestKey, changed);
         const rows = readList(await ei.read(path(name, '心境表')));
         if (generation !== generationAtStart) return;
         for (const key of new Set(rows.map((r) => r.别名))) bind(key, changed);
@@ -226,6 +239,39 @@ export async function createPanel(ei = window.EI) {
             const allowed = await visibleActors();
             check(viewer === ei.me && names.every((n) => allowed.includes(n)), '观看权限已改变');
             return cards;
+        },
+        async progress() {
+            const [depth, pointer] = await Promise.all([read('梦境深度'), read('梦的指针')]);
+            return { 梦境深度: depth, 梦的指针: pointer };
+        },
+        async requestInfiltration(name, aliases) {
+            check(name === ei.me && !ei.isGM, '只能发起自己的渗透');
+            const card = await character(name);
+            check(
+                aliases.length === 3 &&
+                    new Set(aliases).size === 3 &&
+                    aliases.every((a) => card.wet.includes(a)),
+                '请选择三个潮汐池湿格',
+            );
+            check(name === ei.me, '观看角色已改变');
+            await ei.assign(path(name, requestKey), { aliases, id: crypto.randomUUID() });
+        },
+        async addPersonalFragment(name, description) {
+            check(name === ei.me && !ei.isGM && description.trim(), '请为自己的角色填写碎片');
+            const key = path(name, playerFragments);
+            const records = readList(await ei.read(key));
+            const night = await read('夜次');
+            check(name === ei.me, '观看角色已改变');
+            await ei.assign(key, [
+                ...records,
+                {
+                    id: crypto.randomUUID(),
+                    description: description.trim(),
+                    night,
+                    active: true,
+                    source: '玩家',
+                },
+            ]);
         },
         async room() {
             check(await canSeeAll(), '全桌进度仅对 DK 和获授权者可见');
@@ -310,6 +356,8 @@ export async function createPanel(ei = window.EI) {
                 );
                 const event = { id: crypto.randomUUID(), name, aliases, phase: '叙事中' };
                 await write(pending, event);
+                if (await ei.read(path(name, requestKey)))
+                    await ei.assign(path(name, requestKey), null);
                 return event.id;
             });
         },
