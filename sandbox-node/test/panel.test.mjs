@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createPanel } from "../src/panel.mjs";
 
 function fixture() {
-    const data = new Map([["角色.玩家", ["甲", "乙"]], ["梦的指针", 2], ["夜次", 1]]);
+    const data = new Map([["角色.玩家", ["甲", "乙"]], ["梦的指针", 2]]);
     for (const name of ["甲", "乙"]) {
         const rows = ["一", "二", "三", "四"].map((别名, i) => ({ 别名, 区域: i === 3 ? "growth" : "pool" }));
         data.set("角色." + name + ".心境表", rows);
@@ -135,7 +135,6 @@ test("房间名单和每位观看者的授权取交集，自动模式跟随新�
 });
 test("DK 初始化只补缺项，重复打开和 PL 打开不写入", async () => {
     const { ei, data } = fixture();
-    data.set("节拍", "");
     data.set("潮汐当前渗透", null);
     ei.localVariables = Object.fromEntries(data);
     ei.globalVariables = { 梦境深度: 99 };
@@ -150,7 +149,7 @@ test("DK 初始化只补缺项，重复打开和 PL 打开不写入", async () =
     ei.me = "GM";
     (await createPanel(ei)).dispose();
     assert.deepEqual(writes, [{ scope: "scope", patch: {
-        场景类型: "", 梦境深度: 4, 潮汐角色范围: "", 潮汐全览角色: [],
+        梦境深度: 4, 潮汐角色范围: "", 潮汐全览角色: [],
     }}]);
     (await createPanel(ei)).dispose();
     assert.equal(writes.length, 1);
@@ -177,5 +176,24 @@ test("风干和晾干按观看者自发，DK 指定角色代发", async () => {
     panel.dry();
     panel.dry(true);
     assert.deepEqual(messages, [".wind 四", ".dry", "%乙%.wind 一", "%乙%.dry", "%乙%.dry sunk"]);
+    panel.dispose();
+});
+test("碎片写入角色变量，兼容旧沙盒记录，删除后不会重新出现", async () => {
+    const {ei,data} = fixture();
+    const old = [{id:"old", description:"旧记录", night:3}];
+    data.set("潮汐怪诞碎片_甲", JSON.stringify(old));
+    const panel = await createPanel(ei);
+    await panel.addPersonalFragment("甲", "玩家记录");
+    assert.equal(JSON.parse(data.get("角色.甲.潮汐玩家碎片"))[0].description,"玩家记录");
+    ei.me = "GM";
+    const id = await panel.saveFragment("甲", {description:"新记录",night:7});
+    const saved = JSON.parse(data.get("角色.甲.潮汐怪诞碎片"));
+    assert.deepEqual(saved.map(r => r.id),["old",id]);
+    assert.ok(saved.every(r => !("night" in r)));
+    await panel.removeFragment("甲","old");
+    await panel.removeFragment("甲",id);
+    assert.deepEqual((await panel.character("甲")).fragments.map(r => r.description),["玩家记录"]);
+    assert.equal(data.get("潮汐怪诞碎片_甲"), JSON.stringify(old));
+    for (const key of ["夜次","场景类型","节拍"]) await assert.rejects(panel.setRoom(key,1));
     panel.dispose();
 });

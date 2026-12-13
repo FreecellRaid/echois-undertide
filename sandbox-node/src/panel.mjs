@@ -1,5 +1,5 @@
 // Import into the SDK frame entry after (or before) EI.ready.
-const progressDefaults = { 夜次: 1, 场景类型: '', 梦境深度: 4, 梦的指针: 0, 节拍: '' };
+const progressDefaults = { 梦境深度: 4, 梦的指针: 0 };
 const roomKeys = Object.keys(progressDefaults);
 const scopeKey = '潮汐角色范围';
 const grants = '潮汐全览角色';
@@ -140,8 +140,8 @@ export async function createPanel(ei = window.EI) {
         const privateNotes = viewer === name || (await canSeeAll());
         const [table, records, personal, request] = await Promise.all([
             moodRows(name),
-            privateNotes ? read(actorRecordKey(name, fragmentKey)) : [],
-            privateNotes ? read(actorRecordKey(name, playerFragments)) : [],
+            privateNotes ? fragments(name) : [],
+            privateNotes ? fragments(name, playerFragments) : [],
             privateNotes ? readRecord(actorRecordKey(name, requestKey)) : null,
         ]);
         const moods = await Promise.all(
@@ -157,7 +157,7 @@ export async function createPanel(ei = window.EI) {
             name,
             moods,
             request,
-            fragments: [...readList(records), ...readList(personal)],
+            fragments: [...records, ...personal],
             wet,
             infiltrationDue: wet.length >= 3,
         };
@@ -192,8 +192,11 @@ export async function createPanel(ei = window.EI) {
             busy = false;
         }
     }
-    async function fragments(name) {
-        return readList(await read(actorRecordKey(name, fragmentKey)));
+    async function fragments(name, kind = fragmentKey) {
+        const stored = optionalValue(await ei.read(path(name, kind)));
+        // Carry the previous sandbox list forward on the first role-variable write.
+        const rows = readList(stored ?? (await read(actorRecordKey(name, kind))));
+        return rows.map(({ night, ...record }) => record);
     }
     const offs = [
         ei.subscribe('角色.玩家', changed),
@@ -218,9 +221,9 @@ export async function createPanel(ei = window.EI) {
             changed();
         };
         bind('心境表', refresh);
-        for (const kind of [fragmentKey, playerFragments, requestKey]) {
-            cardOffs.push(ei.subscribe(actorRecordKey(name, kind), changed));
-        }
+        bind(fragmentKey, changed);
+        bind(playerFragments, changed);
+        cardOffs.push(ei.subscribe(actorRecordKey(name, requestKey), changed));
         const rows = await moodRows(name);
         if (generation !== generationAtStart) return;
         for (const key of new Set(rows.map((r) => r.别名))) bind(key, changed);
@@ -343,16 +346,14 @@ export async function createPanel(ei = window.EI) {
         },
         async addPersonalFragment(name, description) {
             check(name === ei.me && !ei.isGM && description.trim(), '请为自己的角色填写碎片');
-            const key = actorRecordKey(name, playerFragments);
-            const records = readList(await read(key));
-            const night = await read('夜次');
+            const key = path(name, playerFragments);
+            const records = await fragments(name, playerFragments);
             check(name === ei.me, '观看角色已改变');
             await write(key, [
                 ...records,
                 {
                     id: crypto.randomUUID(),
                     description: description.trim(),
-                    night,
                     active: true,
                     source: '玩家',
                 },
@@ -367,8 +368,7 @@ export async function createPanel(ei = window.EI) {
         setRoom(key, value) {
             return edit(() => {
                 check(roomKeys.includes(key), '未知房间字段');
-                if (['夜次', '梦境深度', '梦的指针'].includes(key)) number(value);
-                else check(typeof value === 'string' && value.trim(), '请输入场景或节拍');
+                number(value);
                 return write(key, value);
             });
         },
@@ -403,14 +403,13 @@ export async function createPanel(ei = window.EI) {
                 const id = record.id ?? crypto.randomUUID();
                 const previous = records.find((r) => r.id === id);
                 const entry = {
-                    night: await read('夜次'),
-                    source: '手动',
-                    active: true,
                     ...previous,
-                    ...record,
+                    description: record.description,
+                    source: record.source ?? previous?.source ?? '手动',
+                    active: record.active ?? previous?.active ?? true,
                     id,
                 };
-                await write(actorRecordKey(name, fragmentKey), [
+                await write(path(name, fragmentKey), [
                     ...records.filter((r) => r.id !== id),
                     entry,
                 ]);
@@ -420,7 +419,7 @@ export async function createPanel(ei = window.EI) {
         removeFragment(name, id) {
             return edit(async () =>
                 write(
-                    actorRecordKey(name, fragmentKey),
+                    path(name, fragmentKey),
                     (await fragments(name)).filter((r) => r.id !== id),
                 ),
             );
@@ -472,7 +471,6 @@ export async function createPanel(ei = window.EI) {
                         phase: '结算中',
                         description,
                         pointerDelta,
-                        night: await read('夜次'),
                     };
                     await write(pending, event);
                 }
@@ -484,12 +482,11 @@ export async function createPanel(ei = window.EI) {
                 if (remaining.length) await setMoods(event.name, remaining, 2);
                 const records = await fragments(event.name);
                 if (!records.some((r) => r.id === id)) {
-                    await write(actorRecordKey(event.name, fragmentKey), [
+                    await write(path(event.name, fragmentKey), [
                         ...records,
                         {
                             id,
                             description: event.description,
-                            night: event.night,
                             source: '渗透',
                             active: true,
                         },
