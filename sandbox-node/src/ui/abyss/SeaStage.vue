@@ -2,15 +2,19 @@
 import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import { usePanelView } from '../../panelView.js';
 import { fishShape, position, crack, bubblePoint } from './geometry.js';
-import { paintSea, lightWater } from './ocean.js';
+import WaveRing from './WaveRing.vue';
+import { useLight } from './useLight.js';
+import { paintSea, lightWater, swim } from './ocean.js';
 import Silhouette from './Silhouette.vue';
 const props = defineProps({ portraits: Object, speed: Number, light: Number });
 const { current, gender, source } = props.portraits;
 const { card, selected, toggleMood, canAct, busy, progress, event, wet } = usePanelView();
 const sea = ref(),
     rays = ref(),
+    foreground = ref(),
     hover = ref(null),
     pinned = ref(null);
+const { available, tilt, toggle, failed, step } = useLight(sea);
 const hint = computed(() => hover.value || pinned.value);
 const fish = computed(() =>
     (card.value?.moods ?? [])
@@ -45,7 +49,7 @@ function tick(now) {
     last = now;
     time += dt;
     if (!hover.value && event.value?.name !== card.value?.name) phase += (dt * props.speed) / 120;
-    const lights = [];
+
     const resting = fish.value.filter((m) => m.state === 2);
     let floor = 0;
     fish.value.forEach((m, i) => {
@@ -76,15 +80,11 @@ function tick(now) {
         node.style.transform =
             'translate(' + (x - 73) + 'px,' + (y - 40 + bob) + 'px) scale(' + m.size + ')';
         node.style.setProperty('--dir', point.direction);
-        if (m.面向 === '亮') lights.push({ x, y, weight: [1, 0.48, 0.17][m.state] });
+        node.classList.toggle('near', point.front && !sinking);
     });
-    lightWater(
-        rays.value.getContext('2d'),
-        lights,
-        time,
-        props.light,
-        Number(progress.value.梦的指针) || 0,
-    );
+    const ctx = rays.value.getContext('2d');
+    lightWater(ctx, step(dt), time, props.light, Number(progress.value.梦的指针) || 0);
+    swim(ctx, foreground.value.getContext('2d'), phase, fish.value.length, time);
     frame = requestAnimationFrame(tick);
 }
 function repaint() {
@@ -162,8 +162,18 @@ function describe(m) {
 </script>
 <template>
     <div class="sea" @click.self="pinned = null">
-        <canvas ref="sea" width="1120" height="900"></canvas>
-        <canvas ref="rays" width="1120" height="900"></canvas>
+        <canvas ref="sea" width="1600" height="900"></canvas>
+        <canvas ref="rays" width="1600" height="900"></canvas>
+        <button
+            v-if="available"
+            class="tilt"
+            :aria-pressed="tilt"
+            :disabled="failed"
+            @click="toggle"
+        >
+            {{ failed ? '触控移光' : tilt ? '关闭倾斜移光' : '倾斜移光' }}
+        </button>
+        <canvas ref="foreground" class="near-shoal" width="1600" height="900"></canvas>
         <div class="diver" :style="portraitStyle">
             <img v-if="source" :src="source" alt="" />
             <Silhouette v-else :gender="gender" />
@@ -189,7 +199,12 @@ function describe(m) {
             :key="m.别名"
             :ref="(el) => (el ? nodes.set(m.别名, el) : nodes.delete(m.别名))"
             class="fish"
-            :class="{ hollow: m.state, resting: m.state === 2, marked: wet.includes(m.别名) }"
+            :class="{
+                dark: m.面向 === '暗',
+                hollow: m.state,
+                resting: m.state === 2,
+                marked: wet.includes(m.别名),
+            }"
             :aria-label="describe(m)"
             :aria-pressed="selected.includes(m.别名)"
             :style="{ '--pulse': m.speed + 's' }"
@@ -202,7 +217,7 @@ function describe(m) {
             <svg viewBox="0 0 146 80">
                 <path class="tail" :d="m.tail" />
                 <path :d="m.body" />
-                <circle cx="122" cy="38" r="2" fill="var(--paper)" stroke="none" />
+                <circle cx="122" cy="38" r="2" fill="#243739" stroke="none" />
             </svg>
             <span v-if="!selected.includes(m.别名)">{{ m.别名 }}</span>
         </button>
@@ -213,13 +228,14 @@ function describe(m) {
             :aria-label="describe(m)"
             :aria-pressed="selected.includes(m.别名)"
             :class="{ hollow: m.state }"
-            :style="{ ...bubblePoint(i, bubbles.length), animationDelay: -i * 1.2 + 's' }"
+            :style="{ ...bubblePoint(i, bubbles.length), '--lag': -i * 1.2 + 's' }"
             @mouseenter="hover = describe(m)"
             @mouseleave="hover = null"
             @focus="hover = describe(m)"
             @blur="hover = null"
             @click="choose(m, $event)"
         >
+            <WaveRing :wet="m.state === 1" />
             {{ selected.includes(m.别名) ? '' : m.别名 }}
         </button>
         <div v-if="hint" class="hint">{{ hint }}</div>

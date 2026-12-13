@@ -18,7 +18,7 @@ export function fishShape(text) {
     return {
         body: `M34 40 Q71 ${40 - h * 1.65} 114 ${40 - h * 0.48} Q${nose} 34 ${nose} 40 Q113 ${40 + h} 81 ${40 + h * 0.77} Q60 ${40 + h * 0.65} 34 46 Z
         M${fin} 27 Q${tip} ${-8 + r() * 21} ${fin + length} 20 L${fin + 23} 27 Z
-        M70 54 L${43 + r() * 28} ${62 + r() * 16} Q85 69 92 54 Z`,
+        M70 54 L92 54 Q85 69 ${43 + r() * 28} ${62 + r() * 16} Z`,
         tail: `M38 39 Q18 34 3 ${42 - tail} L${10 + r() * 13} 42 L3 ${42 + tail} Q19 51 38 46Z`,
         speed: 2 + r() * 2,
         size: 0.92 + r() * 0.14,
@@ -55,7 +55,9 @@ export function position(phase, count = 1) {
     const a = track[Math.max(0, i - 1)],
         b = track[Math.max(1, i)];
     const f = (distance - a.d) / (b.d - a.d);
-    return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, direction: b.x > a.x ? 1 : -1 };
+    // Switch layers at the two outer turns, away from the portrait.
+    const front = b.x > a.x;
+    return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, direction: front ? 1 : -1, front };
 }
 
 // Fill the widest row first and centre incomplete rows.
@@ -72,4 +74,18 @@ export function bubblePoint(i, total) {
         left: 560 + (i - (Math.min(total, width - row) - 1) / 2) * 108 + 'px',
         top: 90 + (row * 145) / Math.max(width - 1, 1) + 'px',
     };
+}
+
+// A periodic radial displacement gives a seamless loop that can rotate as a whole.
+export function waveRing(amplitude, frequency) {
+    const points = Array.from({ length: 160 }, (_, i) => {
+        const angle = (2 * Math.PI * i) / 160;
+        const radius = 37 + amplitude * Math.sin(frequency * angle);
+        return (
+            (50 + radius * Math.cos(angle)).toFixed(2) +
+            ',' +
+            (50 + radius * Math.sin(angle)).toFixed(2)
+        );
+    });
+    return 'M' + points.join(' L') + 'Z';
 }

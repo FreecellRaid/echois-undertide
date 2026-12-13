@@ -36,3 +36,17 @@ test('立绘以角色为首列，默认行无需嵌套字段', () => {
         ['纵向偏移', 0],
     ]);
 });
+
+test('大鱼和小鱼沿同一条轨迹，每圈从人物身前和身后各通过一次', () => {
+    for (const count of [1, 5, 12]) {
+        const passes = [];
+        let prev = position(0.1, count);
+        for (let i = 1; i <= 480; i++) {
+            const point = position(0.1 + i / 480, count);
+            if (prev.front !== point.front) assert.ok(Math.abs(point.x - 560) > 430);
+            if (prev.x < 560 !== point.x < 560) passes.push(point.front);
+            prev = point;
+        }
+        assert.deepEqual(passes, [false, true]);
+    }
+});

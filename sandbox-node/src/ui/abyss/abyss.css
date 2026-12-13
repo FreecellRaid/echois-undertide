@@ -29,6 +29,7 @@ body {
     display: grid;
     grid-template-columns: 150px 1120px 330px;
     isolation: isolate;
+    overflow: hidden;
 }
 button,
 select,
@@ -80,6 +81,7 @@ input[type='range'] {
 }
 .rail,
 aside {
+    z-index: 1;
     padding: 50px 0;
     display: flex;
     flex-direction: column;
@@ -327,12 +329,19 @@ dialog button {
     inset: 0;
     pointer-events: none;
 }
+.sea canvas {
+    left: -150px;
+}
+.sea canvas + canvas {
+    mask-image: linear-gradient(90deg, transparent 4%, black 16%, black 74%, transparent 91%);
+}
 .diver {
+    z-index: 3;
     margin: auto;
     width: 265px;
     height: 375px;
-    color: #223f46;
-    filter: drop-shadow(1px -2px 3px #f2db9866);
+    color: #0d222b;
+    filter: drop-shadow(1px -2px 5px #b6e4dc33);
 }
 .diver > * {
     width: 100%;
@@ -354,6 +363,25 @@ dialog button {
     place-items: center;
     color: #11282c;
 }
+.sea .fish {
+    --scale-gold: #ffe399;
+    color: var(--scale-gold);
+}
+.sea .fish.dark {
+    --scale-gold: #d5a34e;
+}
+.sea .fish {
+    z-index: 1;
+}
+.sea .near-shoal {
+    z-index: 4;
+}
+.sea .fish.near {
+    z-index: 5;
+}
+.sea .bubble {
+    z-index: 6;
+}
 .fish {
     width: 146px;
     height: 80px;
@@ -369,7 +397,7 @@ dialog button {
     stroke: currentColor;
     stroke-width: 1.6;
     transform: scaleX(var(--dir));
-    filter: drop-shadow(0 1px 2px #f9f4bd88);
+    filter: drop-shadow(0 1px 3px #03151b66);
 }
 .fish .tail {
     transform-origin: 36px 42px;
@@ -383,7 +411,7 @@ dialog button {
 .fish span {
     position: relative;
     left: calc(11px * var(--dir));
-    color: var(--sheet);
+    color: #132c32;
     font-size: 18px;
     font-weight: bold;
     max-width: 78px;
@@ -393,44 +421,56 @@ dialog button {
 }
 .fish.hollow svg {
     fill: transparent;
-    stroke: #fff3cf;
+    stroke: var(--scale-gold);
     stroke-width: 2;
 }
 .fish.hollow span {
+    color: #ffeaac;
     text-shadow: 0 1px 4px #102028;
 }
 .fish[aria-pressed='true'] svg,
 .fish.marked svg,
 .fish:hover svg {
-    stroke: #ffdc68;
+    stroke: #fffbe1;
     stroke-width: 3;
     filter: drop-shadow(0 0 6px #f7dc72aa);
 }
-.sea button:hover,
-.sea button:focus-visible {
-    z-index: 5;
-    color: #1d4046;
+.sea .fish:is(:hover, :focus-visible) {
+    z-index: 2;
 }
-.bubble {
-    width: 80px;
-    height: 80px;
-    margin: -40px;
-    border-radius: 50%;
-    font-weight: bold;
+.sea .fish.near:is(:hover, :focus-visible) {
+    z-index: 6;
+}
+.sea .bubble {
+    width: 84px;
+    height: 84px;
+    margin: -42px;
+    color: #fff2c8;
+    text-shadow:
+        0 1px 4px #061c24,
+        0 0 10px #061c24;
     font-size: 18px;
-    border: 1px solid #fffce6;
-    box-shadow:
-        inset 4px 6px 10px #fffbed86,
-        0 2px 10px #10292e33;
-    background: radial-gradient(circle at 27% 22%, white 2%, transparent 8%), #fff9c998;
+    font-weight: bold;
     animation: bubble 5s infinite ease-in-out alternate;
+    animation-delay: var(--lag);
 }
-.bubble.hollow {
-    background: transparent;
+.bubble svg {
+    filter: drop-shadow(0 1px 2px #0a263e77);
 }
-.bubble[aria-pressed='true'],
-.bubble:hover {
-    outline: 3px solid var(--gold);
+.bubble[aria-pressed='true'] svg,
+.bubble:hover svg {
+    color: #ffcf57;
+    filter: drop-shadow(0 0 4px #ffe7a2);
+}
+.sea .tilt {
+    bottom: 24px;
+    right: 85px;
+    color: var(--sheet);
+    font-size: 17px;
+    z-index: 8;
+}
+.sea .tilt[aria-pressed='true'] {
+    color: var(--gold);
 }
 @keyframes bubble {
     to {
@@ -439,8 +479,9 @@ dialog button {
 }
 .sea .crack {
     color: var(--paper);
-    width: 76px;
-    height: 70px;
+    width: 115px;
+    height: 101px;
+    margin: -15px -19px;
     animation: split 0.7s ease-out;
 }
 @keyframes split {
