@@ -1,3 +1,7 @@
+import { 心境鱼, 环绕, 沉底, 成长圈, 碎片 } from './scene.config.js';
+
+export const sampleRange = (r, [min, max]) => min + r() * (max - min);
+
 export function randomFor(text) {
     let seed = 2166136261;
     for (const char of text) seed = Math.imul(seed ^ char.codePointAt(0), 16777619);
@@ -21,28 +25,29 @@ export function fishShape(text) {
         M70 54 L92 54 Q85 69 ${43 + r() * 28} ${62 + r() * 16} Z`,
         tail: `M38 39 Q18 34 3 ${42 - tail} L${10 + r() * 13} 42 L3 ${42 + tail} Q19 51 38 46Z`,
         speed: 2 + r() * 2,
-        size: 0.76 + r() * 0.12,
+        size: sampleRange(r, 心境鱼.缩放),
     };
 }
 
 export function crack(text, index) {
     const r = randomFor(text);
+    const [left, right] = 碎片.横向范围;
     const x = 18 + 30 * r(),
         y = 12 + r() * 24;
     return {
         d: `M-5 72 L${x} ${y} L65 2 L${x + 10 + r() * 9} ${y + 19} Z M${x + 6} ${y + 22} L75 29 L58 47 Z M6 32 L14 22 L13 37Z`,
-        angle: r() * 100 - 50,
-        left: 14 + ((index * 23 + r() * 5) % 66),
-        top: 69 + r() * 3,
+        angle: (r() * 2 - 1) * 碎片.最大倾角,
+        left: right > left ? left + ((index * 23 + r() * 5) % (right - left)) : left,
+        top: sampleRange(r, 碎片.纵向范围),
     };
 }
 
 // Sample by distance so the shoal keeps its spacing near the turns.
-const track = [{ x: 560, y: 454, d: 0 }];
+const track = [{ x: 环绕.中心X, y: 环绕.中心Y, d: 0 }];
 for (let i = 1; i <= 480; i++) {
     const t = (i * Math.PI) / 240;
-    const x = 560 + 438 * Math.sin(t),
-        y = 454 + (135 + 140 * Math.cos(t) ** 16) * Math.sin(2 * t);
+    const x = 环绕.中心X + 环绕.半宽 * Math.sin(t),
+        y = 环绕.中心Y + 环绕.半高 * (1 + (28 / 27) * Math.cos(t) ** 16) * Math.sin(2 * t);
     const last = track[i - 1];
     track.push({ x, y, d: last.d + Math.hypot(x - last.x, y - last.y) });
 }
@@ -71,8 +76,8 @@ export function bubblePoint(i, total) {
         row++;
     }
     return {
-        left: 560 + (i - (Math.min(total, width - row) - 1) / 2) * 179 + 'px',
-        top: 90 + (row * 145) / Math.max(width - 1, 1) + 'px',
+        left: 成长圈.中心X + (i - (Math.min(total, width - row) - 1) / 2) * 成长圈.横向间距 + 'px',
+        top: 成长圈.首行Y + (row * 成长圈.总高度) / Math.max(width - 1, 1) + 'px',
     };
 }
 
@@ -92,18 +97,20 @@ export function waveRing(amplitude, frequency) {
 
 // Two parallel runs joined by semicircles keep opposite swimmers apart.
 export function bottomPoint(phase, time, seed) {
-    const radius = 40,
-        run = 808,
+    const radius = 沉底.转弯半径,
+        run = 沉底.直线长度,
         half = run + Math.PI * radius;
     const distance = (phase % 1) * half * 2;
     const sign = distance < half ? 1 : -1;
     const along = distance % half;
     const turn = Math.max(0, along - run) / radius;
     const offset = Math.min(run, along) - run / 2 + radius * Math.sin(turn);
-    const drift = 6 * Math.sin(time * 0.84 + seed * 19) + 3 * Math.sin(time * 0.43 * seed + seed);
+    const drift =
+        (沉底.起伏幅度 / 3) *
+        (2 * Math.sin(time * 0.84 + seed * 19) + Math.sin(time * 0.43 * seed + seed));
     return {
-        x: 560 + sign * offset,
-        y: 799 - sign * radius * Math.cos(turn) + drift,
+        x: 沉底.中心X + sign * offset,
+        y: 沉底.中心Y - sign * radius * Math.cos(turn) + drift,
         direction: sign * (turn < Math.PI / 2 ? 1 : -1),
     };
 }
@@ -112,14 +119,14 @@ export function bubbleStyle(text) {
     const r = randomFor('bubble:' + text);
     const px = (range) => ((r() - 0.5) * 2 * range).toFixed(1) + 'px';
     return {
-        '--diameter': (84 + r() * 36).toFixed(1) + 'px',
+        '--diameter': sampleRange(r, 成长圈.尺寸).toFixed(1) + 'px',
         '--lag': -r() * 18 + 's',
-        '--period': 12 + r() * 9 + 's',
-        '--x1': px(17),
-        '--x2': px(17),
-        '--x3': px(17),
-        '--y1': px(12),
-        '--y2': px(12),
-        '--y3': px(12),
+        '--period': sampleRange(r, 成长圈.漂移周期) + 's',
+        '--x1': px(成长圈.横漂),
+        '--x2': px(成长圈.横漂),
+        '--x3': px(成长圈.横漂),
+        '--y1': px(成长圈.纵漂),
+        '--y2': px(成长圈.纵漂),
+        '--y3': px(成长圈.纵漂),
     };
 }

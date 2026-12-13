@@ -1,13 +1,24 @@
 <script setup>
+import { 成长圈 } from './scene.config.js';
 import { waveRing } from './geometry.js';
+const { 主波, 湿波 } = 成长圈;
 defineProps({ wet: Boolean });
-const primary = waveRing(2.4, 5);
-const secondary = waveRing(4.4, 8);
+const primary = waveRing(主波.振幅, 主波.波数);
+const secondary = waveRing(湿波.振幅, 湿波.波数);
 </script>
 <template>
     <svg class="ring" viewBox="0 0 100 100" fill="none" stroke="currentColor" aria-hidden="true">
-        <path :d="primary" />
-        <path v-if="wet" :d="secondary" />
+        <path
+            :d="primary"
+            :stroke-width="主波.线宽"
+            :style="{ animationDuration: 主波.周期 + 's' }"
+        />
+        <path
+            v-if="wet"
+            :d="secondary"
+            :stroke-width="湿波.线宽"
+            :style="{ animationDuration: 湿波.周期 + 's' }"
+        />
     </svg>
 </template>
 <style scoped>
@@ -20,14 +31,12 @@ const secondary = waveRing(4.4, 8);
 }
 path {
     transform-origin: 50% 50%;
-    animation: orbit 21s linear infinite;
+    animation: orbit linear infinite;
     animation-delay: var(--lag);
-    stroke-width: 1.6;
 }
 path + path {
-    animation-duration: 15s;
     animation-direction: reverse;
-    stroke-width: 1.2;
+
     opacity: 0.84;
 }
 @keyframes orbit {

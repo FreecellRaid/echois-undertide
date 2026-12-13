@@ -1,3 +1,4 @@
+import { 光照 } from './scene.config.js';
 import { ref, onMounted, onBeforeUnmount } from 'vue';
 
 export function useLight(canvas) {
@@ -15,7 +16,7 @@ export function useLight(canvas) {
         timer,
         disposed = false;
     const aim = (ratio) => {
-        target = 290 + Math.max(0, Math.min(1, ratio)) * 840;
+        target = 710 + (Math.max(0, Math.min(1, ratio)) * 2 - 1) * 光照.横移范围;
     };
     function point(e) {
         if (tilt.value || !canvas.value) return;
@@ -74,7 +75,7 @@ export function useLight(canvas) {
         toggle,
         failed,
         step(dt) {
-            x += (target - x) * (1 - Math.exp(-dt * 3));
+            x += (target - x) * (1 - Math.exp(-dt * 光照.跟随速度));
             return x;
         },
     };

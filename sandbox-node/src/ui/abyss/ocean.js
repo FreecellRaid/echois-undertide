@@ -1,4 +1,5 @@
-import { position, randomFor } from './geometry.js';
+import { 海水, 光照, 小鱼 } from './scene.config.js';
+import { position, randomFor, sampleRange } from './geometry.js';
 
 const width = 1600,
     height = 900;
@@ -24,34 +25,42 @@ export function paintSea(canvas, depth) {
     const r = randomFor('undertide'),
         noise = noiseField(r);
     const image = ctx.createImageData(width, height);
+    const [red, green, blue] = 海水.深水色;
+    const [dr, dg, db] = 海水.水面色.map((v, i) => v - 海水.深水色[i]);
     const dark = clamp((depth - 1) / 9);
     for (let y = 0; y < height; y++) {
         const v = y / height;
         for (let x = 0; x < width; x++) {
-            const u = x / width;
             const grain = r() - 0.5;
             const waves =
                 noise(x / 110, y / 54) * 0.55 +
                 noise(x / 43, y / 21) * 0.3 +
                 noise(x / 11, y / 6) * 0.15;
             // The wash bleeds off the top and bottom, fading to paper under both columns.
-            const edge = Math.min((x - 63) / 158, (width - x - 224) / 202);
+            const edge = Math.min(
+                (x - 海水.左留白) / 海水.左渐变宽度,
+                (width - x - 海水.右留白) / 海水.右渐变宽度,
+            );
             const opacity = clamp(edge + waves * 0.52 + grain * 0.1);
-            const alpha = opacity * opacity * (3 - 2 * opacity) * clamp((1390 - x) / 160);
+            const alpha =
+                opacity * opacity * (3 - 2 * opacity) * clamp((width - 海水.右留白 + 14 - x) / 160);
             const ray = noise((x + y * 0.2) / 110, 1) * (1 - v);
             const light = clamp(
-                (1 - v) ** 1.48 * (0.92 - dark * 0.38) + waves * 0.11 + ray * 0.095 + grain * 0.074,
+                (1 - v) ** 海水.明暗衰减 * (0.92 - dark * 0.38) +
+                    waves * 0.11 +
+                    ray * 0.095 +
+                    grain * 海水.颗粒强度,
             );
             const i = 4 * (y * width + x);
-            image.data[i] = 4 + 125 * light;
-            image.data[i + 1] = 15 + 159 * light - dark * 7;
-            image.data[i + 2] = 32 + 144 * light - dark * 10;
+            image.data[i] = red + dr * light;
+            image.data[i + 1] = green + dg * light - dark * 7;
+            image.data[i + 2] = blue + db * light - dark * 10;
             image.data[i + 3] = Math.round(alpha * 255);
         }
     }
     ctx.putImageData(image, 0, 0);
     ctx.globalCompositeOperation = 'source-atop';
-    for (let i = 0; i < 580; i++) {
+    for (let i = 0; i < 海水.水面波纹数; i++) {
         const x = r() * width,
             y = Math.pow(r(), 2) * 100;
         ctx.strokeStyle = 'rgba(255,251,215,' + r() * 0.24 + ')';
@@ -64,14 +73,14 @@ export function paintSea(canvas, depth) {
 }
 
 const random = randomFor('plankton');
-const dust = Array.from({ length: 220 }, () => ({
+const dust = Array.from({ length: 海水.浮尘数 }, () => ({
     x: random() * 1130,
     y: random() * height,
     size: 0.35 + random() * 1.8,
 }));
 
 // Soft elliptical shafts share a moving source but diverge as they descend.
-const shafts = Array.from({ length: 15 }, () => ({
+const shafts = Array.from({ length: 光照.光束数 }, () => ({
     offset: (random() - 0.5) * 620,
     slope: (random() - 0.5) * 0.34,
     spread: 18 + random() * 54,
@@ -87,11 +96,11 @@ export function lightWater(ctx, x, time, intensity, pointer) {
         ctx.rotate(shaft.slope + Math.sin(time * 0.18 + shaft.offset) * 0.025 + (x - 710) * 0.0006);
         ctx.scale(shaft.spread, shaft.length);
         const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-        glow.addColorStop(0, '#fff4bc');
+        glow.addColorStop(0, 光照.光源色);
         glow.addColorStop(0.5, 'rgba(209,249,240,.42)');
         glow.addColorStop(1, 'rgba(176,235,244,0)');
         ctx.fillStyle = glow;
-        ctx.globalAlpha = clamp(shaft.fade * intensity);
+        ctx.globalAlpha = clamp(shaft.fade * intensity * 光照.强度);
         ctx.fillRect(-1, 0, 2, 1);
         ctx.restore();
     }
@@ -109,16 +118,16 @@ export function lightWater(ctx, x, time, intensity, pointer) {
 
 const minnows = Array.from({ length: 48 }, () => ({
     dx: (random() - 0.5) * 0.24,
-    dy: (random() - 0.5) * 98,
-    size: 0.55 + random() * 0.54,
+    dy: (random() * 2 - 1) * 小鱼.上下散布,
+    size: sampleRange(random, 小鱼.缩放),
 }));
 export function swim(back, front, phase, count, time) {
     front.clearRect(0, 0, width, height);
     if (!count) return;
-    front.fillStyle = back.fillStyle = '#f5ce79';
-    for (let i = 0; i < count * 3; i++) {
+    front.fillStyle = back.fillStyle = 小鱼.颜色;
+    for (let i = 0; i < count * 小鱼.每组数量; i++) {
         const m = minnows[i % minnows.length];
-        const t = phase + (Math.floor(i / 3) + 0.5 + m.dx) / count;
+        const t = phase + (Math.floor(i / 小鱼.每组数量) + 0.5 + m.dx) / count;
         const point = position(t, count);
         const next = position(t + 0.002, count);
         const ctx = point.front ? front : back;
@@ -126,7 +135,7 @@ export function swim(back, front, phase, count, time) {
         ctx.translate(150 + point.x, point.y + m.dy + Math.sin(time * 1.6 + i) * 5);
         ctx.rotate(Math.atan2(next.y - point.y, next.x - point.x));
         ctx.scale(m.size, m.size);
-        ctx.globalAlpha = 0.75 * m.size;
+        ctx.globalAlpha = clamp(0.75 * m.size);
         ctx.beginPath();
         ctx.moveTo(-7, 0);
         ctx.quadraticCurveTo(1, -6, 11, 0);

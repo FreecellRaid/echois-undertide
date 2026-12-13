@@ -1,6 +1,5 @@
 :root {
     color-scheme: light;
-    --paper: #efece1;
     --ink: #242b28;
     --sheet: #fbf9f1;
     --gold: #ecc74c;
@@ -340,21 +339,21 @@ dialog button {
     margin: auto;
     width: 265px;
     height: 375px;
-    color: #0d222b;
+    color: var(--diver-color);
     filter: drop-shadow(1px -2px 5px #b6e4dc33);
 }
 .diver > * {
     width: 100%;
     height: 100%;
     object-fit: contain;
-    animation: sink 8s ease-in-out infinite alternate;
+    animation: sink var(--sink-time) ease-in-out infinite alternate;
 }
 @keyframes sink {
     from {
-        transform: translateY(-9px) rotate(-6deg);
+        transform: var(--sink-start);
     }
     to {
-        transform: translateY(13px) rotate(5deg);
+        transform: var(--sink-end);
     }
 }
 .sea button {
@@ -364,11 +363,11 @@ dialog button {
     color: #11282c;
 }
 .sea .fish {
-    --scale-gold: #ffe399;
+    --scale-gold: var(--fish-bright);
     color: var(--scale-gold);
 }
 .sea .fish.dark {
-    --scale-gold: #d5a34e;
+    --scale-gold: var(--fish-dark);
 }
 .sea .fish {
     z-index: 1;
@@ -411,8 +410,8 @@ dialog button {
 .fish span {
     position: relative;
     left: calc(11px * var(--dir));
-    color: #132c32;
-    font-size: 20px;
+    color: var(--fish-dry-text);
+    font-size: var(--fish-font);
     font-weight: bold;
     max-width: 78px;
     white-space: nowrap;
@@ -425,7 +424,7 @@ dialog button {
     stroke-width: 2;
 }
 .fish.hollow span {
-    color: #ffeaac;
+    color: var(--fish-wet-text);
     text-shadow: 0 1px 4px #102028;
 }
 .fish[aria-pressed='true'] svg,
@@ -445,11 +444,11 @@ dialog button {
     width: 84px;
     height: 84px;
     margin: -42px;
-    color: #fff2c8;
+    color: var(--bubble-color);
     text-shadow:
         0 1px 4px #061c24,
         0 0 10px #061c24;
-    font-size: 18px;
+    font-size: var(--bubble-font);
     font-weight: bold;
     animation: bubble var(--period) infinite ease-in-out;
     animation-delay: var(--lag);

@@ -1,4 +1,5 @@
 <script setup>
+import { 海水 } from './scene.config.js';
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { usePanelView } from '../../panelView.js';
 import { usePortraits } from './portraits.js';
@@ -42,6 +43,7 @@ function fit() {
     scale.value = Math.min(innerWidth / 1600, innerHeight / 900);
 }
 fit();
+document.documentElement.style.setProperty('--paper', 海水.纸色);
 onMounted(() => window.addEventListener('resize', fit));
 onBeforeUnmount(() => window.removeEventListener('resize', fit));
 watch(name, () => {

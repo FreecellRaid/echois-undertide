@@ -1,4 +1,5 @@
 <script setup>
+import { 人物, 心境鱼, 成长圈, 环绕, 沉底, 碎片 } from './scene.config.js';
 import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import { usePanelView } from '../../panelView.js';
 import { fishShape, position, crack, bubblePoint, bubbleStyle, bottomPoint } from './geometry.js';
@@ -31,16 +32,26 @@ const cracks = computed(() =>
         .filter((f) => f.active !== false)
         .map((f, i) => ({ ...f, ...crack(f.description, i) })),
 );
-const portraitStyle = computed(() => ({
-    transform:
-        'translate(' +
-        (Number(current.value.横向偏移) || 0) +
-        'px,' +
-        (Number(current.value.纵向偏移) || 0) +
-        'px) scale(' +
-        (Number(current.value.缩放) || 1) +
-        ')',
-}));
+const sceneStyle = {
+    '--diver-color': 人物.剪影色,
+    '--sink-time': 人物.单程漂浮时间 + 's',
+    '--sink-start': 'translateY(' + 人物.上下偏移[0] + 'px) rotate(' + 人物.旋转角度[0] + 'deg)',
+    '--sink-end': 'translateY(' + 人物.上下偏移[1] + 'px) rotate(' + 人物.旋转角度[1] + 'deg)',
+    '--fish-bright': 心境鱼.亮面色,
+    '--fish-dark': 心境鱼.暗面色,
+    '--fish-font': 心境鱼.字号 + 'px',
+    '--fish-dry-text': 心境鱼.干燥字色,
+    '--fish-wet-text': 心境鱼.潮湿字色,
+    '--bubble-color': 成长圈.颜色,
+    '--bubble-font': 成长圈.字号 + 'px',
+};
+const portraitStyle = computed(() => {
+    const row = current.value;
+    const x = 人物.横移 + (Number(row.横向偏移) || 0);
+    const y = 人物.纵移 + (Number(row.纵向偏移) || 0);
+    const scale = 人物.缩放 * (Number(row.缩放) || 1);
+    return { transform: 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')' };
+});
 let frame,
     off,
     time = 0,
@@ -54,7 +65,7 @@ function tick(now) {
     last = now;
     time += dt;
     if (!hover.value && event.value?.name !== card.value?.name) {
-        phase += (dt * props.speed) / 120;
+        phase += (dt * props.speed) / 环绕.周期;
         floorTime += dt * props.speed;
     }
 
@@ -65,7 +76,11 @@ function tick(now) {
         if (!node) return;
         const sinking = m.state === 2;
         const point = sinking
-            ? bottomPoint(0.13 + floorTime / 76 + floor++ / resting.length, floorTime, m.speed)
+            ? bottomPoint(
+                  0.13 + floorTime / 沉底.周期 + floor++ / resting.length,
+                  floorTime,
+                  m.speed,
+              )
             : position(phase + i / fish.value.length, fish.value.length);
         if (
             event.value?.aliases.includes(m.别名) &&
@@ -80,7 +95,7 @@ function tick(now) {
         const x = previous.x + (point.x - previous.x) * ease,
             y = previous.y + (point.y - previous.y) * ease;
         locations.set(m.别名, { x, y });
-        const bob = sinking ? 0 : Math.sin(time * m.speed * 0.56 + i) * 7;
+        const bob = sinking ? 0 : Math.sin(time * m.speed * 0.56 + i) * 心境鱼.起伏幅度;
         node.style.transform =
             'translate(' + (x - 73) + 'px,' + (y - 40 + bob) + 'px) scale(' + m.size + ')';
         node.style.setProperty('--dir', point.direction);
@@ -165,7 +180,7 @@ function describe(m) {
 }
 </script>
 <template>
-    <div class="sea" @click.self="pinned = null">
+    <div class="sea" :style="sceneStyle" @click.self="pinned = null">
         <canvas ref="sea" width="1600" height="900"></canvas>
         <canvas ref="rays" width="1600" height="900"></canvas>
         <button
@@ -189,7 +204,7 @@ function describe(m) {
             :style="{
                 left: f.left + '%',
                 top: f.top + '%',
-                transform: 'rotate(' + f.angle + 'deg)',
+                transform: 'rotate(' + f.angle + 'deg) scale(' + 碎片.缩放 + ')',
             }"
             :aria-label="f.description"
             @mouseenter="hover = f.description"
