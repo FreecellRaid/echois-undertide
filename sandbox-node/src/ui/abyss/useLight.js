@@ -1,7 +1,13 @@
 import { 光照 } from './scene.config.js';
 import { ref, onMounted, onBeforeUnmount } from 'vue';
 
-export function useLight(canvas) {
+export function lightAngle(x, origin, width) {
+    const extent = x < origin ? origin : width - origin;
+    const ratio = Math.max(-1, Math.min(1, (x - origin) / Math.max(1, extent)));
+    return (-ratio * 光照.最大偏角 * Math.PI) / 180;
+}
+
+export function useLight(canvas, origin) {
     const orientation = window.DeviceOrientationEvent;
     const policy = document.permissionsPolicy ?? document.featurePolicy;
     const available =
@@ -10,18 +16,19 @@ export function useLight(canvas) {
         ['accelerometer', 'gyroscope'].every((key) => policy?.allowsFeature(key) ?? true);
     const tilt = ref(false),
         failed = ref(false);
-    let target = 710,
-        x = 710,
+    let target = 0,
+        angle = 0,
         baseline,
         timer,
         disposed = false;
-    const aim = (ratio) => {
-        target = 710 + (Math.max(0, Math.min(1, ratio)) * 2 - 1) * 光照.横移范围;
-    };
     function point(e) {
         if (tilt.value || !canvas.value) return;
         const rect = canvas.value.getBoundingClientRect();
-        aim((e.clientX - rect.left) / rect.width);
+        target = lightAngle(
+            ((e.clientX - rect.left) * canvas.value.width) / rect.width,
+            origin.value,
+            canvas.value.width,
+        );
     }
     function lean(e) {
         const angle = ((screen.orientation?.angle ?? window.orientation ?? 0) * Math.PI) / 180;
@@ -29,7 +36,7 @@ export function useLight(canvas) {
         clearTimeout(timer);
         const roll = e.gamma * Math.cos(angle) + e.beta * Math.sin(angle);
         baseline ??= roll;
-        aim(0.5 + (roll - baseline) / 55);
+        target = lightAngle(0.5 + (roll - baseline) / 55, 0.5, 1);
     }
     function stop() {
         clearTimeout(timer);
@@ -75,8 +82,8 @@ export function useLight(canvas) {
         toggle,
         failed,
         step(dt) {
-            x += (target - x) * (1 - Math.exp(-dt * 光照.跟随速度));
-            return x;
+            angle += (target - angle) * (1 - Math.exp(-dt * 光照.跟随速度));
+            return angle;
         },
     };
 }

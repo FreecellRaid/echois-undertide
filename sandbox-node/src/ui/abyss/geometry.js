@@ -1,4 +1,4 @@
-import { 心境鱼, 环绕, 沉底, 成长圈, 碎片 } from './scene.config.js';
+import { 海水, 心境鱼, 环绕, 沉底, 成长圈, 碎片 } from './scene.config.js';
 
 export const sampleRange = (r, [min, max]) => min + r() * (max - min);
 
@@ -29,17 +29,102 @@ export function fishShape(text) {
     };
 }
 
-export function crack(text, index) {
-    const r = randomFor(text);
-    const [left, right] = 碎片.横向范围;
-    const x = 18 + 30 * r(),
-        y = 12 + r() * 24;
-    return {
-        d: `M-5 72 L${x} ${y} L65 2 L${x + 10 + r() * 9} ${y + 19} Z M${x + 6} ${y + 22} L75 29 L58 47 Z M6 32 L14 22 L13 37Z`,
-        angle: (r() * 2 - 1) * 碎片.最大倾角,
-        left: right > left ? left + ((index * 23 + r() * 5) % (right - left)) : left,
-        top: sampleRange(r, 碎片.纵向范围),
-    };
+// Try several seeded locations. A packed scene keeps the best one instead of retrying forever.
+function scatter(items, distance, candidate) {
+    const placed = [];
+    return items.map((item, i) => {
+        let best,
+            clearance = -1;
+        for (let n = 0; n < 64; n++) {
+            const point = candidate(item, i);
+            let gap = Infinity;
+            for (const p of placed) gap = Math.min(gap, Math.hypot(p.x - point.x, p.y - point.y));
+            if (gap > clearance) {
+                best = point;
+                clearance = gap;
+            }
+            if (gap >= distance) break;
+        }
+        placed.push(best);
+        return { ...item, ...best };
+    });
+}
+
+export function scatterBubbles(moods) {
+    const seeds = moods.map((m) => randomFor('growth:' + m.别名 + m.原句));
+    return scatter(moods, 成长圈.最小间距, (_, i) => ({
+        x: sampleRange(seeds[i], 成长圈.横向范围),
+        y: sampleRange(seeds[i], 成长圈.纵向范围),
+    }));
+}
+
+// Main fault runs along local +X. Each segment has a different width and chipped edges.
+export function crack(text, extraLength = 0) {
+    const r = randomFor('fault:' + text);
+    const length = sampleRange(r, 碎片.长度) + extraLength;
+    const width = sampleRange(r, 碎片.宽度);
+    const count = Math.max(2, Math.round(sampleRange(r, 碎片.段数)));
+    const strands = [];
+    function strand(x, y, span, thickness, steps, slope, branch) {
+        const start = x;
+        let w = thickness;
+        for (let i = 1; i <= steps; i++) {
+            const t = i === steps ? 1 : (i + r() * 0.6 - 0.3) / steps;
+            const nx = start + span * t;
+            const ny = y + (nx - x) * (slope + (r() - 0.5) * 1.4);
+            const nw = thickness * (1 - t) * (0.35 + r() * 1.05);
+            const mid = x + (nx - x) * (0.25 + r() * 0.5);
+            const my = y + ((ny - y) * (mid - x)) / (nx - x);
+            strands.push(
+                `M${x} ${y - w * 0.5} L${mid} ${my - w * (0.25 + r() * 0.75)} L${nx} ${ny - nw * 0.5} L${nx} ${ny + nw * 0.5} L${x + (nx - x) * 0.33} ${y + (ny - y) * 0.33 + w * (0.15 + r() * 0.5)} L${x} ${y + w * 0.5} Z`,
+            );
+            if (!branch && i < steps && r() < 碎片.分叉概率)
+                strand(
+                    nx,
+                    ny,
+                    span * (0.13 + r() * 0.19),
+                    nw * 0.53,
+                    2 + Math.floor(r() * 3),
+                    (r() < 0.5 ? -1 : 1) * (0.65 + r()),
+                    true,
+                );
+            x = nx;
+            y = ny;
+            w = nw;
+        }
+    }
+    strand(0, 0, length, width, count, 0, false);
+    return strands.join(' ');
+}
+
+// Shared by the wash, the floating particles and the edge cracks. Coordinates are page-relative.
+export function waterEdges(y) {
+    const taper = (海水.底部单侧收窄 * y) / 900;
+    return { left: 海水.左留白 + taper, right: 1600 - 海水.右留白 - taper };
+}
+
+export function scatterCracks(records) {
+    const seeds = records.map((f) => randomFor('edge:' + f.description));
+    return scatter(records, 碎片.最小间距, (_, i) => {
+        const r = seeds[i],
+            edge = Math.floor(r() * 4),
+            inset = sampleRange(r, 碎片.边缘偏移);
+        const angle = edge * 90 + (2 * r() - 1) * 碎片.最大倾角;
+        const along = 0.13 + r() * 0.74;
+        const y = 900 * along;
+        const { left, right } = waterEdges(y);
+        const side = { y, angle, edge, extraLength: 90 + 碎片.两侧外移 };
+        switch (edge) {
+            case 0:
+                return { ...side, x: left - 150 - 碎片.两侧外移 + inset };
+            case 1:
+                return { edge, x: 1120 * along, y: inset, angle };
+            case 2:
+                return { ...side, x: right - 150 + 碎片.两侧外移 - inset };
+            default:
+                return { edge, x: 1120 * along, y: 900 - inset, angle };
+        }
+    });
 }
 
 // Sample by distance so the shoal keeps its spacing near the turns.
@@ -63,22 +148,6 @@ export function position(phase, count = 1) {
     // Switch layers at the two outer turns, away from the portrait.
     const front = b.x > a.x;
     return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, direction: front ? 1 : -1, front };
-}
-
-// Fill the widest row first and centre incomplete rows.
-export function bubblePoint(i, total) {
-    if (i < 0 || i >= total) throw new RangeError('成长圈下标越界');
-    const width = Math.ceil((Math.sqrt(8 * total + 1) - 1) / 2);
-    let row = 0;
-    while (i >= width - row) {
-        i -= width - row;
-        total -= width - row;
-        row++;
-    }
-    return {
-        left: 成长圈.中心X + (i - (Math.min(total, width - row) - 1) / 2) * 成长圈.横向间距 + 'px',
-        top: 成长圈.首行Y + (row * 成长圈.总高度) / Math.max(width - 1, 1) + 'px',
-    };
 }
 
 // A periodic radial displacement gives a seamless loop that can rotate as a whole.

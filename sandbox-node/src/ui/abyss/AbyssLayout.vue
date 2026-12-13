@@ -43,7 +43,17 @@ function fit() {
     scale.value = Math.min(innerWidth / 1600, innerHeight / 900);
 }
 fit();
-document.documentElement.style.setProperty('--paper', 海水.纸色);
+const root = document.documentElement;
+root.style.setProperty('--light-paper', 海水.纸色);
+root.style.setProperty('--dark-paper', 海水.深色纸色);
+// EI exposes a live theme getter without a change event.
+function syncTheme() {
+    const theme = window.EI.theme === 'dark' ? 'dark' : 'light';
+    if (root.dataset.theme !== theme) root.dataset.theme = theme;
+}
+syncTheme();
+const themeTimer = setInterval(syncTheme, 500);
+onBeforeUnmount(() => clearInterval(themeTimer));
 onMounted(() => window.addEventListener('resize', fit));
 onBeforeUnmount(() => window.removeEventListener('resize', fit));
 watch(name, () => {

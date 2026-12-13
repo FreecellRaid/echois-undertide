@@ -1,14 +1,18 @@
 import test from 'node:test';
-import { 环绕, 沉底, 成长圈, 心境鱼 } from '../src/ui/abyss/scene.config.js';
+import { 环绕, 沉底, 成长圈, 心境鱼, 光照, 碎片, 海水 } from '../src/ui/abyss/scene.config.js';
 import assert from 'node:assert/strict';
 import {
     bottomPoint,
     bubbleStyle,
-    bubblePoint,
+    scatterBubbles,
+    scatterCracks,
+    waterEdges,
     crack,
     fishShape,
     position,
 } from '../src/ui/abyss/geometry.js';
+import { lightAngle } from '../src/ui/abyss/useLight.js';
+import { lightWater } from '../src/ui/abyss/ocean.js';
 import { portraitRow } from '../src/ui/abyss/portraits.js';
 
 test('同一句心境或碎片保持图形，不同文本能改变轮廓', () => {
@@ -29,13 +33,59 @@ test('满池游动一圈时闭合，两侧的鱼错开穿过中心', () => {
         assert.ok(Math.hypot(a.x - end.x, a.y - end.y) < 0.01);
     }
 });
-test('成长圈按三、二、一排列，单个气泡居中', () => {
-    const points = Array.from({ length: 6 }, (_, i) => bubblePoint(i, 6));
-    assert.deepEqual(
-        points.map((p) => p.top),
-        [0, 0, 0, 0.5, 0.5, 1].map((r) => 成长圈.首行Y + r * 成长圈.总高度 + 'px'),
-    );
-    assert.equal(bubblePoint(0, 1).left, 成长圈.中心X + 'px');
+test('上方气泡稳定散布，随文案变化，新增气泡不重排已有气泡', () => {
+    const moods = Array.from({ length: 6 }, (_, i) => ({ 别名: '潮' + i, 原句: '潮水' + i }));
+    const points = scatterBubbles(moods);
+    assert.deepEqual(points.slice(0, 5), scatterBubbles(moods.slice(0, 5)));
+    for (const [i, p] of points.entries()) {
+        assert.ok(p.x >= 成长圈.横向范围[0] && p.x <= 成长圈.横向范围[1]);
+        assert.ok(p.y >= 成长圈.纵向范围[0] && p.y <= 成长圈.纵向范围[1]);
+        for (const q of points.slice(0, i)) assert.ok(Math.hypot(p.x - q.x, p.y - q.y) > 100);
+    }
+});
+test('裂缝从边缘伸入海中，分段轮廓稳定且有变化', () => {
+    const list = Array.from({ length: 20 }, (_, i) => ({ description: '裂缝' + i }));
+    const points = scatterCracks(list);
+    assert.deepEqual(scatterCracks(list), points);
+    for (const { x, y, description, edge } of points) {
+        const { left, right } = waterEdges(y);
+        const offset = [
+            x + 150 - left + 碎片.两侧外移,
+            y,
+            right - 150 + 碎片.两侧外移 - x,
+            900 - y,
+        ][edge];
+        assert.ok(offset >= 碎片.边缘偏移[0] && offset <= 碎片.边缘偏移[1]);
+        assert.ok(crack(description).split(' Z').length > 碎片.段数[0]);
+    }
+});
+test('鼠标只改变各束光的方向，光源固定在人物横向中心', () => {
+    const origin = 755,
+        starts = [],
+        rotations = [];
+    const noop = () => {};
+    const ctx = {
+        save: noop,
+        restore: noop,
+        clearRect: noop,
+        fillRect: noop,
+        beginPath: noop,
+        arc: noop,
+        fill: noop,
+        createRadialGradient: () => ({ addColorStop: noop }),
+        scale: noop,
+        translate: (x, y) => starts.push([x, y]),
+        rotate: (a) => rotations.push(a),
+    };
+    assert.equal(Math.abs(lightAngle(origin, origin, 1600)), 0);
+    for (const x of [0, 1600]) lightWater(ctx, origin, lightAngle(x, origin, 1600), 0, 1, 0);
+    assert.equal(starts.length, 光照.光束数 * 2);
+    for (const p of starts) assert.deepEqual(p, [origin, 光照.光源Y]);
+    for (let i = 0; i < 光照.光束数; i++)
+        assert.ok(
+            Math.abs(rotations[i] - rotations[i + 光照.光束数] - (光照.最大偏角 * Math.PI) / 90) <
+                0.001,
+        );
 });
 test('立绘以角色为首列，默认行无需嵌套字段', () => {
     assert.deepEqual(Object.entries(portraitRow('小满')), [
@@ -91,18 +141,10 @@ test('沉底心境在底部连续往返，每圈两次转向，满池时相向�
     assert.equal(turns, 2);
     assert.ok(Math.abs(last.x - bottomPoint(0, 0, 2).x) < 0.001);
 });
-test('成长气泡的尺寸和漂移按心境固定，倒三角宽度跟随间距设置', () => {
+test('成长气泡的尺寸和漂移按心境固定', () => {
     assert.deepEqual(bubbleStyle('勇气'), bubbleStyle('勇气'));
     assert.notDeepEqual(bubbleStyle('勇气'), bubbleStyle('回声'));
-    assert.ok(
-        Math.abs(
-            parseFloat(bubblePoint(2, 6).left) -
-                parseFloat(bubblePoint(0, 6).left) -
-                2 * 成长圈.横向间距,
-        ) < 0.001,
-    );
 });
-
 test('心境鱼和气泡的随机尺寸遵守配置', () => {
     for (let i = 0; i < 40; i++) {
         const text = String(i);
@@ -111,4 +153,14 @@ test('心境鱼和气泡的随机尺寸遵守配置', () => {
         assert.ok(size >= 心境鱼.缩放[0] && size <= 心境鱼.缩放[1]);
         assert.ok(diameter >= 成长圈.尺寸[0] - 0.05 && diameter <= 成长圈.尺寸[1] + 0.05);
     }
+});
+
+test('海域左右斜边对称收窄，裂缝和画布共用边界', () => {
+    const top = waterEdges(0),
+        middle = waterEdges(450),
+        bottom = waterEdges(900);
+    assert.equal(bottom.left - top.left, 海水.底部单侧收窄);
+    assert.equal(top.right - bottom.right, 海水.底部单侧收窄);
+    assert.equal(middle.left, (top.left + bottom.left) / 2);
+    assert.equal(middle.right, (top.right + bottom.right) / 2);
 });

@@ -1,8 +1,16 @@
 <script setup>
-import { 人物, 心境鱼, 成长圈, 环绕, 沉底, 碎片 } from './scene.config.js';
+import { 人物, 光照, 心境鱼, 成长圈, 环绕, 沉底, 碎片 } from './scene.config.js';
 import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import { usePanelView } from '../../panelView.js';
-import { fishShape, position, crack, bubblePoint, bubbleStyle, bottomPoint } from './geometry.js';
+import {
+    fishShape,
+    position,
+    crack,
+    scatterCracks,
+    scatterBubbles,
+    bubbleStyle,
+    bottomPoint,
+} from './geometry.js';
 import WaveRing from './WaveRing.vue';
 import { useLight } from './useLight.js';
 import { paintSea, lightWater, swim } from './ocean.js';
@@ -15,22 +23,31 @@ const sea = ref(),
     foreground = ref(),
     hover = ref(null),
     pinned = ref(null);
-const { available, tilt, toggle, failed, step } = useLight(sea);
-const hint = computed(() => hover.value || pinned.value);
+const sourceX = computed(
+    () => 710 + 人物.横移 + (Number(current.value.横向偏移) || 0) + 光照.光源偏移X,
+);
+const { available, tilt, toggle, failed, step } = useLight(sea, sourceX);
+const crackHover = ref(null);
+const activeCrack = computed(() =>
+    cracks.value.find((f) => f.id === (crackHover.value ?? pinned.value)),
+);
+const hint = computed(() => hover.value || activeCrack.value?.description);
 const fish = computed(() =>
     (card.value?.moods ?? [])
         .filter((m) => m.区域 === 'pool')
         .map((m) => ({ ...m, ...fishShape(m.原句 || m.别名) })),
 );
 const bubbles = computed(() =>
-    (card.value?.moods ?? [])
-        .filter((m) => m.区域 === 'growth')
-        .map((m) => ({ ...m, drift: bubbleStyle(m.原句 || m.别名) })),
+    scatterBubbles((card.value?.moods ?? []).filter((m) => m.区域 === 'growth')).map((m) => ({
+        ...m,
+        drift: bubbleStyle(m.原句 || m.别名),
+    })),
 );
 const cracks = computed(() =>
-    (card.value?.fragments ?? [])
-        .filter((f) => f.active !== false)
-        .map((f, i) => ({ ...f, ...crack(f.description, i) })),
+    scatterCracks((card.value?.fragments ?? []).filter((f) => f.active !== false)).map((f) => ({
+        ...f,
+        d: crack(f.description, f.extraLength),
+    })),
 );
 const sceneStyle = {
     '--diver-color': 人物.剪影色,
@@ -102,7 +119,14 @@ function tick(now) {
         node.classList.toggle('near', point.front && !sinking);
     });
     const ctx = rays.value.getContext('2d');
-    lightWater(ctx, step(dt), time, props.light, Number(progress.value.梦的指针) || 0);
+    lightWater(
+        ctx,
+        sourceX.value,
+        step(dt),
+        time,
+        props.light,
+        Number(progress.value.梦的指针) || 0,
+    );
     swim(ctx, foreground.value.getContext('2d'), phase, fish.value.length, time);
     frame = requestAnimationFrame(tick);
 }
@@ -118,7 +142,7 @@ watch(
 watch(
     () => card.value?.name,
     () => {
-        hover.value = pinned.value = null;
+        hover.value = crackHover.value = pinned.value = null;
         locations.clear();
     },
 );
@@ -202,16 +226,21 @@ function describe(m) {
             :key="f.id"
             class="crack"
             :style="{
-                left: f.left + '%',
-                top: f.top + '%',
+                left: f.x + 'px',
+                top: f.y + 'px',
                 transform: 'rotate(' + f.angle + 'deg) scale(' + 碎片.缩放 + ')',
             }"
             :aria-label="f.description"
-            @mouseenter="hover = f.description"
-            @mouseleave="hover = null"
-            @click="pinned = pinned === f.description ? null : f.description"
+            @mouseenter="crackHover = f.id"
+            @mouseleave="crackHover = null"
+            @focus="crackHover = f.id"
+            @blur="crackHover = null"
+            :aria-pressed="pinned === f.id"
+            @click="pinned = pinned === f.id ? null : f.id"
         >
-            <svg viewBox="0 0 80 70"><path :d="f.d" fill="currentColor" /></svg>
+            <svg aria-hidden="true">
+                <path :d="f.d" fill="currentColor" stroke="transparent" stroke-width="15" />
+            </svg>
         </button>
         <button
             v-for="m in fish"
@@ -241,13 +270,13 @@ function describe(m) {
             <span v-if="!selected.includes(m.别名)">{{ m.别名 }}</span>
         </button>
         <button
-            v-for="(m, i) in bubbles"
+            v-for="m in bubbles"
             :key="m.别名"
             class="bubble"
             :aria-label="describe(m)"
             :aria-pressed="selected.includes(m.别名)"
             :class="{ hollow: m.state }"
-            :style="{ ...bubblePoint(i, bubbles.length), ...m.drift }"
+            :style="{ left: m.x + 'px', top: m.y + 'px', ...m.drift }"
             @mouseenter="hover = describe(m)"
             @mouseleave="hover = null"
             @focus="hover = describe(m)"
@@ -257,6 +286,8 @@ function describe(m) {
             <WaveRing :wet="m.state === 1" />
             {{ selected.includes(m.别名) ? '' : m.别名 }}
         </button>
-        <div v-if="hint" class="hint">{{ hint }}</div>
+        <Teleport to="#book" v-if="hint">
+            <div class="hint" :class="{ inverse: activeCrack && !hover }">{{ hint }}</div>
+        </Teleport>
     </div>
 </template>

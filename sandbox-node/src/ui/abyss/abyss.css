@@ -1,10 +1,25 @@
 :root {
     color-scheme: light;
+    --paper: var(--light-paper);
+    --inverse: var(--dark-paper);
+    --accent: #946421;
+    --alert: #964625;
     --ink: #242b28;
     --sheet: #fbf9f1;
     --gold: #ecc74c;
     --rule: #a19c88;
     --muted: #605e50;
+}
+:root[data-theme='dark'] {
+    color-scheme: dark;
+    --paper: var(--dark-paper);
+    --inverse: var(--light-paper);
+    --ink: #f1ebd9;
+    --sheet: #232f36;
+    --rule: #647578;
+    --muted: #bdc6c2;
+    --accent: #ffdb84;
+    --alert: #ffb387;
 }
 * {
     box-sizing: border-box;
@@ -51,7 +66,7 @@ input:focus-visible {
     outline: 2px solid #a68120;
 }
 button:hover:not(:disabled) {
-    color: #946421;
+    color: var(--accent);
 }
 input,
 select {
@@ -116,6 +131,7 @@ character {
     width: 76px;
     height: 84px;
     background: #ccd3c5;
+    color: #242b28;
     overflow: hidden;
 }
 .faces span {
@@ -221,6 +237,10 @@ h2 {
     opacity: 0;
     transform: translateX(-70px);
 }
+.gold,
+.gold:hover:not(:disabled) {
+    color: #242b28;
+}
 .gold {
     display: block;
     background: var(--gold);
@@ -248,7 +268,7 @@ h2 {
     text-align: left;
 }
 .urgent {
-    color: #964625;
+    color: var(--alert);
     font-weight: bold;
 }
 [role='status'] {
@@ -483,30 +503,53 @@ dialog button {
     }
 }
 .sea .crack {
+    width: 1px;
+    height: 1px;
+    transform-origin: 0 0;
     color: var(--paper);
-    width: 154px;
-    height: 135px;
-    margin: -33px -39px;
+    pointer-events: none;
+    transition: color 0.2s;
+}
+.crack svg {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    overflow: visible;
     animation: split 0.7s ease-out;
+}
+.crack path {
+    pointer-events: visiblePainted;
+}
+:root[data-theme='dark'] .crack path {
+    filter: drop-shadow(0 0 1.6px #c3e5ed88);
 }
 @keyframes split {
     from {
         scale: 0.15;
     }
 }
-.sea .crack:hover {
-    color: var(--gold);
+.sea .crack:is(:hover, :focus-visible, [aria-pressed='true']) {
+    color: var(--inverse);
+    filter: drop-shadow(0 0 3px var(--paper));
+}
+.hint.inverse {
+    color: var(--paper);
+    background: var(--inverse);
 }
 .hint {
     position: absolute;
     bottom: 25px;
-    left: 50%;
-    transform: translateX(-50%);
+    left: 26px;
+    max-width: 520px;
+    overflow-wrap: anywhere;
+    box-shadow: 0 2px 12px #05151b26;
     background: var(--paper);
     padding: 6px 18px;
     pointer-events: none;
     z-index: 8;
-    text-align: center;
+    text-align: left;
 }
 @media (prefers-reduced-motion: reduce) {
     * {

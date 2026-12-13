@@ -1,5 +1,5 @@
 import { 海水, 光照, 小鱼 } from './scene.config.js';
-import { position, randomFor, sampleRange } from './geometry.js';
+import { waterEdges, position, randomFor, sampleRange } from './geometry.js';
 
 const width = 1600,
     height = 900;
@@ -30,6 +30,7 @@ export function paintSea(canvas, depth) {
     const dark = clamp((depth - 1) / 9);
     for (let y = 0; y < height; y++) {
         const v = y / height;
+        const { left, right } = waterEdges(y);
         for (let x = 0; x < width; x++) {
             const grain = r() - 0.5;
             const waves =
@@ -37,13 +38,9 @@ export function paintSea(canvas, depth) {
                 noise(x / 43, y / 21) * 0.3 +
                 noise(x / 11, y / 6) * 0.15;
             // The wash bleeds off the top and bottom, fading to paper under both columns.
-            const edge = Math.min(
-                (x - 海水.左留白) / 海水.左渐变宽度,
-                (width - x - 海水.右留白) / 海水.右渐变宽度,
-            );
+            const edge = Math.min((x - left) / 海水.左渐变宽度, (right - x) / 海水.右渐变宽度);
             const opacity = clamp(edge + waves * 0.52 + grain * 0.1);
-            const alpha =
-                opacity * opacity * (3 - 2 * opacity) * clamp((width - 海水.右留白 + 14 - x) / 160);
+            const alpha = opacity * opacity * (3 - 2 * opacity) * clamp((right + 14 - x) / 160);
             const ray = noise((x + y * 0.2) / 110, 1) * (1 - v);
             const light = clamp(
                 (1 - v) ** 海水.明暗衰减 * (0.92 - dark * 0.38) +
@@ -79,21 +76,21 @@ const dust = Array.from({ length: 海水.浮尘数 }, () => ({
     size: 0.35 + random() * 1.8,
 }));
 
-// Soft elliptical shafts share a moving source but diverge as they descend.
+// All shafts pivot around the same point above the portrait.
 const shafts = Array.from({ length: 光照.光束数 }, () => ({
-    offset: (random() - 0.5) * 620,
-    slope: (random() - 0.5) * 0.34,
+    phase: random() * Math.PI * 2,
+    slope: ((random() * 2 - 1) * 光照.扩散角 * Math.PI) / 180,
     spread: 18 + random() * 54,
     length: 410 + random() * 460,
-    fade: 0.045 + random() * 0.11,
+    fade: 0.037 + random() * 0.09,
 }));
-export function lightWater(ctx, x, time, intensity, pointer) {
+export function lightWater(ctx, origin, angle, time, intensity, pointer) {
     ctx.clearRect(0, 0, width, height);
     ctx.globalCompositeOperation = 'lighter';
     for (const shaft of shafts) {
         ctx.save();
-        ctx.translate(x + shaft.offset, -55);
-        ctx.rotate(shaft.slope + Math.sin(time * 0.18 + shaft.offset) * 0.025 + (x - 710) * 0.0006);
+        ctx.translate(origin, 光照.光源Y);
+        ctx.rotate(angle + shaft.slope + Math.sin(time * 0.18 + shaft.phase) * 0.025);
         ctx.scale(shaft.spread, shaft.length);
         const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
         glow.addColorStop(0, 光照.光源色);
@@ -107,9 +104,13 @@ export function lightWater(ctx, x, time, intensity, pointer) {
     ctx.fillStyle = '#fff5bd';
     for (const p of dust) {
         const y = height - ((p.y + time * p.size * (3 + pointer * 0.25)) % height);
-        ctx.globalAlpha = 0.26 + 0.19 * Math.sin(time + p.x);
+        const { left, right } = waterEdges(y);
+        const x = 151 + p.x + Math.sin(p.y + time * 0.3) * 12;
+        ctx.globalAlpha =
+            (0.26 + 0.19 * Math.sin(time + p.x)) *
+            clamp(Math.min((x - left) / 海水.左渐变宽度, (right - x) / 海水.右渐变宽度));
         ctx.beginPath();
-        ctx.arc(151 + p.x + Math.sin(p.y + time * 0.3) * 12, y, p.size, 0, Math.PI * 2);
+        ctx.arc(x, y, p.size, 0, Math.PI * 2);
         ctx.fill();
     }
     ctx.globalAlpha = 1;
