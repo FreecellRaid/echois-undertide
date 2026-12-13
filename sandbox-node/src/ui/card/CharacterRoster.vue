@@ -1,9 +1,11 @@
 <script setup>
 import { usePanelView } from '../../panelView.js';
-const { names, busy, name, selectActor } = usePanelView();
+import ScopeSettings from './ScopeSettings.vue';
+const { gm, names, busy, name, selectActor } = usePanelView();
 </script>
 <template>
     <nav aria-label="角色" class="roster">
+        <ScopeSettings v-if="gm" />
         <h2>角色</h2>
         <div class="faces">
             <button

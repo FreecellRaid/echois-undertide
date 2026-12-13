@@ -14,9 +14,16 @@ const { card, canAct, fragment, busy, recordFragment } = usePanelView();
             </ul>
             <p v-else>还没有记录碎片。</p>
         </div>
-        <form v-if="canAct" @submit.prevent="recordFragment()">
-            <input aria-label="碎片描述" v-model="fragment" placeholder="写下怪诞的细节" />
-            <button :disabled="busy || !fragment.trim()">记录碎片</button>
-        </form>
+        <div v-if="canAct" class="fragment-entry">
+            <input
+                aria-label="碎片描述"
+                v-model="fragment"
+                placeholder="写下怪诞的细节"
+                @keydown.enter="!$event.isComposing && !busy && fragment.trim() && recordFragment()"
+            />
+            <button type="button" @click="recordFragment()" :disabled="busy || !fragment.trim()">
+                记录碎片
+            </button>
+        </div>
     </section>
 </template>

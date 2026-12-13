@@ -33,12 +33,14 @@ export function providePanelView(panel, EI) {
             panel.selectTarget(actors[0]);
             return;
         }
-        const viewing = actors.includes(target) ? target : '';
+        const viewing = actors.includes(target) ? target : (actors[0] ?? '');
         if (name.value !== viewing) {
             card.value = null;
             fragment.value = story.value = '';
             wet.value = [];
             name.value = viewing;
+            if (!gm.value) await panel.watchCharacter(viewing);
+            if (version !== revision) return;
         }
         names.value = actors;
         const [next, room, active] = await Promise.all([
@@ -124,6 +126,8 @@ export function providePanelView(panel, EI) {
         pointerStep,
         canAct,
         changeProgress,
+        scopeSettings: panel.scopeSettings,
+        setScope: panel.setScope,
         selectActor: (target) => run(() => switchTo(target)),
         toggleMood: (alias) => run(() => panel.toggleMood(alias)),
         roll: () =>

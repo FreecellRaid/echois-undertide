@@ -1,5 +1,7 @@
 // Import into the SDK frame entry after (or before) EI.ready.
-const roomKeys = ['夜次', '场景类型', '梦境深度', '梦的指针', '节拍'];
+const progressDefaults = { 夜次: 1, 场景类型: '', 梦境深度: 4, 梦的指针: 0, 节拍: '' };
+const roomKeys = Object.keys(progressDefaults);
+const scopeKey = '潮汐角色范围';
 const grants = '潮汐全览角色';
 const pending = '潮汐当前渗透';
 
@@ -27,10 +29,18 @@ function number(value, min = 0) {
 function path(actor, key) {
     return '角色.' + part(actor) + '.' + part(key);
 }
+// A top-level sandbox key can be created on first write without a parent table.
+function actorRecordKey(actor, kind) {
+    return kind + '_' + part(actor);
+}
 const fragmentKey = '潮汐怪诞碎片';
 const playerFragments = '潮汐玩家碎片';
 const requestKey = '潮汐渗透提议';
+function optionalValue(value) {
+    return value === '未知变量' ? undefined : value;
+}
 const readList = (value) => {
+    value = optionalValue(value);
     if (value == null || value === '') return [];
     if (typeof value === 'string') value = JSON.parse(value);
     check(Array.isArray(value), '预期为列表，请检查房间数据');
@@ -39,6 +49,16 @@ const readList = (value) => {
 
 export async function createPanel(ei = window.EI) {
     await ei.ready;
+    if (ei.isGM) {
+        const defaults = { ...progressDefaults, [scopeKey]: '', [grants]: [], [pending]: '' };
+        const missing = {};
+        for (const [key, value] of Object.entries(defaults)) {
+            // A declared variable may intentionally contain null or an empty string.
+            if (Object.hasOwn(ei.localVariables ?? {}, key)) continue;
+            if (optionalValue(await ei.read(key, 'scope')) == null) missing[key] = value;
+        }
+        if (Object.keys(missing).length) await ei.assign(missing, 'scope');
+    }
     let target = null;
     let identity = ei.me;
     let selected = [];
@@ -60,26 +80,69 @@ export async function createPanel(ei = window.EI) {
     function gm() {
         check(ei.isGM, '此操作需要 DK');
     }
-    const read = (key) => ei.read(key, 'db');
-    const write = (key, value) => ei.assign(key, value, 'db');
+    const read = async (key) => optionalValue(await ei.read(key, 'scope'));
+    const write = (key, value) =>
+        ei.assign(key, value && typeof value === 'object' ? JSON.stringify(value) : value, 'scope');
+    async function readRecord(key) {
+        const value = await read(key);
+        return typeof value === 'string' && value ? JSON.parse(value) : value;
+    }
+    async function moodRows(name) {
+        const base = path(name, '心境表');
+        const raw = await ei.read(base);
+        if (typeof raw !== 'string' || !raw.startsWith('[object Object]')) return readList(raw);
+        // The host stringifies a character scope table. Resolve each cell via its 1-based path.
+        const count = raw.split('[object Object]').length - 1;
+        return Promise.all(
+            Array.from({ length: count }, async (_, i) => {
+                const prefix = base + '.' + (i + 1) + '.';
+                const fields = ['区域', '别名', '原句', '面向'];
+                const entries = await Promise.all(
+                    fields.map(async (key) => [key, await ei.read(prefix + key)]),
+                );
+                const row = Object.fromEntries(entries);
+                check(
+                    ['pool', 'growth'].includes(row.区域),
+                    '平台未返回心境表第 ' + (i + 1) + ' 行的区域',
+                );
+                return row;
+            }),
+        );
+    }
     async function canSeeAll() {
         return ei.isGM || readList(await read(grants)).includes(ei.me);
     }
+    async function rosterConfig() {
+        const [roster, stored] = await Promise.all([ei.read('角色.玩家'), read(scopeKey)]);
+        const config = (typeof stored === 'string' && stored ? JSON.parse(stored) : stored) || {
+            room: null,
+            viewers: [],
+        };
+        const pcs = Array.isArray(roster) ? roster : ei.now.players;
+        const npcs = ei.now.npcs ?? [];
+        const available = [...new Set([...pcs, ...npcs])];
+        const rendered = available.filter((n) =>
+            config.room ? config.room.includes(n) : pcs.includes(n),
+        );
+        return { pcs, npcs, config, rendered };
+    }
     async function visibleActors() {
         const viewer = ei.me;
-        const all = await canSeeAll();
-        const roster = all ? ((await ei.read('角色.玩家')) ?? ei.now.players) : [viewer];
+        const { pcs, config, rendered } = await rosterConfig();
+        const rule = config.viewers.find((r) => r.viewer === viewer);
+        const all = ei.isGM || (!rule && (await canSeeAll()));
         check(viewer === ei.me, '观看角色已切换');
-        return [...readList(roster)];
+        return rendered.filter((n) => all || (rule ? rule.names.includes(n) : pcs.includes(n)));
     }
     async function character(name = actor()) {
         const viewer = ei.me;
         check((await visibleActors()).includes(name), '无权查看该角色');
+        const privateNotes = viewer === name || (await canSeeAll());
         const [table, records, personal, request] = await Promise.all([
-            ei.read(path(name, '心境表')),
-            ei.read(path(name, fragmentKey)),
-            ei.read(path(name, playerFragments)),
-            ei.read(path(name, requestKey)),
+            moodRows(name),
+            privateNotes ? read(actorRecordKey(name, fragmentKey)) : [],
+            privateNotes ? read(actorRecordKey(name, playerFragments)) : [],
+            privateNotes ? readRecord(actorRecordKey(name, requestKey)) : null,
         ]);
         const moods = await Promise.all(
             readList(table).map(async (row) => {
@@ -130,11 +193,11 @@ export async function createPanel(ei = window.EI) {
         }
     }
     async function fragments(name) {
-        return readList(await ei.read(path(name, fragmentKey)));
+        return readList(await read(actorRecordKey(name, fragmentKey)));
     }
     const offs = [
         ei.subscribe('角色.玩家', changed),
-        ...[...roomKeys, pending].map((k) => ei.subscribe(k, changed, 'db')),
+        ...[...roomKeys, pending, scopeKey].map((k) => ei.subscribe(k, changed, 'scope')),
     ];
     let cardOffs = [];
     let generation = 0;
@@ -155,10 +218,10 @@ export async function createPanel(ei = window.EI) {
             changed();
         };
         bind('心境表', refresh);
-        bind(fragmentKey, changed);
-        bind(playerFragments, changed);
-        bind(requestKey, changed);
-        const rows = readList(await ei.read(path(name, '心境表')));
+        for (const kind of [fragmentKey, playerFragments, requestKey]) {
+            cardOffs.push(ei.subscribe(actorRecordKey(name, kind), changed));
+        }
+        const rows = await moodRows(name);
         if (generation !== generationAtStart) return;
         for (const key of new Set(rows.map((r) => r.别名))) bind(key, changed);
     }
@@ -176,13 +239,35 @@ export async function createPanel(ei = window.EI) {
                 follow();
                 changed();
             },
-            'db',
+            'scope',
         ),
     );
     await watchCharacter();
     return {
         actor,
         visibleActors,
+        async scopeSettings() {
+            gm();
+            return rosterConfig();
+        },
+        setScope(viewer, names) {
+            return edit(async () => {
+                const { pcs, npcs, config } = await rosterConfig();
+                check(viewer === null || pcs.includes(viewer), '未知观看角色');
+                check(
+                    names === null ||
+                        (Array.isArray(names) && names.every((n) => [...pcs, ...npcs].includes(n))),
+                    '未知角色',
+                );
+                if (viewer === null) config.room = names;
+                else {
+                    config.viewers = config.viewers.filter((r) => r.viewer !== viewer);
+                    if (names !== null) config.viewers.push({ viewer, names });
+                }
+                await write(scopeKey, JSON.stringify(config));
+                changed();
+            });
+        },
         character,
         watchCharacter,
         onChange(fn) {
@@ -196,7 +281,7 @@ export async function createPanel(ei = window.EI) {
         },
         selectTarget(name) {
             gm();
-            check(ei.now.players.includes(name), '未找到玩家角色');
+            part(name);
             actor();
             target = name;
             selected = [];
@@ -254,15 +339,15 @@ export async function createPanel(ei = window.EI) {
                 '请选择三个潮汐池湿格',
             );
             check(name === ei.me, '观看角色已改变');
-            await ei.assign(path(name, requestKey), { aliases, id: crypto.randomUUID() });
+            await write(actorRecordKey(name, requestKey), { aliases, id: crypto.randomUUID() });
         },
         async addPersonalFragment(name, description) {
             check(name === ei.me && !ei.isGM && description.trim(), '请为自己的角色填写碎片');
-            const key = path(name, playerFragments);
-            const records = readList(await ei.read(key));
+            const key = actorRecordKey(name, playerFragments);
+            const records = readList(await read(key));
             const night = await read('夜次');
             check(name === ei.me, '观看角色已改变');
-            await ei.assign(key, [
+            await write(key, [
                 ...records,
                 {
                     id: crypto.randomUUID(),
@@ -325,7 +410,7 @@ export async function createPanel(ei = window.EI) {
                     ...record,
                     id,
                 };
-                await ei.assign(path(name, fragmentKey), [
+                await write(actorRecordKey(name, fragmentKey), [
                     ...records.filter((r) => r.id !== id),
                     entry,
                 ]);
@@ -334,19 +419,19 @@ export async function createPanel(ei = window.EI) {
         },
         removeFragment(name, id) {
             return edit(async () =>
-                ei.assign(
-                    path(name, fragmentKey),
+                write(
+                    actorRecordKey(name, fragmentKey),
                     (await fragments(name)).filter((r) => r.id !== id),
                 ),
             );
         },
         async infiltration() {
-            const event = await read(pending);
+            const event = await readRecord(pending);
             return event && (await visibleActors()).includes(event.name) ? event : null;
         },
         beginInfiltration(name, aliases) {
             return edit(async () => {
-                check(!(await read(pending)), '请先处理当前渗透');
+                check(!(await readRecord(pending)), '请先处理当前渗透');
                 const { wet } = await character(name);
                 check(
                     aliases.length === 3 &&
@@ -356,20 +441,20 @@ export async function createPanel(ei = window.EI) {
                 );
                 const event = { id: crypto.randomUUID(), name, aliases, phase: '叙事中' };
                 await write(pending, event);
-                if (await ei.read(path(name, requestKey)))
-                    await ei.assign(path(name, requestKey), null);
+                if (await readRecord(actorRecordKey(name, requestKey)))
+                    await write(actorRecordKey(name, requestKey), null);
                 return event.id;
             });
         },
         cancelInfiltration(id) {
             return edit(async () => {
-                check((await read(pending))?.id === id, '渗透已改变');
+                check((await readRecord(pending))?.id === id, '渗透已改变');
                 await write(pending, null);
             });
         },
         finishInfiltration(id, { description, pointerDelta = 1 } = {}) {
             return edit(async () => {
-                let event = await read(pending);
+                let event = await readRecord(pending);
                 check(event && event.id === id, '渗透已结束或已替换');
                 if (event.phase === '叙事中') {
                     const { wet } = await character(event.name);
@@ -399,7 +484,7 @@ export async function createPanel(ei = window.EI) {
                 if (remaining.length) await setMoods(event.name, remaining, 2);
                 const records = await fragments(event.name);
                 if (!records.some((r) => r.id === id)) {
-                    await ei.assign(path(event.name, fragmentKey), [
+                    await write(actorRecordKey(event.name, fragmentKey), [
                         ...records,
                         {
                             id,
@@ -413,7 +498,7 @@ export async function createPanel(ei = window.EI) {
                 const patch = { [pending]: null };
                 if (event.pointerDelta)
                     patch['梦的指针'] = number(number(await read('梦的指针')) + event.pointerDelta);
-                await ei.assign(patch, 'db');
+                await ei.assign(patch, 'scope');
             });
         },
     };

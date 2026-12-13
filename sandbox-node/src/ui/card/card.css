@@ -67,7 +67,7 @@ h3 {
     margin: 6px 0;
 }
 .progress,
-form,
+.fragment-entry,
 label {
     display: flex;
     align-items: center;
@@ -232,10 +232,10 @@ fieldset label {
 .infiltration input:not([type]) {
     flex: 1;
 }
-.fragments form input {
+.fragment-entry input {
     flex: 1;
 }
-.fragments form button {
+.fragment-entry button {
     flex: none;
 }
 ul,

@@ -19,4 +19,7 @@ async function start() {
     createApp(App, { panel }).mount('#app');
 }
 
-void start();
+void start().catch((error) => {
+    const root = document.querySelector('#app');
+    if (root) root.textContent = '面板初始化失败，请重新打开节点重试。' + String(error);
+});

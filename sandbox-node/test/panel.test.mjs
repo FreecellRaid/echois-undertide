@@ -34,7 +34,7 @@ test("观看者自骰、授权只读、DK 代骰", async () => {
     panel.roll();
     ei.me = "乙";
     panel.roll();
-    await assert.rejects(panel.character("甲"));
+    assert.equal((await panel.character("甲")).name, "甲");
     ei.me = "GM";
     panel.selectTarget("乙");
     panel.roll();
@@ -94,7 +94,7 @@ test("DK 可手动修正、撤回全览、取消渗透及关闭指针联动", as
     await panel.grantView("甲", false);
     ei.me = "甲";
     await assert.rejects(panel.room());
-    await assert.rejects(panel.character("乙"));
+    assert.equal((await panel.character("乙")).name, "乙");
     await assert.rejects(panel.setMoods("乙", ["一"], 2));
     panel.dispose();
 });
@@ -110,5 +110,59 @@ test("PL 可记录自己的碎片并向 DK 提请渗透", async () => {
     await panel.beginInfiltration("甲", card.request.aliases);
     assert.equal((await panel.character("甲")).request, null);
     assert.equal((await panel.character("乙")).fragments.length, 0);
+    panel.dispose();
+});
+test("房间名单和每位观看者的授权取交集，自动模式跟随新增 PC", async () => {
+    const {ei,data} = fixture();
+    ei.now.npcs = ["向导"];
+    const panel = await createPanel(ei);
+    assert.deepEqual(await panel.visibleActors(), ["甲","乙"]);
+    await assert.rejects(panel.setScope(null, []));
+    ei.me = "GM";
+    await panel.setScope(null, ["甲","乙","向导"]);
+    await panel.setScope("甲", ["乙","向导"]);
+    ei.me = "甲";
+    assert.deepEqual(await panel.visibleActors(), ["乙","向导"]);
+    ei.me = "乙";
+    assert.deepEqual(await panel.visibleActors(), ["甲","乙"]);
+    ei.me = "GM";
+    await panel.setScope(null, null);
+    await panel.setScope("甲", null);
+    data.set("角色.玩家", ["甲","乙","丙"]);
+    ei.me = "甲";
+    assert.deepEqual(await panel.visibleActors(), ["甲","乙","丙"]);
+    panel.dispose();
+});
+test("DK 初始化只补缺项，重复打开和 PL 打开不写入", async () => {
+    const { ei, data } = fixture();
+    data.set("节拍", "");
+    data.set("潮汐当前渗透", null);
+    ei.localVariables = Object.fromEntries(data);
+    ei.globalVariables = { 梦境深度: 99 };
+    const writes = [];
+    const assign = ei.assign;
+    ei.assign = async (patch, scope) => {
+        writes.push({ patch, scope });
+        await assign(patch, scope);
+    };
+    (await createPanel(ei)).dispose();
+    assert.equal(writes.length, 0);
+    ei.me = "GM";
+    (await createPanel(ei)).dispose();
+    assert.deepEqual(writes, [{ scope: "scope", patch: {
+        场景类型: "", 梦境深度: 4, 潮汐角色范围: "", 潮汐全览角色: [],
+    }}]);
+    (await createPanel(ei)).dispose();
+    assert.equal(writes.length, 1);
+    assert.equal(data.get("梦的指针"), 2);
+});
+test("真实宿主的未知变量文本和已解码的范围对象", async () => {
+    const {ei,data} = fixture();
+    ei.read = async key => data.has(key) ? data.get(key) : "未知变量";
+    const panel = await createPanel(ei);
+    assert.deepEqual(await panel.visibleActors(), ["甲","乙"]);
+    assert.deepEqual((await panel.character("甲")).fragments, []);
+    data.set("潮汐角色范围",{room:["乙"],viewers:[]});
+    assert.deepEqual(await panel.visibleActors(), ["乙"]);
     panel.dispose();
 });
