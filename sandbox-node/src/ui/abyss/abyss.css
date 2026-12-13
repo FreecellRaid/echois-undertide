@@ -412,7 +412,7 @@ dialog button {
     position: relative;
     left: calc(11px * var(--dir));
     color: #132c32;
-    font-size: 18px;
+    font-size: 20px;
     font-weight: bold;
     max-width: 78px;
     white-space: nowrap;
@@ -451,7 +451,7 @@ dialog button {
         0 0 10px #061c24;
     font-size: 18px;
     font-weight: bold;
-    animation: bubble 5s infinite ease-in-out alternate;
+    animation: bubble var(--period) infinite ease-in-out;
     animation-delay: var(--lag);
 }
 .bubble svg {
@@ -473,15 +473,21 @@ dialog button {
     color: var(--gold);
 }
 @keyframes bubble {
-    to {
-        translate: 0 10px;
+    25% {
+        translate: var(--x1) var(--y1);
+    }
+    50% {
+        translate: var(--x2) var(--y2);
+    }
+    75% {
+        translate: var(--x3) var(--y3);
     }
 }
 .sea .crack {
     color: var(--paper);
-    width: 115px;
-    height: 101px;
-    margin: -15px -19px;
+    width: 154px;
+    height: 135px;
+    margin: -33px -39px;
     animation: split 0.7s ease-out;
 }
 @keyframes split {
@@ -508,4 +514,8 @@ dialog button {
         animation: none !important;
         transition: none !important;
     }
+}
+
+.sea .bubble:is(:hover, :focus-visible) {
+    animation-play-state: paused;
 }

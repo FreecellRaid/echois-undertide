@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bubblePoint, crack, fishShape, position } from '../src/ui/abyss/geometry.js';
+import {
+    bottomPoint,
+    bubbleStyle,
+    bubblePoint,
+    crack,
+    fishShape,
+    position,
+} from '../src/ui/abyss/geometry.js';
 import { portraitRow } from '../src/ui/abyss/portraits.js';
 
 test('同一句心境或碎片保持图形，不同文本能改变轮廓', () => {
@@ -49,4 +56,33 @@ test('大鱼和小鱼沿同一条轨迹，每圈从人物身前和身后各通�
         }
         assert.deepEqual(passes, [false, true]);
     }
+});
+test('沉底心境在底部连续往返，每圈两次转向，满池时相向鱼错开', () => {
+    const count = 12;
+    let turns = 0;
+    let last = bottomPoint(0, 0, 2);
+    for (let frame = 1; frame <= 760; frame++) {
+        const phase = frame / 760;
+        const school = Array.from({ length: count }, (_, i) =>
+            bottomPoint(phase + i / count, frame / 10, 2 + i * 0.16),
+        );
+        const first = school[0];
+        if (first.direction !== last.direction) turns++;
+        assert.ok(Math.abs(first.x - last.x) < 3);
+        assert.ok(Math.abs(first.y - last.y) < 6);
+        last = first;
+        school.forEach((p, i) => {
+            assert.ok(p.x > 105 && p.x < 1010 && p.y > 750 && p.y < 848);
+            for (const other of school.slice(i + 1)) {
+                assert.ok(Math.abs(other.x - p.x) > 100 || Math.abs(other.y - p.y) > 43);
+            }
+        });
+    }
+    assert.equal(turns, 2);
+    assert.ok(Math.abs(last.x - bottomPoint(0, 0, 2).x) < 0.001);
+});
+test('成长气泡的尺寸和漂移按心境固定，倒三角宽于原布局', () => {
+    assert.deepEqual(bubbleStyle('勇气'), bubbleStyle('勇气'));
+    assert.notDeepEqual(bubbleStyle('勇气'), bubbleStyle('回声'));
+    assert.ok(parseFloat(bubblePoint(2, 6).left) - parseFloat(bubblePoint(0, 6).left) > 330);
 });

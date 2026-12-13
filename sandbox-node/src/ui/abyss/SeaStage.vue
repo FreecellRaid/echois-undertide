@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import { usePanelView } from '../../panelView.js';
-import { fishShape, position, crack, bubblePoint } from './geometry.js';
+import { fishShape, position, crack, bubblePoint, bubbleStyle, bottomPoint } from './geometry.js';
 import WaveRing from './WaveRing.vue';
 import { useLight } from './useLight.js';
 import { paintSea, lightWater, swim } from './ocean.js';
@@ -21,7 +21,11 @@ const fish = computed(() =>
         .filter((m) => m.区域 === 'pool')
         .map((m) => ({ ...m, ...fishShape(m.原句 || m.别名) })),
 );
-const bubbles = computed(() => (card.value?.moods ?? []).filter((m) => m.区域 === 'growth'));
+const bubbles = computed(() =>
+    (card.value?.moods ?? [])
+        .filter((m) => m.区域 === 'growth')
+        .map((m) => ({ ...m, drift: bubbleStyle(m.原句 || m.别名) })),
+);
 const cracks = computed(() =>
     (card.value?.fragments ?? [])
         .filter((f) => f.active !== false)
@@ -41,6 +45,7 @@ let frame,
     off,
     time = 0,
     phase = 0.009,
+    floorTime = 0,
     last = 0;
 const nodes = new Map(),
     locations = new Map();
@@ -48,21 +53,20 @@ function tick(now) {
     const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
     last = now;
     time += dt;
-    if (!hover.value && event.value?.name !== card.value?.name) phase += (dt * props.speed) / 120;
+    if (!hover.value && event.value?.name !== card.value?.name) {
+        phase += (dt * props.speed) / 120;
+        floorTime += dt * props.speed;
+    }
 
     const resting = fish.value.filter((m) => m.state === 2);
     let floor = 0;
     fish.value.forEach((m, i) => {
         const node = nodes.get(m.别名);
         if (!node) return;
-        const point = position(phase + i / fish.value.length, fish.value.length);
         const sinking = m.state === 2;
-        if (sinking) {
-            const cols = Math.min(7, resting.length);
-            point.x = 560 + ((floor % cols) - (cols - 1) / 2) * 133;
-            point.y = 786 - Math.floor(floor / cols) * 58;
-            floor++;
-        }
+        const point = sinking
+            ? bottomPoint(0.13 + floorTime / 76 + floor++ / resting.length, floorTime, m.speed)
+            : position(phase + i / fish.value.length, fish.value.length);
         if (
             event.value?.aliases.includes(m.别名) &&
             event.value.name === card.value?.name &&
@@ -76,7 +80,7 @@ function tick(now) {
         const x = previous.x + (point.x - previous.x) * ease,
             y = previous.y + (point.y - previous.y) * ease;
         locations.set(m.别名, { x, y });
-        const bob = Math.sin(time * m.speed * 0.56 + i) * (sinking ? 2 : 7);
+        const bob = sinking ? 0 : Math.sin(time * m.speed * 0.56 + i) * 7;
         node.style.transform =
             'translate(' + (x - 73) + 'px,' + (y - 40 + bob) + 'px) scale(' + m.size + ')';
         node.style.setProperty('--dir', point.direction);
@@ -228,7 +232,7 @@ function describe(m) {
             :aria-label="describe(m)"
             :aria-pressed="selected.includes(m.别名)"
             :class="{ hollow: m.state }"
-            :style="{ ...bubblePoint(i, bubbles.length), '--lag': -i * 1.2 + 's' }"
+            :style="{ ...bubblePoint(i, bubbles.length), ...m.drift }"
             @mouseenter="hover = describe(m)"
             @mouseleave="hover = null"
             @focus="hover = describe(m)"

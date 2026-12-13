@@ -13,8 +13,8 @@ const secondary = waveRing(4.4, 8);
 <style scoped>
 .ring {
     position: absolute;
-    width: 100px;
-    height: 100px;
+    width: var(--diameter);
+    height: var(--diameter);
     overflow: visible;
     pointer-events: none;
 }
