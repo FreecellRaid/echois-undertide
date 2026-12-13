@@ -7,8 +7,6 @@ const props = defineProps<{
     slot: Slot;
     index: number;
     label: string;
-    detail: { alias: string; error: string };
-    checked: boolean;
     canChoose: boolean;
 }>();
 const emit = defineEmits<{
@@ -84,10 +82,6 @@ function updateAlias(event: Event) {
                 :aria-label="label + ' ' + (index + 1) + ' 心境词条'"
                 placeholder="点击填写或修改心境，可在上方输入简称便于检定"
             />
-
-            <div v-if="checked || slot.text.trim()" class="error">
-                {{ detail.error }}
-            </div>
         </div>
     </div>
 </template>
@@ -100,7 +94,6 @@ function updateAlias(event: Event) {
     --slot-muted: #63553a;
     --slot-accent: #352c1e;
     --slot-accent-ink: #fff4d3;
-    --slot-error: #8c2c25;
     position: relative;
     isolation: isolate;
     overflow: hidden;
@@ -119,7 +112,6 @@ function updateAlias(event: Event) {
     --slot-muted: #ded0df;
     --slot-accent: #ead9e9;
     --slot-accent-ink: #322634;
-    --slot-error: #ffc1b8;
 }
 
 .slot-number {
@@ -208,9 +200,5 @@ function updateAlias(event: Event) {
 .resolved {
     color: var(--slot-muted);
     font-size: 13px;
-}
-
-.error {
-    color: var(--slot-error);
 }
 </style>

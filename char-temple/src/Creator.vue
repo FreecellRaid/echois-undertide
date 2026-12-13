@@ -22,7 +22,6 @@ import { usePlatform, useCreatorData, restoreDraft } from "./platform";
 
 const state = ref<State>();
 const undo = reactive<Partial<Record<Zone, Slot[]>>>({});
-const checked = ref(false);
 const message = ref("");
 const pickerOpen = ref(false);
 const activeSlot = ref({ zone: "pool" as Zone, index: 0 });
@@ -56,7 +55,6 @@ const platform = usePlatform((data) => {
     restoring = true;
     state.value = restoreDraft(preset.value, data);
     for (const zone of zoneKeys) delete undo[zone];
-    checked.value = false;
     message.value = "";
     pickerOpen.value = false;
     void nextTick(() => {
@@ -123,30 +121,26 @@ function submit() {
         current = state.value,
         evaluation = result.value;
     if (!config || !current || !evaluation) return;
-    checked.value = true;
-    if (!current.name.trim()) {
-        message.value = "请填写姓名。";
-        return;
-    }
+    const errors: string[] = [];
+    if (!current.name.trim()) errors.push("角色姓名未填写");
     if (current.age.trim() && !Number.isFinite(Number(current.age))) {
-        message.value = "请填写有效的年龄数字。";
-        return;
+        errors.push("角色年龄数字无效");
     }
-
-    if (evaluation.errors.length) {
-        message.value = evaluation.errors[0];
+    errors.push(...evaluation.errors);
+    if (errors.length) {
+        message.value = errors.join("；");
         return;
     }
     const card = payload(config, snapshot(current), evaluation);
     if (new TextEncoder().encode(JSON.stringify(card)).length > 100000) {
-        message.value = "角色数据超过回声岛限制，请缩短人物描述。";
+        message.value = "角色数据大小超过回声岛限制，请缩短人物描述";
         return;
     }
     if (platform.embedded) {
         platform.save(card.creatorState);
         platform.submit(card);
-        message.value = "角色卡已发送至回声岛。";
-    } else message.value = "本地校验通过，在回声岛角色模板中打开即可提交。";
+        message.value = "角色卡已发送至回声岛";
+    } else message.value = "本地校验通过，在回声岛角色模板中打开即可提交";
 }
 </script>
 
@@ -181,7 +175,6 @@ function submit() {
                 :has-keywords="keywords.length > 0"
                 :slots="state[zone]"
                 :result="result"
-                :checked="checked"
                 :can-undo="Boolean(undo[zone])"
                 @edit="(index, change) => editSlot(zone, index, change)"
                 @choose="(index, event) => openPicker(zone, index, event)"
@@ -226,15 +219,16 @@ main {
     font-weight: 650;
     margin-left: auto;
     margin-bottom: 10px;
+    flex: none;
 }
 footer {
     position: relative;
     margin-top: 24px;
-    padding-top: 23px;
+    padding-bottom: 14px;
 }
-footer::before {
+footer::after {
     position: absolute;
-    inset: 0 0 auto;
+    inset: auto 0 0;
     pointer-events: none;
 }
 .icon-credit {
@@ -245,5 +239,13 @@ footer::before {
 
 .anchor-submission {
     display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 12px;
+}
+.submit-message {
+    min-width: 0;
+    margin: 0 0 10px;
+    white-space: pre-line;
 }
 </style>

@@ -74,7 +74,7 @@ section h2::after {
     flex: 1;
 }
 section h2::after,
-.anchor-submission::before {
+.anchor-submission::after {
     content: "";
     height: 14px;
     background: var(--rule);
@@ -94,7 +94,7 @@ section h2::after,
 }
 @media (prefers-reduced-motion: reduce) {
     section h2::after,
-    .anchor-submission::before {
+    .anchor-submission::after {
         animation: none;
     }
 }

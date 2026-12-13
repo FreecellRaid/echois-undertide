@@ -58,10 +58,6 @@ function uniqueAlias(base: string, used: Set<string>) {
 function evaluate(preset: Preset, state: State) {
     const errors = [];
     const rows: (Slot & { region: Zone })[] = [];
-    const details: Record<Zone, { alias: string; error: string }[]> = {
-        pool: [],
-        growth: [],
-    };
     const seenTexts = new Set();
     const used = new Set(reserved.map(norm));
     const explicit = state.pool.map((slot) => norm(slot.alias)).filter(Boolean);
@@ -71,19 +67,21 @@ function evaluate(preset: Preset, state: State) {
         state[zone].forEach((slot, index) => {
             const text = slot.text.trim(),
                 entered = slot.alias.trim();
-            let alias = entered,
-                error = "";
+            let alias = entered;
             if (zone === "pool") {
-                if (!text) error = "请填写心境原句";
+                const label = `心境 ${index + 1}`;
+                if (!text) errors.push(`${label} 未填写`);
                 else if (seenTexts.has(norm(text)))
-                    error = "原句与前面的槽位重复";
+                    errors.push(`${label} 的原句与前面的槽位重复`);
                 if (
                     entered &&
                     (used.has(norm(entered)) ||
                         /[.$]/.test(entered) ||
                         [...entered].length > 8)
                 )
-                    error = "别名重复、与角色字段冲突或格式无效";
+                    errors.push(
+                        `${label} 的别名重复、与角色字段冲突或格式无效`,
+                    );
                 seenTexts.add(norm(text));
                 if (text && slot.aspect === "亮") lights++;
             }
@@ -93,9 +91,6 @@ function evaluate(preset: Preset, state: State) {
                     : text.replace(/[\p{P}\p{S}\s]/gu, "");
                 alias = uniqueAlias(base || "心境", protectedNames);
             }
-            if (error)
-                errors.push(zones[zone] + " " + (index + 1) + " · " + error);
-            details[zone].push({ alias, error });
             if (text || entered) {
                 used.add(norm(alias));
                 protectedNames.add(norm(alias));
@@ -111,7 +106,7 @@ function evaluate(preset: Preset, state: State) {
         errors.push(
             "潮汐池亮暗数量差须在 " + preset.maxAspectDifference + " 以内",
         );
-    return { details, rows, errors, filled, lights };
+    return { rows, errors, filled, lights };
 }
 function shuffled<T>(items: T[]) {
     const result = items.slice();

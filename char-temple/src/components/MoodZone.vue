@@ -20,7 +20,6 @@ const props = defineProps<{
     hasKeywords: boolean;
     slots: Slot[];
     result: ReturnType<typeof evaluate>;
-    checked: boolean;
     canUndo: boolean;
 }>();
 const emit = defineEmits<{
@@ -79,8 +78,6 @@ const usedGrowth = computed(
                 :slot="slot"
                 :index="index"
                 :label="zones[zone]"
-                :detail="result.details[zone][index]"
-                :checked="checked"
                 :can-choose="hasMoods"
                 @edit="emit('edit', index, $event)"
                 @choose="emit('choose', index, $event)"
