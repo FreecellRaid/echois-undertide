@@ -48,7 +48,7 @@ async function save() {
 }
 </script>
 <template>
-    <button @click="open">设置</button>
+    <button @click="open"><slot>设置</slot></button>
     <dialog ref="dialog" aria-label="角色范围设置">
         <div class="settings-fields">
             <h2>角色范围设置</h2>

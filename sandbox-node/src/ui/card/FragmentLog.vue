@@ -10,6 +10,7 @@ const { card, canAct, fragment, busy, recordFragment } = usePanelView();
                 <li v-for="f in card.fragments" :key="f.id">
                     {{ f.description }}
                     <small>{{ f.source }}</small>
+                    <slot name="actions" :fragment="f" />
                 </li>
             </ul>
             <p v-else>还没有记录碎片。</p>

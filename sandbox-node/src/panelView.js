@@ -130,9 +130,9 @@ export function providePanelView(panel, EI) {
         setScope: panel.setScope,
         selectActor: (target) => run(() => switchTo(target)),
         toggleMood: (alias) => run(() => panel.toggleMood(alias)),
-        roll: () =>
+        roll: (modifier = 0) =>
             run(() => {
-                panel.roll();
+                panel.roll({ modifier });
                 for (const alias of panel.selection) panel.toggleMood(alias);
             }, '检定指令已发送'),
         wind: (alias) => run(() => panel.wind(alias), '风干指令已发送'),
@@ -148,6 +148,8 @@ export function providePanelView(panel, EI) {
                 '渗透已结算',
             ),
         cancelInfiltration: () => run(() => panel.cancelInfiltration(event.value.id)),
+        updateFragment: (record) => run(() => panel.saveFragment(name.value, record)),
+        removeFragment: (id) => run(() => panel.removeFragment(name.value, id)),
         recordFragment: () => run(saveFragment, '已记录碎片'),
     });
 }

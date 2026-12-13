@@ -9,6 +9,9 @@
   },
   "scripts": {
     "dev": "vite",
+    "dev:abyss": "vite --mode abyss",
+    "build:abyss": "pnpm run check && vite build --mode abyss && echois frame build abyss && echois frame lint abyss",
+    "push:abyss": "pnpm run build:abyss && echois frame push abyss",
     "format": "prettier --write src/ dev/",
     "format:check": "prettier --check src/ dev/",
     "check": "vue-tsc --noEmit",
@@ -17,6 +20,8 @@
     "push": "pnpm run lint && echois frame push"
   },
   "dependencies": {
+    "@iconify-json/solar": "^1.2.18",
+    "reka-ui": "^2.12.0",
     "vue": "3.5.33"
   },
   "devDependencies": {

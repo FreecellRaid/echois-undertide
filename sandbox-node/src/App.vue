@@ -1,5 +1,5 @@
 <script setup>
-import PanelLayout from './ui/index.js';
+import PanelLayout from '@layout';
 import { providePanelView } from './panelView.js';
 
 const props = defineProps({ panel: { type: Object, required: true } });

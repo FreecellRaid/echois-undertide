@@ -25,8 +25,14 @@ function submit(alias) {
 </script>
 
 <template>
-    <button :disabled="busy || !wet.length" @click="open('风干')">风干</button>
-    <button :disabled="busy || !(poolWet || sunk)" @click="open('晾干')">晾干</button>
+    <button :disabled="busy || !wet.length" @click="open('风干')">
+        <slot name="wind" />
+        风干
+    </button>
+    <button :disabled="busy || !(poolWet || sunk)" @click="open('晾干')">
+        <slot name="sun" />
+        晾干
+    </button>
     <dialog ref="dialog" aria-labelledby="drying-title">
         <h2 id="drying-title">{{ name }} · {{ mode }}</h2>
         <template v-if="mode === '风干'">
@@ -46,9 +52,7 @@ function submit(alias) {
         </template>
         <template v-else>
             <p>
-                本夜潮汐池有 {{ sunkOnly ? 0 : poolWet }} 个湿格恢复正常，{{
-                    sunk
-                }}
+                本夜潮汐池有 {{ sunkOnly ? 0 : poolWet }} 个湿格恢复正常，{{ sunk }}
                 个沉底心境变为湿格。
             </p>
             <label v-if="sunk">
