@@ -11,6 +11,7 @@ import {
     bubbleStyle,
     bottomPoint,
 } from './geometry.js';
+import SceneHint from './SceneHint.vue';
 import WaveRing from './WaveRing.vue';
 import { useLight } from './useLight.js';
 import { paintSea, lightWater, swim } from './ocean.js';
@@ -286,8 +287,204 @@ function describe(m) {
             <WaveRing :wet="m.state === 1" />
             {{ selected.includes(m.别名) ? '' : m.别名 }}
         </button>
-        <Teleport to="#book" v-if="hint">
-            <div class="hint" :class="{ inverse: activeCrack && !hover }">{{ hint }}</div>
-        </Teleport>
+        <SceneHint v-if="hint" :inverse="!!activeCrack && !hover">{{ hint }}</SceneHint>
     </div>
 </template>
+
+<style scoped>
+.sea {
+    width: 1120px;
+    height: 900px;
+    position: relative;
+    isolation: isolate;
+}
+.sea canvas,
+.diver {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+.sea canvas {
+    left: -150px;
+}
+.sea canvas + canvas {
+    mask-image: linear-gradient(90deg, transparent 4%, black 16%, black 74%, transparent 91%);
+}
+.diver {
+    z-index: 3;
+    margin: auto;
+    width: 265px;
+    height: 375px;
+    color: var(--diver-color);
+    filter: drop-shadow(1px -2px 5px #b6e4dc33);
+}
+.diver > * {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    animation: sink var(--sink-time) ease-in-out infinite alternate;
+}
+@keyframes sink {
+    from {
+        transform: var(--sink-start);
+    }
+    to {
+        transform: var(--sink-end);
+    }
+}
+.sea button {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    color: #11282c;
+}
+.sea .fish {
+    z-index: 1;
+    --scale-gold: var(--fish-bright);
+    color: var(--scale-gold);
+}
+.sea .fish.dark {
+    --scale-gold: var(--fish-dark);
+}
+.sea .near-shoal {
+    z-index: 4;
+}
+.sea .fish.near {
+    z-index: 5;
+}
+.fish {
+    width: 146px;
+    height: 80px;
+    left: 0;
+    top: 0;
+    will-change: transform;
+}
+.fish svg {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    fill: currentColor;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    transform: scaleX(var(--dir));
+    filter: drop-shadow(0 1px 3px #03151b66);
+}
+.fish .tail {
+    transform-origin: 36px 42px;
+    animation: tail var(--pulse) infinite alternate ease-in-out;
+}
+@keyframes tail {
+    to {
+        transform: scaleX(0.63) skewY(8deg);
+    }
+}
+.fish span {
+    position: relative;
+    left: calc(11px * var(--dir));
+    color: var(--fish-dry-text);
+    font-size: var(--fish-font);
+    font-weight: bold;
+    max-width: 78px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+}
+.fish.hollow svg {
+    fill: transparent;
+    stroke: var(--scale-gold);
+    stroke-width: 2;
+}
+.fish.hollow span {
+    color: var(--fish-wet-text);
+    text-shadow: 0 1px 4px #102028;
+}
+.fish[aria-pressed='true'] svg,
+.fish.marked svg,
+.fish:hover svg {
+    stroke: #fffbe1;
+    stroke-width: 3;
+    filter: drop-shadow(0 0 6px #f7dc72aa);
+}
+.sea .fish:is(:hover, :focus-visible) {
+    z-index: 2;
+}
+.sea .fish.near:is(:hover, :focus-visible) {
+    z-index: 6;
+}
+.sea .bubble {
+    z-index: 6;
+    width: 84px;
+    height: 84px;
+    margin: -42px;
+    color: var(--bubble-color);
+    text-shadow:
+        0 1px 4px #061c24,
+        0 0 10px #061c24;
+    font-size: var(--bubble-font);
+    font-weight: bold;
+    animation: bubble var(--period) infinite ease-in-out;
+    animation-delay: var(--lag);
+}
+.bubble svg {
+    filter: drop-shadow(0 1px 2px #0a263e77);
+}
+.bubble[aria-pressed='true'] svg,
+.bubble:hover svg {
+    color: #ffcf57;
+    filter: drop-shadow(0 0 4px #ffe7a2);
+}
+.sea .tilt {
+    bottom: 24px;
+    right: 85px;
+    color: var(--sheet);
+    font-size: 17px;
+    z-index: 8;
+}
+.sea .tilt[aria-pressed='true'] {
+    color: var(--gold);
+}
+@keyframes bubble {
+    25% {
+        translate: var(--x1) var(--y1);
+    }
+    50% {
+        translate: var(--x2) var(--y2);
+    }
+    75% {
+        translate: var(--x3) var(--y3);
+    }
+}
+.sea .crack {
+    width: 1px;
+    height: 1px;
+    transform-origin: 0 0;
+    color: var(--paper);
+    pointer-events: none;
+    transition: color 0.2s;
+}
+.crack svg {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    overflow: visible;
+    animation: split 0.7s ease-out;
+}
+.crack path {
+    pointer-events: visiblePainted;
+    filter: var(--crack-shadow, none);
+}
+@keyframes split {
+    from {
+        scale: 0.15;
+    }
+}
+.sea .crack:is(:hover, :focus-visible, [aria-pressed='true']) {
+    color: var(--inverse);
+    filter: drop-shadow(0 0 3px var(--paper));
+}
+.sea .bubble:is(:hover, :focus-visible) {
+    animation-play-state: paused;
+}
+</style>

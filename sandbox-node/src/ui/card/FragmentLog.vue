@@ -28,3 +28,24 @@ const { card, canAct, fragment, busy, recordFragment } = usePanelView();
         </div>
     </section>
 </template>
+
+<style scoped>
+.card-layout .fragments {
+    grid-area: fragments;
+}
+.card-layout .fragment-entry {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.card-layout .fragment-entry input {
+    flex: 1;
+}
+.card-layout .fragment-entry button {
+    flex: none;
+}
+.card-layout ul {
+    margin: 4px 0;
+    padding-left: 20px;
+}
+</style>

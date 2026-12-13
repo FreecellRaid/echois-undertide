@@ -20,6 +20,7 @@
     --muted: #bdc6c2;
     --accent: #ffdb84;
     --alert: #ffb387;
+    --crack-shadow: drop-shadow(0 0 1.6px #c3e5ed88);
 }
 * {
     box-sizing: border-box;
@@ -33,17 +34,6 @@ body {
         20px/1.55 'Songti SC',
         'STSong',
         serif;
-}
-#book {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 1600px;
-    height: 900px;
-    display: grid;
-    grid-template-columns: 150px 1120px 330px;
-    isolation: isolate;
-    overflow: hidden;
 }
 button,
 select,
@@ -84,158 +74,22 @@ input[type='range'],
 input[type='checkbox'] {
     accent-color: #aa8132;
 }
-input[type='range'] {
-    width: 130px;
-}
-.solar {
-    display: inline-block;
-    vertical-align: middle;
-    margin-right: 9px;
-    flex: none;
-}
-.rail,
-aside {
-    z-index: 1;
-    padding: 50px 0;
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-}
-.rail {
-    align-items: center;
-    padding-left: 22px;
-}
-.tools,
-.faces {
-    display: grid;
-    gap: 14px;
-}
-.tools {
-    padding-bottom: 24px;
-    border-bottom: 1px solid var(--rule);
-}
-.faces {
-    overflow: auto;
-    padding: 22px 9px;
-    gap: 22px;
-}
-.faces button {
-    width: 96px;
-    overflow-wrap: anywhere;
-    font-weight: 600;
-}
-.faces span,
-character {
-    display: grid;
-    place-items: center;
-    width: 76px;
-    height: 84px;
-    background: #ccd3c5;
-    color: #242b28;
-    overflow: hidden;
-}
-.faces span {
-    margin: 6px auto 9px;
-    outline: 1px solid var(--rule);
-    outline-offset: 3px;
-    transition: transform 0.35s;
-}
-.faces button:hover span {
-    transform: rotate(4deg) translateY(-3px);
-}
-.faces [aria-pressed='true'] span {
-    outline: 4px solid var(--gold);
-}
-character:empty::before {
-    content: attr(name);
-    font-size: 38px;
-    width: 1em;
-    overflow: hidden;
-    white-space: nowrap;
-}
-aside {
-    padding: 55px 42px 36px 12px;
-    gap: 18px;
-}
 h1,
 h2,
 h3,
 p {
     margin: 0;
 }
-h1 {
-    font-size: 44px;
-    line-height: 1.25;
-    letter-spacing: 0.09em;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    overflow: hidden;
-}
 small {
     font-size: 16px;
     letter-spacing: 0.2em;
     color: var(--muted);
-}
-.gauges,
-.links {
-    padding: 14px 0;
-    border-block: 1px solid var(--rule);
-    display: grid;
-    gap: 10px;
-}
-.gauges label,
-.checks label,
-.sheet label {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-.gauges input,
-.gauges b,
-.checks input,
-.sheet label input:not([type='checkbox']) {
-    margin-left: auto;
-}
-.journal {
-    flex: 1;
-    min-height: 0;
-    overflow: auto;
 }
 h2 {
     font-size: 24px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-}
-.journal p {
-    font-size: 18px;
-    margin-top: 15px;
-    color: var(--muted);
-}
-.pick {
-    display: block;
-    text-align: left;
-    margin: 14px 0;
-    font-size: 17px;
-    width: 100%;
-    overflow-wrap: anywhere;
-}
-.pick strong {
-    font-size: 21px;
-}
-.pick svg {
-    float: right;
-}
-.drift-enter-active {
-    transition: 0.32s ease 0.28s;
-}
-.drift-leave-active {
-    transition: 0.25s ease;
-}
-.drift-enter-from,
-.drift-leave-to {
-    opacity: 0;
-    transform: translateX(-70px);
 }
 .gold,
 .gold:hover:not(:disabled) {
@@ -250,314 +104,17 @@ h2 {
     font-weight: bold;
     letter-spacing: 0.12em;
 }
-.checks {
-    display: grid;
-    gap: 14px;
-}
-.drying {
-    display: flex;
-    justify-content: space-around;
-}
-.drying > button {
-    width: 49%;
-}
-.drying > button + button {
-    border-left: 1px solid var(--rule);
-}
-.action {
-    text-align: left;
-}
-.urgent {
-    color: var(--alert);
-    font-weight: bold;
-}
-[role='status'] {
-    font-size: 16px;
-    min-height: 24px;
-    overflow-wrap: anywhere;
-}
-.veil {
-    position: absolute;
-    inset: 0;
-    background: #081f295c;
-    z-index: 20;
-}
-.veil.preview {
-    background: transparent;
-}
-.sheet,
 dialog {
-    color: var(--ink);
-    background: var(--sheet);
-    border: 1px solid var(--rule);
     padding: 32px;
-    max-height: 780px;
     overflow: auto;
 }
-.sheet {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    width: 520px;
-    z-index: 21;
-    display: grid;
-    gap: 18px;
-    box-shadow: 0 15px 65px #10292a36;
-}
-.sheet.side {
-    left: auto;
-    right: 22px;
-    width: 365px;
-    transform: translateY(-50%);
-}
-.sheet .close {
-    position: absolute;
-    right: 16px;
-    top: 28px;
-}
-.sheet section h2 {
-    display: none;
-}
-.sheet button:not(.close, .gold),
 dialog button {
     border-bottom: 1px solid var(--rule);
     margin: 6px 8px 6px 0;
-}
-.sheet hr {
-    width: 100%;
-    border: 0;
-    border-top: 1px solid var(--rule);
-}
-.sheet fieldset {
-    margin: 16px 0;
-    border: 1px solid var(--rule);
-}
-.sheet input {
-    max-width: 100%;
-}
-.sea {
-    width: 1120px;
-    height: 900px;
-    position: relative;
-    isolation: isolate;
-}
-.sea canvas,
-.diver {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-}
-.sea canvas {
-    left: -150px;
-}
-.sea canvas + canvas {
-    mask-image: linear-gradient(90deg, transparent 4%, black 16%, black 74%, transparent 91%);
-}
-.diver {
-    z-index: 3;
-    margin: auto;
-    width: 265px;
-    height: 375px;
-    color: var(--diver-color);
-    filter: drop-shadow(1px -2px 5px #b6e4dc33);
-}
-.diver > * {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    animation: sink var(--sink-time) ease-in-out infinite alternate;
-}
-@keyframes sink {
-    from {
-        transform: var(--sink-start);
-    }
-    to {
-        transform: var(--sink-end);
-    }
-}
-.sea button {
-    position: absolute;
-    display: grid;
-    place-items: center;
-    color: #11282c;
-}
-.sea .fish {
-    --scale-gold: var(--fish-bright);
-    color: var(--scale-gold);
-}
-.sea .fish.dark {
-    --scale-gold: var(--fish-dark);
-}
-.sea .fish {
-    z-index: 1;
-}
-.sea .near-shoal {
-    z-index: 4;
-}
-.sea .fish.near {
-    z-index: 5;
-}
-.sea .bubble {
-    z-index: 6;
-}
-.fish {
-    width: 146px;
-    height: 80px;
-    left: 0;
-    top: 0;
-    will-change: transform;
-}
-.fish svg {
-    position: absolute;
-    width: 100%;
-    height: 100%;
-    fill: currentColor;
-    stroke: currentColor;
-    stroke-width: 1.6;
-    transform: scaleX(var(--dir));
-    filter: drop-shadow(0 1px 3px #03151b66);
-}
-.fish .tail {
-    transform-origin: 36px 42px;
-    animation: tail var(--pulse) infinite alternate ease-in-out;
-}
-@keyframes tail {
-    to {
-        transform: scaleX(0.63) skewY(8deg);
-    }
-}
-.fish span {
-    position: relative;
-    left: calc(11px * var(--dir));
-    color: var(--fish-dry-text);
-    font-size: var(--fish-font);
-    font-weight: bold;
-    max-width: 78px;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    overflow: hidden;
-}
-.fish.hollow svg {
-    fill: transparent;
-    stroke: var(--scale-gold);
-    stroke-width: 2;
-}
-.fish.hollow span {
-    color: var(--fish-wet-text);
-    text-shadow: 0 1px 4px #102028;
-}
-.fish[aria-pressed='true'] svg,
-.fish.marked svg,
-.fish:hover svg {
-    stroke: #fffbe1;
-    stroke-width: 3;
-    filter: drop-shadow(0 0 6px #f7dc72aa);
-}
-.sea .fish:is(:hover, :focus-visible) {
-    z-index: 2;
-}
-.sea .fish.near:is(:hover, :focus-visible) {
-    z-index: 6;
-}
-.sea .bubble {
-    width: 84px;
-    height: 84px;
-    margin: -42px;
-    color: var(--bubble-color);
-    text-shadow:
-        0 1px 4px #061c24,
-        0 0 10px #061c24;
-    font-size: var(--bubble-font);
-    font-weight: bold;
-    animation: bubble var(--period) infinite ease-in-out;
-    animation-delay: var(--lag);
-}
-.bubble svg {
-    filter: drop-shadow(0 1px 2px #0a263e77);
-}
-.bubble[aria-pressed='true'] svg,
-.bubble:hover svg {
-    color: #ffcf57;
-    filter: drop-shadow(0 0 4px #ffe7a2);
-}
-.sea .tilt {
-    bottom: 24px;
-    right: 85px;
-    color: var(--sheet);
-    font-size: 17px;
-    z-index: 8;
-}
-.sea .tilt[aria-pressed='true'] {
-    color: var(--gold);
-}
-@keyframes bubble {
-    25% {
-        translate: var(--x1) var(--y1);
-    }
-    50% {
-        translate: var(--x2) var(--y2);
-    }
-    75% {
-        translate: var(--x3) var(--y3);
-    }
-}
-.sea .crack {
-    width: 1px;
-    height: 1px;
-    transform-origin: 0 0;
-    color: var(--paper);
-    pointer-events: none;
-    transition: color 0.2s;
-}
-.crack svg {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 1px;
-    height: 1px;
-    overflow: visible;
-    animation: split 0.7s ease-out;
-}
-.crack path {
-    pointer-events: visiblePainted;
-}
-:root[data-theme='dark'] .crack path {
-    filter: drop-shadow(0 0 1.6px #c3e5ed88);
-}
-@keyframes split {
-    from {
-        scale: 0.15;
-    }
-}
-.sea .crack:is(:hover, :focus-visible, [aria-pressed='true']) {
-    color: var(--inverse);
-    filter: drop-shadow(0 0 3px var(--paper));
-}
-.hint.inverse {
-    color: var(--paper);
-    background: var(--inverse);
-}
-.hint {
-    position: absolute;
-    bottom: 25px;
-    left: 26px;
-    max-width: 520px;
-    overflow-wrap: anywhere;
-    box-shadow: 0 2px 12px #05151b26;
-    background: var(--paper);
-    padding: 6px 18px;
-    pointer-events: none;
-    z-index: 8;
-    text-align: left;
 }
 @media (prefers-reduced-motion: reduce) {
     * {
         animation: none !important;
         transition: none !important;
     }
-}
-
-.sea .bubble:is(:hover, :focus-visible) {
-    animation-play-state: paused;
 }

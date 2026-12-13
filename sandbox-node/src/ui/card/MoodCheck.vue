@@ -59,4 +59,35 @@ const { gm, name, card, busy, selected, canAct, toggleMood, roll } = usePanelVie
     flex: 1;
     min-width: 0;
 }
+.check {
+    grid-area: check;
+}
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr));
+    gap: 5px;
+}
+.mood {
+    text-align: left;
+}
+.mood span {
+    display: block;
+    font-size: 13px;
+}
+.mood small {
+    float: right;
+}
+.mood[aria-pressed='true'],
+.primary {
+    background: var(--gold);
+    color: #272215;
+}
+.primary {
+    align-self: flex-start;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+h2 small {
+    font: 13px system-ui;
+}
 </style>

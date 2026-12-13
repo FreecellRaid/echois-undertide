@@ -29,104 +29,29 @@ body,
 #app {
     height: 100%;
 }
-main {
-    height: 100%;
-    padding: clamp(8px, 1.6vw, 22px);
-    display: grid;
-    gap: 10px;
-    grid-template-columns: clamp(62px, 8vw, 100px) minmax(0, 1.4fr) minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1.2fr) minmax(0, 1fr) auto;
-    grid-template-areas: 'roster header header' 'roster check infiltration' 'roster check fragments' 'roster status status';
-}
-header {
-    grid-area: header;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 2px solid var(--ink);
-    gap: 8px;
-    padding-bottom: 6px;
-}
 h1,
 h2,
 h3 {
     font-family: 'Songti SC', SimSun, serif;
     margin: 0;
 }
-h1 {
-    font-size: clamp(20px, 2.5vw, 32px);
-}
 h2 {
     font-size: 19px;
-}
-h2 small {
-    font: 13px system-ui;
 }
 h3 {
     font-size: 14px;
     margin: 6px 0;
 }
-.progress,
-.fragment-entry,
 label {
     display: flex;
     align-items: center;
     gap: 6px;
 }
-.progress {
-    gap: 14px;
-}
-.roster {
-    grid-area: roster;
-    text-align: center;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    border-right: 1px solid var(--rule);
-    padding-right: 8px;
-}
-.roster h2 {
-    font-size: 15px;
-    margin: 8px 0;
-}
-.faces,
 .scroll {
+    flex: 1;
     min-height: 0;
     overflow: auto;
     overflow-wrap: anywhere;
-}
-.face {
-    display: grid;
-    justify-items: center;
-    gap: 3px;
-    width: 100%;
-    margin: 0 0 6px;
-    padding: 6px 2px;
-    background: transparent;
-    border-color: transparent;
-    overflow-wrap: anywhere;
-}
-.face[aria-pressed='true'] {
-    background: var(--sheet);
-    border-color: var(--rule);
-    box-shadow: inset 3px 0 var(--gold);
-}
-.portrait,
-character {
-    display: grid;
-    place-items: center;
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    overflow: hidden;
-    background: var(--paper);
-}
-character:empty::after {
-    content: attr(name);
-    width: 1em;
-    white-space: nowrap;
-    overflow: hidden;
-    font: bold 20px serif;
 }
 section {
     min-width: 0;
@@ -143,32 +68,6 @@ section h2:before {
     color: var(--gold);
     font-size: 0.65em;
     margin-right: 6px;
-}
-.check {
-    grid-area: check;
-}
-.infiltration {
-    grid-area: infiltration;
-}
-.fragments {
-    grid-area: fragments;
-}
-.scroll {
-    flex: 1;
-}
-.empty {
-    grid-area: check;
-}
-[role='status'] {
-    grid-area: status;
-    margin: 0;
-    max-height: 3em;
-    overflow: auto;
-}
-.grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr));
-    gap: 5px;
 }
 input,
 button {
@@ -197,26 +96,6 @@ input:focus-visible {
     outline: 2px solid var(--ink);
     outline-offset: -2px;
 }
-.mood {
-    text-align: left;
-}
-.mood span {
-    display: block;
-    font-size: 13px;
-}
-.mood small {
-    float: right;
-}
-.mood[aria-pressed='true'],
-.primary {
-    background: var(--gold);
-    color: #272215;
-}
-.primary {
-    align-self: flex-start;
-    max-width: 100%;
-    overflow-wrap: anywhere;
-}
 fieldset {
     border: 1px solid var(--rule);
     min-width: 0;
@@ -226,22 +105,6 @@ fieldset label {
     display: inline-flex;
     margin-right: 6px;
 }
-.infiltration .scroll > label {
-    margin-bottom: 4px;
-}
-.infiltration input:not([type]) {
-    flex: 1;
-}
-.fragment-entry input {
-    flex: 1;
-}
-.fragment-entry button {
-    flex: none;
-}
-ul,
 p {
     margin: 4px 0;
-}
-ul {
-    padding-left: 20px;
 }

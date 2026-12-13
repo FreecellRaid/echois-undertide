@@ -81,3 +81,22 @@ async function commit() {
         </template>
     </Sheet>
 </template>
+
+<style scoped>
+hr {
+    width: 100%;
+    border: 0;
+    border-top: 1px solid var(--rule);
+}
+input[type='range'] {
+    width: 130px;
+}
+label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+label input {
+    margin-left: auto;
+}
+</style>

@@ -64,3 +64,24 @@ const {
         </div>
     </section>
 </template>
+
+<style scoped>
+.card-layout .infiltration {
+    grid-area: infiltration;
+}
+.card-layout .infiltration .scroll > label {
+    margin-bottom: 4px;
+}
+.card-layout .infiltration input:not([type]) {
+    flex: 1;
+}
+
+.sheet label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.sheet label input:not([type='checkbox']) {
+    margin-left: auto;
+}
+</style>

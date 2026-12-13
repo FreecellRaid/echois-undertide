@@ -25,3 +25,23 @@ const { gm, progress, busy, changeProgress } = usePanelView();
         </div>
     </header>
 </template>
+
+<style scoped>
+header {
+    grid-area: header;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid var(--ink);
+    gap: 8px;
+    padding-bottom: 6px;
+}
+h1 {
+    font-size: clamp(20px, 2.5vw, 32px);
+}
+.progress {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+</style>

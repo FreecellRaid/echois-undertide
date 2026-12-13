@@ -209,3 +209,165 @@ function shape(n) {
     </main>
 </template>
 <style src="./abyss.css"></style>
+
+<style scoped>
+#book {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 1600px;
+    height: 900px;
+    display: grid;
+    grid-template-columns: 150px 1120px 330px;
+    isolation: isolate;
+    overflow: hidden;
+}
+.rail,
+aside {
+    z-index: 1;
+    padding: 50px 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+.rail {
+    align-items: center;
+    padding-left: 22px;
+}
+.tools,
+.faces {
+    display: grid;
+    gap: 14px;
+}
+.tools {
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--rule);
+}
+.faces {
+    overflow: auto;
+    padding: 22px 9px;
+    gap: 22px;
+}
+.faces button {
+    width: 96px;
+    overflow-wrap: anywhere;
+    font-weight: 600;
+}
+.faces span,
+character {
+    display: grid;
+    place-items: center;
+    width: 76px;
+    height: 84px;
+    background: #ccd3c5;
+    color: #242b28;
+    overflow: hidden;
+}
+.faces span {
+    margin: 6px auto 9px;
+    outline: 1px solid var(--rule);
+    outline-offset: 3px;
+    transition: transform 0.35s;
+}
+.faces button:hover span {
+    transform: rotate(4deg) translateY(-3px);
+}
+.faces [aria-pressed='true'] span {
+    outline: 4px solid var(--gold);
+}
+character:empty::before {
+    content: attr(name);
+    font-size: 38px;
+    width: 1em;
+    overflow: hidden;
+    white-space: nowrap;
+}
+aside {
+    padding: 55px 42px 36px 12px;
+    gap: 18px;
+}
+h1 {
+    font-size: 44px;
+    line-height: 1.25;
+    letter-spacing: 0.09em;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+}
+.gauges,
+.links {
+    padding: 14px 0;
+    border-block: 1px solid var(--rule);
+    display: grid;
+    gap: 10px;
+}
+.gauges label,
+.checks label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.gauges input,
+.gauges b,
+.checks input {
+    margin-left: auto;
+}
+.journal {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+}
+.journal p {
+    font-size: 18px;
+    margin-top: 15px;
+    color: var(--muted);
+}
+.pick {
+    display: block;
+    text-align: left;
+    margin: 14px 0;
+    font-size: 17px;
+    width: 100%;
+    overflow-wrap: anywhere;
+}
+.pick strong {
+    font-size: 21px;
+}
+.pick svg {
+    float: right;
+}
+.drift-enter-active {
+    transition: 0.32s ease 0.28s;
+}
+.drift-leave-active {
+    transition: 0.25s ease;
+}
+.drift-enter-from,
+.drift-leave-to {
+    opacity: 0;
+    transform: translateX(-70px);
+}
+.checks {
+    display: grid;
+    gap: 14px;
+}
+.drying {
+    display: flex;
+    justify-content: space-around;
+}
+.drying > :deep(button) {
+    width: 49%;
+}
+.drying > :deep(button + button) {
+    border-left: 1px solid var(--rule);
+}
+.urgent {
+    color: var(--alert);
+    font-weight: bold;
+}
+[role='status'] {
+    font-size: 16px;
+    min-height: 24px;
+    overflow-wrap: anywhere;
+}
+</style>

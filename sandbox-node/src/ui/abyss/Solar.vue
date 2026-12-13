@@ -12,3 +12,12 @@ const icons = __SOLAR__;
         v-html="icons[icon]"
     ></svg>
 </template>
+
+<style scoped>
+.solar {
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 9px;
+    flex: none;
+}
+</style>
