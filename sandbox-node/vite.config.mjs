@@ -5,7 +5,7 @@ import vue from '@vitejs/plugin-vue';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command }) => {
     const abyss = mode === 'abyss';
     const layout = abyss ? './src/ui/abyss/AbyssLayout.vue' : './src/ui/index.js';
     const solar = createRequire(import.meta.url)('@iconify-json/solar/icons.json').icons;
@@ -26,6 +26,10 @@ export default defineConfig(({ mode }) => {
     return {
         resolve: { alias: { '@layout': fileURLToPath(new URL(layout, import.meta.url)) } },
         define: {
+            // Library builds otherwise retain Reka UI's development checks and documentation URL.
+            ...(command === 'build'
+                ? { 'process.env.NODE_ENV': JSON.stringify('production') }
+                : {}),
             __SOLAR__: JSON.stringify(
                 Object.fromEntries(icons.map((name) => [name, solar[name + '-bold-duotone'].body])),
             ),
