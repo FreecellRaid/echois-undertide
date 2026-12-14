@@ -1,6 +1,6 @@
-const phase = String(cmdArgs.phase ?? "").trim().toLowerCase();
-if ((phase && phase !== "sunk") || String(cmdArgs.overflow ?? "").trim()) {
-    throw new Error("用法：.dry，或按提示使用 .dry sunk");
+const phase = String(cmdArgs.phase ?? "").trim().toLowerCase() || "all";
+if (!["wet", "sunk", "all"].includes(phase) || String(cmdArgs.overflow ?? "").trim()) {
+    throw new Error("用法：.dry [wet|sunk|all]，默认 all");
 }
 
 const wet = [];
@@ -8,22 +8,23 @@ const sunk = [];
 for (const mood of readMoods()) {
     if (mood.region !== "pool") continue;
     const state = moodState(mood);
-    if (state === 1 && !phase) wet.push(moodAssignment(mood, 0));
-    if (state === 2) sunk.push(moodAssignment(mood, 1));
+    if (state === 1 && phase !== "sunk") wet.push(moodAssignment(mood, 0));
+    if (state === 2 && phase !== "wet") sunk.push(moodAssignment(mood, 1));
 }
 
 const { effects, written } = moodEffectBatch([...wet, ...sunk]);
 if (!written) {
-    return { text: phase ? "没有剩余的沉底心境" : "没有需要晾干的心境", effects };
+    const target = { wet: "湿格", sunk: "沉底心境", all: "心境" }[phase];
+    return { text: "没有需要晾干的潮汐池" + target, effects };
 }
 
 const dried = Math.min(wet.length, written);
 const raised = written - dried;
 const remaining = wet.length + sunk.length - written;
-const next = dried < wet.length ? ".dry" : ".dry sunk";
+const next = dried < wet.length ? phase : "sunk";
 return {
     text:
         "晾干：" + dried + " 个湿格恢复正常，" + raised + " 个沉底心境变为湿格。" +
-        (remaining ? "还有 " + remaining + " 个心境待处理。状态更新后，输入 " + next + " 继续。" : ""),
+        (remaining ? "还有 " + remaining + " 个心境待处理。状态更新后，输入 .dry " + next + " 继续。" : ""),
     effects,
 };
