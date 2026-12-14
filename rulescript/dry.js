@@ -24,7 +24,8 @@ const remaining = wet.length + sunk.length - written;
 const next = dried < wet.length ? phase : "sunk";
 return {
     text:
-        "晾干：" + dried + " 个湿格恢复正常，" + raised + " 个沉底心境上浮（恢复正常前不计入渗透）。" +
+        "晾干：" + dried + " 个湿格恢复正常，" + raised + " 个沉底心境变为湿格。" +
+        (raised ? "这些心境在恢复正常前不计入渗透。" : "") +
         (remaining ? "还有 " + remaining + " 个心境待处理。状态更新后，输入 .dry " + next + " 继续。" : ""),
     effects,
 };

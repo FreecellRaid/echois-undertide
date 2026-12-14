@@ -117,7 +117,7 @@ export function createCommands(ei, actor, character, roleField) {
         if (state === 3)
             check(
                 aliases.every((a) => card.moods.some((m) => m.别名 === a && m.区域 === 'pool')),
-                '只有潮汐池心境可以上浮',
+                '只有潮汐池心境能从沉底变为湿格',
             );
         const expression = aliases.map((a) => token(a) + '=' + state).join(',');
         check(expression.length <= 200, '平台单次属性写入过长');

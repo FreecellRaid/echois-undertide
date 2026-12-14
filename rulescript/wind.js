@@ -4,7 +4,7 @@ if (!input || String(cmdArgs.overflow ?? "").trim()) {
 }
 
 const mood = requireMood(readMoods(), input);
-if (![1, 3].includes(moodState(mood))) throw new Error("风干只适用于湿格或上浮心境：" + mood.alias);
+if (![1, 3].includes(moodState(mood))) throw new Error("风干只适用于湿格：" + mood.alias);
 return {
     text: "风干：" + mood.alias + "恢复正常",
     effects: moodEffects([moodAssignment(mood, 0)]),

@@ -32,7 +32,7 @@ const { action, actionLabel, name, card, busy, selected, canAct, toggleMood, act
                         <small v-if="selected.includes(m.别名)">
                             〔{{ selected.indexOf(m.别名) + 1 }}〕
                         </small>
-                        <small>{{ ['正常', '湿格', '沉底', '上浮（不计入渗透）'][m.state] }}</small>
+                        <small>{{ ['正常', '湿格', '沉底', '湿格（不计入渗透）'][m.state] }}</small>
                         <span>{{ m.原句 }}</span>
                     </button>
                 </div>

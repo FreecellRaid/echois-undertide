@@ -68,7 +68,7 @@ const sceneStyle = {
     '--fish-dark': 心境鱼.暗面色,
     '--fish-font': 心境鱼.字号 + 'px',
     '--fish-dry-text': 心境鱼.干燥字色,
-    '--resurfaced': 心境鱼.上浮色,
+    '--resurfaced': 心境鱼.沉底后湿格色,
     '--fish-wet-text': 心境鱼.潮湿字色,
     '--bubble-color': 成长圈.颜色,
     '--bubble-font': 成长圈.字号 + 'px',
@@ -214,7 +214,7 @@ function describe(m) {
         ' · ' +
         m.面向 +
         '面 · ' +
-        ['干燥', '潮湿', '沉底', '上浮 · 不计入渗透'][m.state] +
+        ['干燥', '潮湿', '沉底', '潮湿 · 不计入渗透'][m.state] +
         '　' +
         m.原句
     );

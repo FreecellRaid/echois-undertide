@@ -345,7 +345,7 @@ test("DK 晾干跳过空阶段，等待期间切换目标不会向新角色发�
     panel.dispose();
 });
 
-test("沉底上浮不再渗透，风干后重新检定才计入渗透", async () => {
+test("沉底后晾干不再渗透，风干后重新检定才计入渗透", async () => {
     const { readFileSync } = await import("node:fs");
     const { ei, data, messages } = fixture();
     const aliases = ["一", "二", "三"];
@@ -375,8 +375,8 @@ test("沉底上浮不再渗透，风干后重新检定才计入渗透", async ()
     assert.deepEqual((await pl.character()).wet, []);
     await assert.rejects(pl.requestInfiltration("甲", aliases));
     await assert.rejects(pl.setMoods("甲", ["四"], 3));
-    assert.throws(() => run("tide", {mood1: "一"}), /上浮/);
-    assert.throws(() => run("tide", {wetOnFailure: "w一"}), /上浮/);
+    assert.throws(() => run("tide", {mood1: "一"}), /只能使用正常心境/);
+    assert.throws(() => run("tide", {wetOnFailure: "w一"}), /只能使用正常心境/);
     pl.toggleMood("一");
     pl.actOnSelection(await pl.character());
     assert.equal(messages.at(-1), ".wind 一");
@@ -393,7 +393,7 @@ test("沉底上浮不再渗透，风干后重新检定才计入渗透", async ()
     pl.dispose();
 });
 
-test("仅有上浮时可晾干，旧版沉底回写普通湿格时停止并提示", async () => {
+test("仅有状态 3时可晾干，旧版沉底回写普通湿格时停止并提示", async () => {
     const { ei, data, messages } = fixture();
     const panel = await createPanel(ei);
     for (const alias of ["一","二","三"]) data.set("角色.甲." + alias, 3);
