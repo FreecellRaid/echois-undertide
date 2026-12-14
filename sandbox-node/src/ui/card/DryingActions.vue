@@ -2,9 +2,8 @@
 import { computed, ref } from 'vue';
 import { usePanelView } from '../../panelView.js';
 
-const { card, name, busy, selected, wind, dry } = usePanelView();
+const { card, name, busy, dry } = usePanelView();
 const dialog = ref(null);
-const target = computed(() => wet.value.find((m) => m.别名 === selected.value[0]));
 const sunkOnly = ref(false);
 const wet = computed(() => card.value.moods.filter((m) => m.state === 1));
 const poolWet = computed(() => wet.value.filter((m) => m.区域 === 'pool').length);
@@ -23,14 +22,6 @@ function submit() {
 </script>
 
 <template>
-    <button
-        :disabled="busy || !target"
-        :title="target ? '风干 · ' + target.别名 : '请先选中一个湿格，多选只处理第一项'"
-        @click="wind()"
-    >
-        <slot name="wind" />
-        风干
-    </button>
     <button :disabled="busy || !(poolWet || sunk)" @click="open()">
         <slot name="sun" />
         晾干

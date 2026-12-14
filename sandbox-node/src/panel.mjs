@@ -47,6 +47,18 @@ const readList = (value) => {
     return value;
 };
 
+export function moodAction(card, selected) {
+    const picks = selected.map((a) => card?.moods.find((m) => m.别名 === a));
+    if (picks.some((m) => m?.state !== 0 && m?.state !== 1)) return null;
+    const wind = picks[0]?.state === 1;
+    return {
+        wind,
+        aliases: wind
+            ? selected.slice(0, 1)
+            : picks.filter((m) => m.state === 0).map((m) => m.别名),
+    };
+}
+
 export async function createPanel(ei = window.EI) {
     await ei.ready;
     if (ei.isGM) {
@@ -188,6 +200,13 @@ export async function createPanel(ei = window.EI) {
         check(!ei.isGM || !/[%\r\n]/u.test(name), '代骰名称无法用于指令');
         ei.msg((ei.isGM ? '%' + name + '%' : '') + command);
     }
+    function sendRoll(aliases, modifier, extraWet) {
+        check(Number.isSafeInteger(modifier), '骰数修正须为整数');
+        const args = [...aliases];
+        if (modifier) args.push('m' + modifier);
+        if (extraWet) args.push('w' + token(extraWet));
+        send(['.tide', ...args].join(' '));
+    }
     async function setMoods(name, aliases, state) {
         check(ei.isGM || name === ei.me, '只能修改自己的角色');
         check([0, 1, 2].includes(state), '未知心境状态');
@@ -327,24 +346,16 @@ export async function createPanel(ei = window.EI) {
         },
         roll({ modifier = 0, extraWet } = {}) {
             actor();
-            check(Number.isSafeInteger(modifier), '骰数修正须为整数');
-            const args = [...selected];
-            if (modifier) args.push('m' + modifier);
-            if (extraWet) args.push('w' + token(extraWet));
-            send(['.tide', ...args].join(' '));
+            sendRoll(selected, modifier, extraWet);
         },
-        windSelected(card) {
+        actOnSelection(card, modifier = 0) {
             const name = actor();
-            const alias = selected[0];
-            check(
-                name &&
-                    name === card?.name &&
-                    alias &&
-                    card.moods.some((m) => m.别名 === alias && m.state === 1),
-                '首选心境必须是湿格',
-            );
-            send('.wind ' + token(alias));
-            selected.shift();
+            check(name && name === card?.name, '请确认当前角色');
+            const action = moodAction(card, selected);
+            check(action, '请取消已失效的心境');
+            if (action.wind) send('.wind ' + token(action.aliases[0]));
+            else sendRoll(action.aliases, action.aliases.length ? modifier : 0);
+            selected = selected.filter((a) => !action.aliases.includes(a));
             changed();
         },
         wind(alias) {

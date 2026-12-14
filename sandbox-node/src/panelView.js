@@ -1,3 +1,4 @@
+import { moodAction } from './panel.mjs';
 import { computed, inject, onBeforeUnmount, onMounted, provide, ref } from 'vue';
 
 const viewKey = Symbol('undertide panel view');
@@ -110,7 +111,15 @@ export function providePanelView(panel, EI) {
         return run(() => panel.setRoom(key, value), '进度已保存');
     }
     const canAct = computed(() => gm.value || (card.value && name.value === EI.me));
+    const action = computed(() => moodAction(card.value, selected.value));
+    const actionLabel = computed(() => {
+        if (!action.value) return '请取消失效心境';
+        if (action.value.wind) return '风干';
+        return selected.value.length ? (gm.value ? '代骰' : '检定') : '硬撑';
+    });
     provide(viewKey, {
+        action,
+        actionLabel,
         gm,
         names,
         name,
@@ -140,12 +149,8 @@ export function providePanelView(panel, EI) {
                             : rest;
                 }
             }),
-        roll: (modifier = 0) =>
-            run(() => {
-                panel.roll({ modifier });
-                for (const alias of panel.selection) panel.toggleMood(alias);
-            }, '检定指令已发送'),
-        wind: () => run(() => panel.windSelected(card.value), '风干指令已发送'),
+        actOnSelection: (modifier = 0) =>
+            run(() => panel.actOnSelection(card.value, modifier), actionLabel.value + '指令已发送'),
         dry: (sunkOnly) => run(() => panel.dry(sunkOnly), '晾干指令已发送'),
         startInfiltration: () => run(trigger, gm.value ? '渗透已开始' : '已提交渗透'),
         finishInfiltration: () =>

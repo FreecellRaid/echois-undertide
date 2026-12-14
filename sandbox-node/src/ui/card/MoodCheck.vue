@@ -1,7 +1,8 @@
 <script setup>
 import DryingActions from './DryingActions.vue';
 import { usePanelView } from '../../panelView.js';
-const { gm, name, card, busy, selected, canAct, toggleMood, roll } = usePanelView();
+const { action, actionLabel, name, card, busy, selected, canAct, toggleMood, actOnSelection } =
+    usePanelView();
 </script>
 <template>
     <section class="check">
@@ -38,15 +39,9 @@ const { gm, name, card, busy, selected, canAct, toggleMood, roll } = usePanelVie
             </div>
         </div>
         <div class="check-actions" v-if="canAct">
-            <button
-                class="primary"
-                :disabled="
-                    busy || selected.some((a) => !card.moods.some((m) => m.别名 === a && !m.state))
-                "
-                @click="roll()"
-            >
-                {{ gm ? '代骰' : '检定' }} ·
-                {{ selected.length ? selected.join('、') : '硬撑' }}
+            <button class="primary" :disabled="busy || !action" @click="actOnSelection()">
+                {{ actionLabel }}
+                <template v-if="action?.aliases.length">· {{ action.aliases.join('、') }}</template>
             </button>
             <DryingActions :key="name" />
         </div>

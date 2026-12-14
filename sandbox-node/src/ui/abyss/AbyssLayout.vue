@@ -23,7 +23,9 @@ const {
     message,
     canAct,
     toggleMood,
-    roll,
+    action,
+    actionLabel,
+    actOnSelection,
     changeProgress,
     progress,
     event,
@@ -120,7 +122,7 @@ function shape(n) {
                     <p v-if="!picks.length">
                         {{
                             canAct
-                                ? '点选鱼或气泡，最多三项。留空可硬撑，风干仅处理第一项，须为湿格。'
+                                ? '点选鱼或气泡，最多三项。首项潮湿时只风干首项，首项干燥时检定所有干燥心境。'
                                 : '正在查看角色心境'
                         }}
                     </p>
@@ -140,26 +142,28 @@ function shape(n) {
                     </TransitionGroup>
                 </div>
                 <div v-if="canAct" class="checks">
-                    <label v-if="picks.length">
+                    <label v-if="action && !action.wind && picks.length">
                         骰数修正
                         <input type="number" v-model.number="modifier" />
                     </label>
                     <div class="drying">
                         <DryingActions :key="name">
-                            <template #wind><Solar icon="wind" /></template>
                             <template #sun><Solar icon="sun" /></template>
                         </DryingActions>
                     </div>
                     <button
                         class="gold"
-                        :disabled="busy || picks.some((m) => m.state !== 0)"
+                        :disabled="busy || !action"
                         @click="
-                            roll(picks.length ? modifier : 0);
+                            actOnSelection(modifier);
                             modifier = 0;
                         "
                     >
-                        <Solar icon="dice" />
-                        {{ gm ? '代骰' : '检定' }} · {{ picks.length ? '投掷' : '硬撑' }}
+                        <Solar :icon="action?.wind ? 'wind' : 'dice'" />
+                        {{ actionLabel }}
+                        <template v-if="action?.aliases.length">
+                            · {{ action.aliases.join('、') }}
+                        </template>
                     </button>
                 </div>
                 <div class="links">
@@ -375,11 +379,7 @@ h1 {
     justify-content: flex-end;
 }
 .drying > :deep(button) {
-    padding-inline: 14px;
-}
-.drying > :deep(button + button) {
     padding-right: 0;
-    border-left: 1px solid var(--rule);
 }
 .urgent {
     color: var(--alert);
