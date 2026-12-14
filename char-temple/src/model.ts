@@ -179,7 +179,12 @@ function payload(
         { value: number; min: number; max?: number; category?: string }
     > = Object.create(null);
     for (const row of result.rows)
-        attributes[row.alias] = { value: 0, min: 0, max: 2, category: "心境" };
+        attributes[row.alias] = {
+            value: 0,
+            min: 0,
+            max: row.region === "growth" ? 1 : 2,
+            category: "心境",
+        };
     attributes["锚点有效"] = {
         value: state.anchor.trim() ? 1 : 0,
         min: 0,
