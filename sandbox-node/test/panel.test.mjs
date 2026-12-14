@@ -252,3 +252,24 @@ test("干湿交错按点击顺序检定干格，留下湿格风干，沉底时�
     assert.deepEqual(messages, [".tide 三 一", ".wind 二"]);
     panel.dispose();
 });
+test("深海版只结算当前提议，刷新后能恢复碎片内容", async () => {
+    const { ei, data } = fixture();
+    const panel = await createPanel(ei);
+    const aliases = ["三", "一", "二"];
+    await panel.requestInfiltration("甲", aliases, "倒流");
+    const stale = (await panel.character()).request;
+    await panel.requestInfiltration("甲", aliases, "落雨");
+    ei.me = "GM";
+    await assert.rejects(panel.beginInfiltration("甲", aliases, stale.description, stale.id));
+    const request = (await panel.character("甲")).request;
+    await panel.beginInfiltration("甲", aliases, request.description, request.id);
+    panel.dispose();
+    const resumed = await createPanel(ei);
+    const active = await resumed.infiltration();
+    assert.equal(active.description, "落雨");
+    await resumed.finishInfiltration(active.id, { description: active.description });
+    await assert.rejects(resumed.finishInfiltration(active.id, { description: "重复" }));
+    assert.equal(data.get("梦的指针"), 3);
+    assert.equal((await resumed.character("甲")).fragments.length, 1);
+    resumed.dispose();
+});

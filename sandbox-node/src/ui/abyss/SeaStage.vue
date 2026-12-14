@@ -11,12 +11,13 @@ import {
     bubbleStyle,
     bottomPoint,
 } from './geometry.js';
+import DreamStage from './DreamStage.vue';
 import SceneHint from './SceneHint.vue';
 import WaveRing from './WaveRing.vue';
 import { useLight } from './useLight.js';
 import { paintSea, lightWater, swim } from './ocean.js';
 import Silhouette from './Silhouette.vue';
-const props = defineProps({ portraits: Object, speed: Number, light: Number });
+const props = defineProps({ dreaming: Boolean, portraits: Object, speed: Number, light: Number });
 const { current, gender, source } = props.portraits;
 const { card, selected, toggleMood, canAct, busy, progress, event, wet } = usePanelView();
 const sea = ref(),
@@ -49,6 +50,14 @@ const cracks = computed(() =>
         ...f,
         d: crack(f.description, f.extraLength),
     })),
+);
+const drafts = new Map();
+watch(
+    () => [card.value?.name, props.dreaming],
+    ([name, active]) => {
+        if (name && !active) drafts.delete(name);
+        if (active) hover.value = crackHover.value = pinned.value = null;
+    },
 );
 const sceneStyle = {
     '--diver-color': 人物.剪影色,
@@ -123,12 +132,13 @@ function tick(now) {
     lightWater(
         ctx,
         sourceX.value,
-        step(dt),
+        props.dreaming ? 0 : step(dt),
         time,
         props.light,
         Number(progress.value.梦的指针) || 0,
     );
-    swim(ctx, foreground.value.getContext('2d'), phase, fish.value.length, time);
+    if (!props.dreaming)
+        swim(ctx, foreground.value.getContext('2d'), phase, fish.value.length, time);
     frame = requestAnimationFrame(tick);
 }
 function repaint() {
@@ -202,11 +212,11 @@ function describe(m) {
 }
 </script>
 <template>
-    <div class="sea" :style="sceneStyle" @click.self="pinned = null">
+    <div class="sea" :class="{ altered: dreaming }" :style="sceneStyle" @click.self="pinned = null">
         <canvas ref="sea" width="1600" height="900"></canvas>
         <canvas ref="rays" width="1600" height="900"></canvas>
         <button
-            v-if="available"
+            v-if="available && !dreaming"
             class="tilt"
             :aria-pressed="tilt"
             :disabled="failed"
@@ -219,76 +229,98 @@ function describe(m) {
             <img v-if="source" :src="source" alt="" />
             <Silhouette v-else :gender="gender" />
         </div>
-        <button
-            v-for="f in cracks"
-            :key="f.id"
-            class="crack"
-            :style="{
-                left: f.x + 'px',
-                top: f.y + 'px',
-                transform: 'rotate(' + f.angle + 'deg) scale(' + 碎片.缩放 + ')',
-            }"
-            :aria-label="f.description"
-            @mouseenter="crackHover = f.id"
-            @mouseleave="crackHover = null"
-            @focus="crackHover = f.id"
-            @blur="crackHover = null"
-            :aria-pressed="pinned === f.id"
-            @click="pinned = pinned === f.id ? null : f.id"
-        >
-            <svg aria-hidden="true">
-                <path :d="f.d" fill="currentColor" stroke="transparent" stroke-width="15" />
-            </svg>
-        </button>
-        <button
-            v-for="m in fish"
-            :key="m.别名"
-            :ref="(el) => (el ? nodes.set(m.别名, el) : nodes.delete(m.别名))"
-            class="fish"
-            :class="{
-                dark: m.面向 === '暗',
-                hollow: m.state,
-                resting: m.state === 2,
-                marked: wet.includes(m.别名),
-            }"
-            :aria-label="describe(m)"
-            :aria-pressed="selected.includes(m.别名)"
-            :style="{ '--pulse': m.speed + 's' }"
-            @mouseenter="hover = describe(m)"
-            @mouseleave="hover = null"
-            @focus="hover = describe(m)"
-            @blur="hover = null"
-            @click="choose(m, $event)"
-        >
-            <svg viewBox="0 0 146 80">
-                <path class="tail" :d="m.tail" />
-                <path :d="m.body" />
-                <circle cx="122" cy="38" r="2" fill="#243739" stroke="none" />
-            </svg>
-            <span v-if="!selected.includes(m.别名)">{{ m.别名 }}</span>
-        </button>
-        <button
-            v-for="m in bubbles"
-            :key="m.别名"
-            class="bubble"
-            :aria-label="describe(m)"
-            :aria-pressed="selected.includes(m.别名)"
-            :class="{ hollow: m.state }"
-            :style="{ left: m.x + 'px', top: m.y + 'px', ...m.drift }"
-            @mouseenter="hover = describe(m)"
-            @mouseleave="hover = null"
-            @focus="hover = describe(m)"
-            @blur="hover = null"
-            @click="choose(m, $event)"
-        >
-            <WaveRing :wet="m.state === 1" />
-            {{ selected.includes(m.别名) ? '' : m.别名 }}
-        </button>
-        <SceneHint v-if="hint" :inverse="!!activeCrack && !hover">{{ hint }}</SceneHint>
+        <DreamStage
+            v-if="dreaming"
+            :key="card.name"
+            :drafts="drafts"
+            :offset="portraitStyle.transform"
+        />
+        <template v-else>
+            <button
+                v-for="f in cracks"
+                :key="f.id"
+                class="crack"
+                :style="{
+                    left: f.x + 'px',
+                    top: f.y + 'px',
+                    transform: 'rotate(' + f.angle + 'deg) scale(' + 碎片.缩放 + ')',
+                }"
+                :aria-label="f.description"
+                @mouseenter="crackHover = f.id"
+                @mouseleave="crackHover = null"
+                @focus="crackHover = f.id"
+                @blur="crackHover = null"
+                :aria-pressed="pinned === f.id"
+                @click="pinned = pinned === f.id ? null : f.id"
+            >
+                <svg aria-hidden="true">
+                    <path :d="f.d" fill="currentColor" stroke="transparent" stroke-width="15" />
+                </svg>
+            </button>
+            <button
+                v-for="m in fish"
+                :key="m.别名"
+                :ref="(el) => (el ? nodes.set(m.别名, el) : nodes.delete(m.别名))"
+                class="fish"
+                :class="{
+                    dark: m.面向 === '暗',
+                    hollow: m.state,
+                    resting: m.state === 2,
+                    marked: wet.includes(m.别名),
+                }"
+                :aria-label="describe(m)"
+                :aria-pressed="selected.includes(m.别名)"
+                :style="{ '--pulse': m.speed + 's' }"
+                @mouseenter="hover = describe(m)"
+                @mouseleave="hover = null"
+                @focus="hover = describe(m)"
+                @blur="hover = null"
+                @click="choose(m, $event)"
+            >
+                <svg viewBox="0 0 146 80">
+                    <path class="tail" :d="m.tail" />
+                    <path :d="m.body" />
+                    <circle cx="122" cy="38" r="2" fill="#243739" stroke="none" />
+                </svg>
+                <span v-if="!selected.includes(m.别名)">{{ m.别名 }}</span>
+            </button>
+            <button
+                v-for="m in bubbles"
+                :key="m.别名"
+                class="bubble"
+                :aria-label="describe(m)"
+                :aria-pressed="selected.includes(m.别名)"
+                :class="{ hollow: m.state }"
+                :style="{ left: m.x + 'px', top: m.y + 'px', ...m.drift }"
+                @mouseenter="hover = describe(m)"
+                @mouseleave="hover = null"
+                @focus="hover = describe(m)"
+                @blur="hover = null"
+                @click="choose(m, $event)"
+            >
+                <WaveRing :wet="m.state === 1" />
+                {{ selected.includes(m.别名) ? '' : m.别名 }}
+            </button>
+            <SceneHint v-if="hint" :inverse="!!activeCrack && !hover">{{ hint }}</SceneHint>
+        </template>
     </div>
 </template>
 
 <style scoped>
+.altered canvas {
+    filter: grayscale(0.88) hue-rotate(142deg) contrast(1.4);
+}
+.altered .near-shoal {
+    visibility: hidden;
+}
+.altered .diver {
+    filter: invert(1) drop-shadow(-4px 0 5px #f9517366) drop-shadow(4px 0 6px #65ffff55);
+}
+.diver,
+canvas {
+    transition: filter 1.1s;
+}
+
 .sea {
     width: 1120px;
     height: 900px;

@@ -10,7 +10,7 @@ import ArtSettings from './ArtSettings.vue';
 import SeaStage from './SeaStage.vue';
 import ScopeSettings from '../card/ScopeSettings.vue';
 import DryingActions from '../card/DryingActions.vue';
-import InfiltrationPanel from '../card/InfiltrationPanel.vue';
+import TideMeter from './TideMeter.vue';
 import FragmentLog from '../card/FragmentLog.vue';
 const {
     gm,
@@ -32,6 +32,13 @@ const {
     updateFragment,
     removeFragment,
 } = usePanelView();
+const dreaming = computed(() =>
+    Boolean(
+        card.value &&
+        canAct.value &&
+        (card.value.infiltrationDue || event.value?.name === card.value.name),
+    ),
+);
 const portraits = usePortraits(window.EI, name, message);
 const speed = ref(matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1),
     light = ref(1),
@@ -92,8 +99,9 @@ function shape(n) {
                 </button>
             </div>
         </nav>
-        <SeaStage :portraits="portraits" :speed="speed" :light="light" />
-        <aside>
+        <SeaStage :dreaming="dreaming" :portraits="portraits" :speed="speed" :light="light" />
+        <TideMeter v-if="card" :count="card.wet.length" />
+        <aside v-if="!dreaming">
             <header>
                 <small>{{ gm ? '守梦人手记' : '游离者手记' }}</small>
                 <h1>{{ name || '潮汐之下' }}</h1>
@@ -167,14 +175,6 @@ function shape(n) {
                     </button>
                 </div>
                 <div class="links">
-                    <Sheet title="渗透" icon="waterdrop">
-                        <template #label>
-                            <span :class="{ urgent: card.infiltrationDue || event }">
-                                渗透　{{ event?.phase || card.wet.length + ' / 3' }}
-                            </span>
-                        </template>
-                        <InfiltrationPanel />
-                    </Sheet>
                     <Sheet title="怪诞碎片" icon="stars">
                         <template #label>怪诞碎片　{{ card.fragments.length }}</template>
                         <FragmentLog>
@@ -381,10 +381,7 @@ h1 {
 .drying > :deep(button) {
     padding-right: 0;
 }
-.urgent {
-    color: var(--alert);
-    font-weight: bold;
-}
+
 [role='status'] {
     font-size: 16px;
     min-height: 24px;

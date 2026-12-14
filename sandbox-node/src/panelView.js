@@ -152,6 +152,29 @@ export function providePanelView(panel, EI) {
         actOnSelection: (modifier = 0) =>
             run(() => panel.actOnSelection(card.value, modifier), actionLabel.value + '指令已发送'),
         dry: (sunkOnly) => run(() => panel.dry(sunkOnly), '晾干指令已发送'),
+        submitDream: (aliases, text, requestId) => {
+            const target = name.value;
+            const active = event.value;
+            return run(
+                async () => {
+                    if (!gm.value) {
+                        await panel.requestInfiltration(target, aliases, text);
+                        if (panel.actor() === target)
+                            for (const alias of panel.selection) panel.toggleMood(alias);
+                        return;
+                    }
+                    if (active && active.name !== target)
+                        throw new Error('请先处理 ' + active.name + ' 的渗透');
+                    const id =
+                        active?.id ||
+                        (await panel.beginInfiltration(target, aliases, text, requestId));
+                    await panel.finishInfiltration(id, { description: text });
+                    if (panel.actor() === target)
+                        for (const alias of panel.selection) panel.toggleMood(alias);
+                },
+                gm.value ? '渗透已结算' : '已交给守梦人',
+            );
+        },
         startInfiltration: () => run(trigger, gm.value ? '渗透已开始' : '已提交渗透'),
         finishInfiltration: () =>
             run(

@@ -1,0 +1,53 @@
+<script setup>
+defineProps({ count: Number });
+</script>
+<template>
+    <div
+        class="meter"
+        role="progressbar"
+        aria-label="渗透"
+        aria-valuemin="0"
+        aria-valuemax="3"
+        :aria-valuenow="Math.min(count, 3)"
+    >
+        <span>渗透</span>
+        <svg viewBox="0 0 606 16" aria-hidden="true">
+            <g
+                v-for="i in 3"
+                :key="i"
+                :transform="'translate(' + (i - 1) * 200 + ' 0)'"
+                :class="{ full: i <= count }"
+            >
+                <path d="M3 8 Q48 3 103 8 T198 8" fill="none" stroke="currentColor" />
+                <path d="M198 8l5 -6 5 6 -5 6z" fill="currentColor" />
+            </g>
+        </svg>
+        <span>{{ count }} / 3</span>
+    </div>
+</template>
+<style scoped>
+.meter {
+    position: absolute;
+    bottom: 22px;
+    left: 340px;
+    width: 740px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    pointer-events: none;
+    color: #fff0c7;
+    font-size: 16px;
+    letter-spacing: 0.15em;
+    text-shadow: 0 1px 4px #12181d;
+    white-space: nowrap;
+}
+svg {
+    flex: 1;
+    overflow: visible;
+    color: #ffedbf80;
+}
+.full {
+    color: #ff8779;
+    filter: drop-shadow(0 0 5px #fa365e);
+}
+</style>

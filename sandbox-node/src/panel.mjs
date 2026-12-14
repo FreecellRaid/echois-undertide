@@ -262,7 +262,7 @@ export async function createPanel(ei = window.EI) {
         bind('心境表', refresh);
         bind(fragmentKey, changed);
         bind(playerFragments, changed);
-        cardOffs.push(ei.subscribe(actorRecordKey(name, requestKey), changed));
+        cardOffs.push(ei.subscribe(actorRecordKey(name, requestKey), changed, 'scope'));
         const rows = await moodRows(name);
         if (generation !== generationAtStart) return;
         for (const key of new Set(rows.map((r) => r.别名))) bind(key, changed);
@@ -377,7 +377,7 @@ export async function createPanel(ei = window.EI) {
             const [depth, pointer] = await Promise.all([read('梦境深度'), read('梦的指针')]);
             return { 梦境深度: depth, 梦的指针: pointer };
         },
-        async requestInfiltration(name, aliases) {
+        async requestInfiltration(name, aliases, description = '') {
             check(name === ei.me && !ei.isGM, '只能发起自己的渗透');
             const card = await character(name);
             check(
@@ -387,7 +387,11 @@ export async function createPanel(ei = window.EI) {
                 '请选择三个潮汐池湿格',
             );
             check(name === ei.me, '观看角色已改变');
-            await write(actorRecordKey(name, requestKey), { aliases, id: crypto.randomUUID() });
+            await write(actorRecordKey(name, requestKey), {
+                aliases,
+                description: description.trim(),
+                id: crypto.randomUUID(),
+            });
         },
         async addPersonalFragment(name, description) {
             check(name === ei.me && !ei.isGM && description.trim(), '请为自己的角色填写碎片');
@@ -471,21 +475,39 @@ export async function createPanel(ei = window.EI) {
         },
         async infiltration() {
             const event = await readRecord(pending);
-            return event && (await visibleActors()).includes(event.name) ? event : null;
+            if (!event || !(await visibleActors()).includes(event.name)) return null;
+            if (event.name !== ei.me && !(await canSeeAll())) return null;
+            return event;
         },
-        beginInfiltration(name, aliases) {
+        beginInfiltration(name, aliases, description = '', requestId) {
             return edit(async () => {
                 check(!(await readRecord(pending)), '请先处理当前渗透');
-                const { wet } = await character(name);
+                const { wet, request } = await character(name);
+                if (requestId)
+                    check(
+                        request?.id === requestId &&
+                            request.description === description &&
+                            JSON.stringify(request.aliases) === JSON.stringify(aliases),
+                        '渗透提议已改变',
+                    );
                 check(
                     aliases.length === 3 &&
                         new Set(aliases).size === 3 &&
                         aliases.every((a) => wet.includes(a)),
                     '请选择三个潮汐池湿格',
                 );
-                const event = { id: crypto.randomUUID(), name, aliases, phase: '叙事中' };
+                const event = {
+                    id: crypto.randomUUID(),
+                    name,
+                    aliases,
+                    description: description.trim(),
+                    phase: '叙事中',
+                };
                 await write(pending, event);
-                if (await readRecord(actorRecordKey(name, requestKey)))
+                if (
+                    request &&
+                    (await readRecord(actorRecordKey(name, requestKey)))?.id === request.id
+                )
                     await write(actorRecordKey(name, requestKey), null);
                 return event.id;
             });
