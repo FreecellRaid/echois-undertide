@@ -23,11 +23,14 @@ const { gm, name, card, busy, selected, canAct, toggleMood, roll } = usePanelVie
                         v-for="m in card.moods.filter((m) => m.区域 === region)"
                         :key="m.别名"
                         class="mood"
-                        :disabled="busy || (m.state !== 0 && !selected.includes(m.别名)) || !canAct"
+                        :disabled="busy || (m.state === 2 && !selected.includes(m.别名)) || !canAct"
                         :aria-pressed="selected.includes(m.别名)"
                         @click="toggleMood(m.别名)"
                     >
                         <b>{{ m.别名 }}</b>
+                        <small v-if="selected.includes(m.别名)">
+                            〔{{ selected.indexOf(m.别名) + 1 }}〕
+                        </small>
                         <small>{{ ['正常', '湿格', '沉底'][m.state] }}</small>
                         <span>{{ m.原句 }}</span>
                     </button>

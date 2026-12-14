@@ -119,7 +119,9 @@ function shape(n) {
                     </h2>
                     <p v-if="!picks.length">
                         {{
-                            canAct ? '点选鱼或气泡，最多三项，留空视为硬撑检定' : '正在查看角色心境'
+                            canAct
+                                ? '点选鱼或气泡，最多三项。留空可硬撑，风干仅处理第一项，须为湿格。'
+                                : '正在查看角色心境'
                         }}
                     </p>
                     <TransitionGroup name="drift">
@@ -129,6 +131,7 @@ function shape(n) {
                             class="pick"
                             @click="toggleMood(m.别名)"
                         >
+                            <small v-if="m.state === 1">潮湿　</small>
                             <strong>{{ m.别名 }}</strong>
                             <Solar icon="close-circle" />
                             <br />
@@ -286,6 +289,7 @@ character:empty::before {
     white-space: nowrap;
 }
 aside {
+    text-align: right;
     padding: 55px 42px 36px 12px;
     gap: 18px;
 }
@@ -301,7 +305,6 @@ h1 {
 .links {
     padding: 14px 0;
     border-block: 1px solid var(--rule);
-    display: grid;
     gap: 10px;
     width: 100%;
     display: flex;
@@ -313,6 +316,7 @@ h1 {
 }
 .gauges label,
 .checks label {
+    justify-content: flex-end;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -320,7 +324,7 @@ h1 {
 .gauges input,
 .gauges b,
 .checks input {
-    margin-left: auto;
+    text-align: right;
 }
 .journal {
     flex: 1;
@@ -339,7 +343,7 @@ h1 {
 }
 .pick {
     display: block;
-    text-align: left;
+    text-align: right;
     margin: 14px 0;
     font-size: 17px;
     width: 100%;
@@ -349,7 +353,7 @@ h1 {
     font-size: 21px;
 }
 .pick svg {
-    float: right;
+    margin: 0 0 0 8px;
 }
 .drift-enter-active {
     transition: 0.32s ease 0.28s;
@@ -368,12 +372,13 @@ h1 {
 }
 .drying {
     display: flex;
-    justify-content: space-around;
+    justify-content: flex-end;
 }
 .drying > :deep(button) {
-    width: 49%;
+    padding-inline: 14px;
 }
 .drying > :deep(button + button) {
+    padding-right: 0;
     border-left: 1px solid var(--rule);
 }
 .urgent {
@@ -384,5 +389,20 @@ h1 {
     font-size: 16px;
     min-height: 24px;
     overflow-wrap: anywhere;
+}
+.journal h2 {
+    gap: 12px;
+}
+.links :deep(.action),
+.checks .gold {
+    text-align: right;
+}
+header {
+    max-width: 100%;
+}
+h1,
+header small,
+.journal small {
+    margin-right: -0.08em;
 }
 </style>

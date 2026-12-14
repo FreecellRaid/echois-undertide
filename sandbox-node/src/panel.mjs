@@ -333,6 +333,20 @@ export async function createPanel(ei = window.EI) {
             if (extraWet) args.push('w' + token(extraWet));
             send(['.tide', ...args].join(' '));
         },
+        windSelected(card) {
+            const name = actor();
+            const alias = selected[0];
+            check(
+                name &&
+                    name === card?.name &&
+                    alias &&
+                    card.moods.some((m) => m.别名 === alias && m.state === 1),
+                '首选心境必须是湿格',
+            );
+            send('.wind ' + token(alias));
+            selected.shift();
+            changed();
+        },
         wind(alias) {
             send('.wind ' + token(alias));
         },

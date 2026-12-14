@@ -216,3 +216,21 @@ test("房间 NPC 仅返回模板单元格，缺少碎片时返回双问号", asy
     }
     panel.dispose();
 });
+test("风干只处理选中顺序第一项，保留其余选择，不跳过干燥首项", async () => {
+    const {ei,data,messages}=fixture();
+    data.set("角色.甲.一",0);
+    const panel=await createPanel(ei);
+    const card=await panel.character();
+    assert.throws(()=>panel.windSelected(card));
+    for(const alias of ["一","四","二"])panel.toggleMood(alias);
+    assert.throws(()=>panel.windSelected(card));
+    panel.toggleMood("一");
+    panel.windSelected(card);
+    assert.deepEqual(panel.selection,["二"]);
+    ei.me="GM";
+    panel.selectTarget("甲");
+    panel.toggleMood("二");
+    panel.windSelected(card);
+    assert.deepEqual(messages,[".wind 四","%甲%.wind 二"]);
+    panel.dispose();
+});

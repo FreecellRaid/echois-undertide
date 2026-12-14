@@ -162,7 +162,7 @@ onBeforeUnmount(() => {
 });
 async function choose(m, click) {
     if (!canAct.value || busy.value) return;
-    if (m.state === 0 || selected.value.includes(m.别名)) {
+    if (m.state !== 2 || selected.value.includes(m.别名)) {
         const start = click.currentTarget.getBoundingClientRect();
         const adding = !selected.value.includes(m.别名);
         await toggleMood(m.别名);
@@ -195,9 +195,6 @@ async function choose(m, click) {
                 { duration: 530, easing: 'ease-out' },
             )
             .finished.finally(() => float.remove());
-    } else if (m.state === 1 && m.区域 === 'pool' && card.value.infiltrationDue) {
-        if (wet.value.includes(m.别名)) wet.value = wet.value.filter((a) => a !== m.别名);
-        else if (wet.value.length < 3) wet.value.push(m.别名);
     }
 }
 function describe(m) {

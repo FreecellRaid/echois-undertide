@@ -75,3 +75,5 @@ DK 打开面板时会检查当前沙盒的局部变量，并批量写入缺项�
 - DK 用 `saveFragment(name, {description, source, active})` 添加碎片并取得 ID。再次传入同一 id 可编辑描述、来源或有效状态。`removeFragment(name,id)` 删除。不同角色可持有同名碎片。
 
 运行 `node --test sandbox-node/test/panel.test.mjs` 检查模拟 EI 流程。真实多人权限、消息解析和 EI.st 的属性同步时序需要在房间中联调。
+
+风干与检定共用心境选择。按点击顺序只风干第一项，第一项不是湿格时按钮禁用。发出风干指令后保留其余选择。

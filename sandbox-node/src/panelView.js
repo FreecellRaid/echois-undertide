@@ -129,13 +129,23 @@ export function providePanelView(panel, EI) {
         scopeSettings: panel.scopeSettings,
         setScope: panel.setScope,
         selectActor: (target) => run(() => switchTo(target)),
-        toggleMood: (alias) => run(() => panel.toggleMood(alias)),
+        toggleMood: (alias) =>
+            run(() => {
+                panel.toggleMood(alias);
+                if (card.value.infiltrationDue && card.value.wet.includes(alias)) {
+                    const rest = wet.value.filter((a) => a !== alias);
+                    wet.value =
+                        panel.selection.includes(alias) && rest.length < 3
+                            ? [...rest, alias]
+                            : rest;
+                }
+            }),
         roll: (modifier = 0) =>
             run(() => {
                 panel.roll({ modifier });
                 for (const alias of panel.selection) panel.toggleMood(alias);
             }, '检定指令已发送'),
-        wind: (alias) => run(() => panel.wind(alias), '风干指令已发送'),
+        wind: () => run(() => panel.windSelected(card.value), '风干指令已发送'),
         dry: (sunkOnly) => run(() => panel.dry(sunkOnly), '晾干指令已发送'),
         startInfiltration: () => run(trigger, gm.value ? '渗透已开始' : '已提交渗透'),
         finishInfiltration: () =>
