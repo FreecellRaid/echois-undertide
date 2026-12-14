@@ -303,3 +303,44 @@ test("头像仅检查可见角色的潮汐池，不取碎片和成长圈属性",
     await assert.rejects(panel.needsInfiltration("丙"));
     panel.dispose();
 });
+
+test("单击晾干按真实规则分批，原湿格先干、沉底只浮起一次，成长圈不变", async () => {
+    const { readFileSync } = await import("node:fs");
+    const source = ["mood-state", "dry"].map(file =>
+        readFileSync(new URL("../../rulescript/" + file + ".js", import.meta.url), "utf8")
+    ).join("\n");
+    const dry = new Function("cmdArgs", "character", "getAttr", source);
+    const { ei, data, messages } = fixture();
+    const rows = Array.from({length: 14}, (_, i) => ({
+        别名: "长".repeat(110) + i, 原句: "心境" + i, 区域: i===13 ? "growth" : "pool"
+    }));
+    data.set("角色.甲.心境表",rows);
+    rows.forEach((r,i) => data.set("角色.甲."+r.别名,i<2 ? 1 : 2));
+    ei.msg = msg => {
+        messages.push(msg);
+        const {effects}=dry({phase:msg.split(" ")[1]}, "甲", (name,key)=>data.get("角色."+name+"."+key));
+        for(const effect of effects) void ei.st("甲",effect.value);
+    };
+    const panel=await createPanel(ei);
+    const job=panel.autoDry();
+    await assert.rejects(panel.autoDry(), /正在晾干/);
+    await job;
+    assert.deepEqual(messages,[".dry wet",".dry sunk",".dry sunk"]);
+    assert.deepEqual((await panel.character()).moods.map(m=>m.state),[0,0,...Array(11).fill(1),2]);
+    panel.dispose();
+});
+
+test("DK 晾干跳过空阶段，等待期间切换目标不会向新角色发指令", async () => {
+    const {ei,data,messages}=fixture();
+    ei.me="GM";
+    for(const key of ["一","二","三"]) data.set("角色.乙."+key,2);
+    const panel=await createPanel(ei);
+    panel.selectTarget("乙");
+    ei.msg=msg=>{
+        messages.push(msg);
+        panel.selectTarget("甲");
+    };
+    await assert.rejects(panel.autoDry(), /角色已切换/);
+    assert.deepEqual(messages,["%乙%.dry sunk"]);
+    panel.dispose();
+});

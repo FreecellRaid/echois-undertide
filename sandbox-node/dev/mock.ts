@@ -157,6 +157,19 @@ export function installMock() {
         },
         msg(text) {
             console.info('[EI.msg]', text);
+            const dry = /^(?:%([^%]+)%)?\.dry (wet|sunk)$/.exec(text);
+            if (!dry) return;
+            const name = dry[1] || fixture.me;
+            const state = dry[2] === 'wet' ? 1 : 2;
+            const rows = get('角色.' + name + '.心境表');
+            if (!Array.isArray(rows)) return;
+            for (const row of rows) {
+                if (!row || typeof row !== 'object' || Array.isArray(row) || row.区域 !== 'pool')
+                    continue;
+                const key = '角色.' + name + '.' + row.别名;
+                if (Number(get(key)) === state) write(presets, key, state - 1);
+            }
+            for (const notify of listeners) notify();
         },
         toast(text) {
             console.info('[EI.toast]', text);

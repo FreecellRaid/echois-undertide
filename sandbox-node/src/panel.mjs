@@ -37,7 +37,7 @@ export async function createPanel(ei = window.EI) {
     await ei.ready;
     const storage = createStorage(ei);
     const { read, write, readRecord, roleField, moodRows } = storage;
-    const commands = createCommands(ei, actor, character);
+    const commands = createCommands(ei, actor, character, roleField);
     const { send, sendRoll, setMoods, announceFragment } = commands;
     if (ei.isGM) {
         const defaults = { ...progressDefaults, [scopeKey]: '', [grants]: [], [pending]: '' };
@@ -230,6 +230,7 @@ export async function createPanel(ei = window.EI) {
             return () => listeners.delete(fn);
         },
         dispose() {
+            commands.dispose();
             clearCard();
             offs.forEach((off) => off());
             listeners.clear();
@@ -274,6 +275,7 @@ export async function createPanel(ei = window.EI) {
         wind(alias) {
             send('.wind ' + token(alias));
         },
+        autoDry: (name = actor()) => commands.autoDry(name),
         dry(sunk = false) {
             send(sunk ? '.dry sunk' : '.dry');
         },

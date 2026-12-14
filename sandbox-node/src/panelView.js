@@ -152,7 +152,7 @@ export function providePanelView(panel, EI) {
             }),
         actOnSelection: (modifier = 0) =>
             run(() => panel.actOnSelection(card.value, modifier), actionLabel.value + '指令已发送'),
-        dry: (sunkOnly) => run(() => panel.dry(sunkOnly), '晾干指令已发送'),
+        dry: () => run(() => panel.autoDry(name.value), '晾干完成'),
         submitDream: (aliases, text, requestId) => {
             const target = name.value;
             const active = event.value;
