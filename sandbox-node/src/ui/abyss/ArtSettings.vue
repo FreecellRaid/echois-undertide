@@ -44,7 +44,7 @@ async function commit() {
             </label>
             <template v-if="name">
                 <label>
-                    {{ name }}的立绘
+                    {{ name }}立绘
                     <input v-model.trim="draft.row.图片" placeholder="留空使用默认图片" />
                 </label>
                 <label

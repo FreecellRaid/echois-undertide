@@ -87,7 +87,6 @@ function shape(n) {
                     <span :style="{ borderRadius: shape(n) }">
                         <character :name="n" mode="default"></character>
                     </span>
-                    {{ n }}
                 </button>
             </div>
         </nav>
@@ -119,7 +118,9 @@ function shape(n) {
                         <small>{{ selected.length }} / 3</small>
                     </h2>
                     <p v-if="!picks.length">
-                        {{ canAct ? '点选鱼或气泡，最多三项。留空可硬撑。' : '正在查看角色心境' }}
+                        {{
+                            canAct ? '点选鱼或气泡，最多三项，留空视为硬撑检定' : '正在查看角色心境'
+                        }}
                     </p>
                     <TransitionGroup name="drift">
                         <button
@@ -140,6 +141,12 @@ function shape(n) {
                         骰数修正
                         <input type="number" v-model.number="modifier" />
                     </label>
+                    <div class="drying">
+                        <DryingActions :key="name">
+                            <template #wind><Solar icon="wind" /></template>
+                            <template #sun><Solar icon="sun" /></template>
+                        </DryingActions>
+                    </div>
                     <button
                         class="gold"
                         :disabled="busy || picks.some((m) => m.state !== 0)"
@@ -151,12 +158,6 @@ function shape(n) {
                         <Solar icon="dice" />
                         {{ gm ? '代骰' : '检定' }} · {{ picks.length ? '投掷' : '硬撑' }}
                     </button>
-                    <div class="drying">
-                        <DryingActions :key="name">
-                            <template #wind><Solar icon="wind" /></template>
-                            <template #sun><Solar icon="sun" /></template>
-                        </DryingActions>
-                    </div>
                 </div>
                 <div class="links">
                     <Sheet title="渗透" icon="waterdrop">
@@ -228,8 +229,10 @@ aside {
     padding: 50px 0;
     display: flex;
     flex-direction: column;
+    align-items: end;
     min-height: 0;
 }
+
 .rail {
     align-items: center;
     padding-left: 22px;
@@ -300,6 +303,13 @@ h1 {
     border-block: 1px solid var(--rule);
     display: grid;
     gap: 10px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.checks {
+    width: 100%;
 }
 .gauges label,
 .checks label {
@@ -316,11 +326,16 @@ h1 {
     flex: 1;
     min-height: 0;
     overflow: auto;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: end;
 }
 .journal p {
     font-size: 18px;
     margin-top: 15px;
     color: var(--muted);
+    text-align: end;
 }
 .pick {
     display: block;
