@@ -37,7 +37,7 @@ const fragmentKey = '潮汐怪诞碎片';
 const playerFragments = '潮汐玩家碎片';
 const requestKey = '潮汐渗透提议';
 function optionalValue(value) {
-    return value === '未知变量' ? undefined : value;
+    return value === '未知变量' || value === '??' ? undefined : value;
 }
 const readList = (value) => {
     value = optionalValue(value);
@@ -87,27 +87,47 @@ export async function createPanel(ei = window.EI) {
         const value = await read(key);
         return typeof value === 'string' && value ? JSON.parse(value) : value;
     }
+    async function roleField(key) {
+        const value = optionalValue(await ei.read(key));
+        if (value != null || !ei.parse || /[{}$]/u.test(key)) return value;
+        try {
+            return optionalValue(await ei.parse('${' + key + '}'));
+        } catch (e) {
+            if (e.code === 'INVALID_PATH' || e.code === 'PARSE_ERROR') return undefined;
+            throw e;
+        }
+    }
     async function moodRows(name) {
         const base = path(name, '心境表');
-        const raw = await ei.read(base);
-        if (typeof raw !== 'string' || !raw.startsWith('[object Object]')) return readList(raw);
-        // The host stringifies a character scope table. Resolve each cell via its 1-based path.
-        const count = raw.split('[object Object]').length - 1;
-        return Promise.all(
-            Array.from({ length: count }, async (_, i) => {
-                const prefix = base + '.' + (i + 1) + '.';
-                const fields = ['区域', '别名', '原句', '面向'];
-                const entries = await Promise.all(
-                    fields.map(async (key) => [key, await ei.read(prefix + key)]),
-                );
-                const row = Object.fromEntries(entries);
-                check(
-                    ['pool', 'growth'].includes(row.区域),
-                    '平台未返回心境表第 ' + (i + 1) + ' 行的区域',
-                );
-                return row;
-            }),
-        );
+        const raw = await roleField(base);
+        if (Array.isArray(raw)) return raw;
+        if (
+            typeof raw === 'string' &&
+            raw.trim().startsWith('[') &&
+            !raw.startsWith('[object Object]')
+        )
+            return readList(raw);
+        const count = typeof raw === 'string' ? raw.split('[object Object]').length - 1 : 0;
+        async function cellRow(i) {
+            const prefix = base + '.' + i + '.';
+            const region = await roleField(prefix + '区域');
+            if (!region && !count) return null;
+            check(['pool', 'growth'].includes(region), name + ' 心境表第 ' + i + ' 行区域无效');
+            const [别名, 原句, 面向] = await Promise.all(
+                ['别名', '原句', '面向'].map((k) => roleField(prefix + k)),
+            );
+            check(别名, name + ' 心境表第 ' + i + ' 行缺少别名');
+            return { 区域: region, 别名, 原句, 面向 };
+        }
+        if (count) return Promise.all(Array.from({ length: count }, (_, i) => cellRow(i + 1)));
+        const rows = [];
+        for (let i = 1; i <= 18; i++) {
+            const row = await cellRow(i);
+            if (!row) break;
+            rows.push(row);
+        }
+        if (!rows.length && raw) throw Error(name + ' 的心境表无法读取');
+        return rows;
     }
     async function canSeeAll() {
         return ei.isGM || readList(await read(grants)).includes(ei.me);
@@ -146,7 +166,7 @@ export async function createPanel(ei = window.EI) {
         ]);
         const moods = await Promise.all(
             readList(table).map(async (row) => {
-                const state = await ei.read(path(name, row.别名));
+                const state = await roleField(path(name, row.别名));
                 check([0, 1, 2, '0', '1', '2'].includes(state), '心境状态无效：' + row.别名);
                 return { ...row, state: Number(state) };
             }),
@@ -193,7 +213,7 @@ export async function createPanel(ei = window.EI) {
         }
     }
     async function fragments(name, kind = fragmentKey) {
-        const stored = optionalValue(await ei.read(path(name, kind)));
+        const stored = await roleField(path(name, kind));
         // Carry the previous sandbox list forward on the first role-variable write.
         const rows = readList(stored ?? (await read(actorRecordKey(name, kind))));
         return rows.map(({ night, ...record }) => record);

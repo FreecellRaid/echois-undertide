@@ -197,3 +197,22 @@ test("碎片写入角色变量，兼容旧沙盒记录，删除后不会重新�
     for (const key of ["夜次","场景类型","节拍"]) await assert.rejects(panel.setRoom(key,1));
     panel.dispose();
 });
+test("房间 NPC 仅返回模板单元格，缺少碎片时返回双问号", async () => {
+    const {ei,data}=fixture();
+    ei.me="GM";
+    ei.now={players:[],npcs:["测试游离者1","测试游离者2"]};
+    data.set("角色.玩家",[]);
+    data.set("潮汐角色范围",{room:ei.now.npcs,viewers:[]});
+    ei.read=async key=>data.get(key)??"??";
+    ei.parse=async template=>({
+        "心境表.1.区域":"pool","心境表.1.别名":"潮","心境表.1.原句":"潮水","心境表.1.面向":"亮","潮":"0"
+    })[template.slice(2,-1).split(".").slice(2).join(".")]??"??";
+    const panel=await createPanel(ei);
+    for(const name of await panel.visibleActors()){
+        const card=await panel.character(name);
+        assert.deepEqual(card.fragments,[]);
+        assert.equal(card.moods[0].state,0);
+        assert.equal(card.moods[0].原句,"潮水");
+    }
+    panel.dispose();
+});

@@ -3,7 +3,7 @@ const table = '潮汐角色立绘',
     fallback = '潮汐默认立绘';
 const imageWarning = '立绘加载失败，已使用备用形象';
 const fields = ['角色', '图片', '缩放', '横向偏移', '纵向偏移'];
-const empty = (value) => value == null || value === '未知变量';
+const empty = (value) => value == null || value === '未知变量' || value === '??';
 export function portraitRow(name) {
     return { 角色: name, 图片: '', 缩放: 1, 横向偏移: 0, 纵向偏移: 0 };
 }
