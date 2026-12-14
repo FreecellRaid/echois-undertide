@@ -65,6 +65,7 @@ export const fixture = {
                           ),
                           ...Object.fromEntries(moods.map((m) => [m, 0])),
                           失眠: 2,
+                          灯塔: 3,
                           勇气: 1,
                           思念: 1,
                       }

@@ -68,6 +68,7 @@ const sceneStyle = {
     '--fish-dark': 心境鱼.暗面色,
     '--fish-font': 心境鱼.字号 + 'px',
     '--fish-dry-text': 心境鱼.干燥字色,
+    '--resurfaced': 心境鱼.上浮色,
     '--fish-wet-text': 心境鱼.潮湿字色,
     '--bubble-color': 成长圈.颜色,
     '--bubble-font': 成长圈.字号 + 'px',
@@ -208,7 +209,15 @@ async function choose(m, click) {
     }
 }
 function describe(m) {
-    return m.别名 + ' · ' + m.面向 + '面 · ' + ['干燥', '潮湿', '沉底'][m.state] + '　' + m.原句;
+    return (
+        m.别名 +
+        ' · ' +
+        m.面向 +
+        '面 · ' +
+        ['干燥', '潮湿', '沉底', '上浮 · 不计入渗透'][m.state] +
+        '　' +
+        m.原句
+    );
 }
 </script>
 <template>
@@ -266,6 +275,7 @@ function describe(m) {
                     dark: m.面向 === '暗',
                     hollow: m.state,
                     resting: m.state === 2,
+                    resurfaced: m.state === 3,
                     marked: wet.includes(m.别名),
                 }"
                 :aria-label="describe(m)"
@@ -426,6 +436,12 @@ canvas {
 .fish.hollow span {
     color: var(--fish-wet-text);
     text-shadow: 0 1px 4px #102028;
+}
+.fish.resurfaced svg {
+    stroke: var(--resurfaced);
+}
+.fish.resurfaced span {
+    color: var(--resurfaced);
 }
 .fish[aria-pressed='true'] svg,
 .fish.marked svg,

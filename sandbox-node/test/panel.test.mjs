@@ -315,7 +315,7 @@ test("单击晾干按真实规则分批，原湿格先干、沉底只浮起一�
         别名: "长".repeat(110) + i, 原句: "心境" + i, 区域: i===13 ? "growth" : "pool"
     }));
     data.set("角色.甲.心境表",rows);
-    rows.forEach((r,i) => data.set("角色.甲."+r.别名,i<2 ? 1 : 2));
+    rows.forEach((r,i) => data.set("角色.甲."+r.别名,i===0 ? 3 : i===1 || i===13 ? 1 : 2));
     ei.msg = msg => {
         messages.push(msg);
         const {effects}=dry({phase:msg.split(" ")[1]}, "甲", (name,key)=>data.get("角色."+name+"."+key));
@@ -326,7 +326,7 @@ test("单击晾干按真实规则分批，原湿格先干、沉底只浮起一�
     await assert.rejects(panel.autoDry(), /正在晾干/);
     await job;
     assert.deepEqual(messages,[".dry wet",".dry sunk",".dry sunk"]);
-    assert.deepEqual((await panel.character()).moods.map(m=>m.state),[0,0,...Array(11).fill(1),2]);
+    assert.deepEqual((await panel.character()).moods.map(m=>m.state),[0,0,...Array(11).fill(3),1]);
     panel.dispose();
 });
 
@@ -342,5 +342,69 @@ test("DK 晾干跳过空阶段，等待期间切换目标不会向新角色发�
     };
     await assert.rejects(panel.autoDry(), /角色已切换/);
     assert.deepEqual(messages,["%乙%.dry sunk"]);
+    panel.dispose();
+});
+
+test("沉底上浮不再渗透，风干后重新检定才计入渗透", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { ei, data, messages } = fixture();
+    const aliases = ["一", "二", "三"];
+    data.get("角色.甲.心境表").forEach(row => row.原句 = row.别名);
+    function run(command, args = {}) {
+        const source = ["mood-state", command].map(file =>
+            readFileSync(new URL("../../rulescript/" + file + ".js", import.meta.url), "utf8")
+        ).join("\n");
+        const script = new Function("cmdArgs", "character", "getAttr", "roll", "defineJudge", source);
+        const { effects } = script(args, "甲", (_, key) => data.get("角色.甲." + key),
+            () => ({result: 6}), () => ({}));
+        for (const effect of effects) void ei.st("甲", effect.value);
+    }
+    ei.me = "GM";
+    const dk = await createPanel(ei);
+    const id = await dk.beginInfiltration("甲", aliases);
+    await dk.finishInfiltration(id, { description: "海雾" });
+    run("dry");
+    assert.deepEqual((await dk.character("甲")).moods.map(m => m.state), [3, 3, 3, 1]);
+    assert.equal(await dk.needsInfiltration("甲"), false);
+    await assert.rejects(dk.beginInfiltration("甲", aliases));
+    dk.dispose();
+
+    ei.me = "甲";
+    data.set("角色.甲.一", "3");
+    const pl = await createPanel(ei);
+    assert.deepEqual((await pl.character()).wet, []);
+    await assert.rejects(pl.requestInfiltration("甲", aliases));
+    await assert.rejects(pl.setMoods("甲", ["四"], 3));
+    assert.throws(() => run("tide", {mood1: "一"}), /上浮/);
+    assert.throws(() => run("tide", {wetOnFailure: "w一"}), /上浮/);
+    pl.toggleMood("一");
+    pl.actOnSelection(await pl.character());
+    assert.equal(messages.at(-1), ".wind 一");
+    run("wind", {mood: "一"});
+    run("tide", {mood1: "一"});
+    assert.deepEqual((await pl.character()).wet, ["一"]);
+    run("wind", {mood: "二"});
+    run("tide", {mood1: "二"});
+    assert.equal((await pl.character()).infiltrationDue, false);
+    run("wind", {mood: "三"});
+    run("tide", {mood1: "三"});
+    assert.equal((await pl.character()).infiltrationDue, true);
+    assert.equal(await pl.needsInfiltration("甲"), true);
+    pl.dispose();
+});
+
+test("仅有上浮时可晾干，旧版沉底回写普通湿格时停止并提示", async () => {
+    const { ei, data, messages } = fixture();
+    const panel = await createPanel(ei);
+    for (const alias of ["一","二","三"]) data.set("角色.甲." + alias, 3);
+    ei.msg = msg => {
+        messages.push(msg);
+        for (const alias of ["一","二","三"]) data.set("角色.甲." + alias, msg === ".dry wet" ? 0 : 1);
+    };
+    await panel.autoDry();
+    assert.deepEqual((await panel.character()).moods.map(m => m.state), [0,0,0,1]);
+    for (const alias of ["一","二","三"]) data.set("角色.甲." + alias, 2);
+    await assert.rejects(panel.autoDry(), /更新 .dry/);
+    assert.deepEqual(messages, [".dry wet", ".dry sunk"]);
     panel.dispose();
 });

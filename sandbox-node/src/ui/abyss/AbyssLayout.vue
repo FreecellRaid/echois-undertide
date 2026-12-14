@@ -127,6 +127,7 @@ watch(name, () => {
                             @click="toggleMood(m.别名)"
                         >
                             <small v-if="m.state === 1">潮湿　</small>
+                            <small v-else-if="m.state === 3">上浮　</small>
                             <strong>{{ m.别名 }}</strong>
                             <Solar icon="close-circle" />
                             <br />

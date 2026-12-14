@@ -157,17 +157,26 @@ export function installMock() {
         },
         msg(text) {
             console.info('[EI.msg]', text);
+            const wind = /^(?:%([^%]+)%)?\.wind (.+)$/.exec(text);
+            if (wind) {
+                const key = '角色.' + (wind[1] || fixture.me) + '.' + wind[2];
+                if ([1, 3].includes(Number(get(key)))) write(presets, key, 0);
+                for (const notify of listeners) notify();
+                return;
+            }
             const dry = /^(?:%([^%]+)%)?\.dry (wet|sunk)$/.exec(text);
             if (!dry) return;
             const name = dry[1] || fixture.me;
-            const state = dry[2] === 'wet' ? 1 : 2;
+            const wet = dry[2] === 'wet';
             const rows = get('角色.' + name + '.心境表');
             if (!Array.isArray(rows)) return;
             for (const row of rows) {
                 if (!row || typeof row !== 'object' || Array.isArray(row) || row.区域 !== 'pool')
                     continue;
                 const key = '角色.' + name + '.' + row.别名;
-                if (Number(get(key)) === state) write(presets, key, state - 1);
+                const state = Number(get(key));
+                if (wet && (state === 1 || state === 3)) write(presets, key, 0);
+                if (!wet && state === 2) write(presets, key, 3);
             }
             for (const notify of listeners) notify();
         },

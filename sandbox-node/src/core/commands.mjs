@@ -52,23 +52,25 @@ export function createCommands(ei, actor, character, roleField) {
             const { moods } = await character(name);
             const pool = moods.filter((m) => m.区域 === 'pool');
             // Never enter the wet phase again after raising a sunk mood.
-            for (const [state, phase] of [
-                [1, 'wet'],
-                [2, 'sunk'],
+            for (const [sources, target, phase] of [
+                [[1, 3], 0, 'wet'],
+                [[2], 3, 'sunk'],
             ]) {
-                let remaining = pool.filter((m) => m.state === state).map((m) => m.别名);
+                let remaining = pool.filter((m) => sources.includes(m.state));
                 async function pending() {
                     ensureTarget();
                     const states = await Promise.all(
-                        remaining.map((alias) => roleField(path(name, alias))),
+                        remaining.map((m) => roleField(path(name, m.别名))),
                     );
                     ensureTarget();
-                    return remaining.filter((_, i) => {
+                    return remaining.filter(({ state }, i) => {
                         const value = states[i];
                         if (value === state || value === String(state)) return true;
                         check(
-                            value === state - 1 || value === String(state - 1),
-                            '心境已改变，晾干已停止',
+                            value === target || value === String(target),
+                            target === 3 && (value === 1 || value === '1')
+                                ? '沉底心境被写为普通湿格，请更新 .dry 指令并核对角色卡。'
+                                : '心境已改变，晾干已停止',
                         );
                         return false;
                     });
@@ -86,7 +88,7 @@ export function createCommands(ei, actor, character, roleField) {
                     while (remaining.length === before) {
                         check(
                             Date.now() < deadline,
-                            '未收到晾干更新，已停止。请核对角色卡和聊天提示。',
+                            '未收到晾干更新，已停止。请核对指令版本、潮汐池属性上限（需为 3）和聊天提示。',
                         );
                         await wait(350);
                         remaining = await pending();
@@ -106,12 +108,17 @@ export function createCommands(ei, actor, character, roleField) {
     }
     async function setMoods(name, aliases, state) {
         check(ei.isGM || name === ei.me, '只能修改自己的角色');
-        check([0, 1, 2].includes(state), '未知心境状态');
+        check([0, 1, 2, 3].includes(state), '未知心境状态');
         const card = await character(name);
         check(
             aliases.length && aliases.every((a) => card.moods.some((m) => m.别名 === a)),
             '心境不存在',
         );
+        if (state === 3)
+            check(
+                aliases.every((a) => card.moods.some((m) => m.别名 === a && m.区域 === 'pool')),
+                '只有潮汐池心境可以上浮',
+            );
         const expression = aliases.map((a) => token(a) + '=' + state).join(',');
         check(expression.length <= 200, '平台单次属性写入过长');
         check(ei.isGM || name === ei.me, '观看角色已改变');

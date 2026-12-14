@@ -182,7 +182,7 @@ function payload(
         attributes[row.alias] = {
             value: 0,
             min: 0,
-            max: row.region === "growth" ? 1 : 2,
+            max: row.region === "growth" ? 1 : 3,
             category: "心境",
         };
     attributes["锚点有效"] = {

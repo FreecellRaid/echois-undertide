@@ -53,7 +53,8 @@ function requireMood(moods, input) {
 
 function moodState(mood) {
     const value = getAttr(character, mood.alias);
-    if (![0, 1, 2, "0", "1", "2"].includes(value)) {
+    if (![0, 1, 2, "0", "1", "2"].includes(value) &&
+        !(mood.region === "pool" && (value === 3 || value === "3"))) {
         throw new Error("无法读取心境状态：" + mood.alias);
     }
     return Number(value);

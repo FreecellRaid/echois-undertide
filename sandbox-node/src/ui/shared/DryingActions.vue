@@ -4,7 +4,7 @@ import { usePanelView } from '../../panelView.js';
 
 const { card, busy, canAct, dry } = usePanelView();
 const available = computed(() =>
-    card.value?.moods.some((m) => m.区域 === 'pool' && (m.state === 1 || m.state === 2)),
+    card.value?.moods.some((m) => m.区域 === 'pool' && [1, 2, 3].includes(m.state)),
 );
 </script>
 

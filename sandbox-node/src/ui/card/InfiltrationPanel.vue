@@ -40,7 +40,7 @@ const {
             </template>
             <template v-else>
                 <p>
-                    潮汐池湿格 {{ card.wet.length }} / 3
+                    计入渗透的湿格 {{ card.wet.length }} / 3
                     <strong v-if="card.request">· 已提请 DK 处理</strong>
                 </p>
                 <template v-if="card.infiltrationDue && canAct">

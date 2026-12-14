@@ -108,9 +108,13 @@ export function createInfiltration({
                     await write(pending, event);
                 }
                 // Absolute mood states and a stable fragment ID make an interrupted settlement retryable.
-                const { moods } = await character(event.name);
+                const { moods, wet } = await character(event.name);
                 const remaining = event.aliases.filter(
                     (a) => !moods.some((m) => m.别名 === a && m.state === 2),
+                );
+                check(
+                    remaining.every((a) => wet.includes(a)),
+                    '湿格已改变，请核对渗透记录',
                 );
                 if (remaining.length) await setMoods(event.name, remaining, 2);
                 const records = await fragments(event.name);

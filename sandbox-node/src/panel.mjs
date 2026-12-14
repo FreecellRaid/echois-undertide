@@ -23,8 +23,8 @@ import { createInfiltration } from './core/infiltration.mjs';
 // Import into the SDK frame entry after (or before) EI.ready.
 export function moodAction(card, selected) {
     const picks = selected.map((a) => card?.moods.find((m) => m.别名 === a));
-    if (picks.some((m) => m?.state !== 0 && m?.state !== 1)) return null;
-    const wind = picks[0]?.state === 1;
+    if (picks.some((m) => ![0, 1, 3].includes(m?.state))) return null;
+    const wind = [1, 3].includes(picks[0]?.state);
     return {
         wind,
         aliases: wind
@@ -108,11 +108,16 @@ export async function createPanel(ei = window.EI) {
         const moods = await Promise.all(
             readList(table).map(async (row) => {
                 const state = await roleField(path(name, row.别名));
-                check([0, 1, 2, '0', '1', '2'].includes(state), '心境状态无效：' + row.别名);
+                check(
+                    [0, 1, 2, '0', '1', '2'].includes(state) ||
+                        (row.区域 === 'pool' && [3, '3'].includes(state)),
+                    '心境状态无效：' + row.别名,
+                );
                 return { ...row, state: Number(state) };
             }),
         );
         check(viewer === ei.me && (await visibleActors()).includes(name), '观看权限已改变');
+        // Only ordinary pool wets count toward infiltration. Resurfaced moods can still dry.
         const wet = moods.filter((m) => m.区域 === 'pool' && m.state === 1).map((m) => m.别名);
         return {
             name,

@@ -54,7 +54,7 @@ if (extraMood && selected.has(extraMood)) {
 
 function prepareWet(mood) {
     if (moodState(mood) !== 0)
-        throw new Error("心境已经湿格或沉底：" + mood.alias);
+        throw new Error("心境已潮湿、沉底或上浮：" + mood.alias);
     return moodAssignment(mood, 1);
 }
 
