@@ -194,11 +194,37 @@ export async function createPanel(ei = window.EI) {
             infiltrationDue: wet.length >= 3,
         };
     }
+    // EI.st and EI.msg share the same throttle. A failed notice must not retry the write.
+    let nextNotice = 0;
+    async function announceFragment(name, description) {
+        const gmSender = ei.isGM;
+        const delay = nextNotice - Date.now();
+        if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
+        try {
+            check(
+                gmSender === ei.isGM && (gmSender ? !/[%\r\n]/u.test(name) : name === ei.me),
+                '发言角色已改变',
+            );
+            const text = description.trim().replace(/[\r\n]+/gu, ' ');
+            ei.msg(
+                (gmSender ? '%' + name + '%' : '') +
+                    '【' +
+                    name +
+                    '】获得了怪诞碎片【' +
+                    text +
+                    '】',
+            );
+            nextNotice = Date.now() + 1100;
+        } catch {
+            ei.toast?.('碎片已提交，但公告未发送');
+        }
+    }
     function send(command) {
         const name = actor();
         check(name, '请先指定角色');
         check(!ei.isGM || !/[%\r\n]/u.test(name), '代骰名称无法用于指令');
         ei.msg((ei.isGM ? '%' + name + '%' : '') + command);
+        nextNotice = Date.now() + 1100;
     }
     function sendRoll(aliases, modifier, extraWet) {
         check(Number.isSafeInteger(modifier), '骰数修正须为整数');
@@ -219,6 +245,7 @@ export async function createPanel(ei = window.EI) {
         check(expression.length <= 200, '平台单次属性写入过长');
         check(ei.isGM || name === ei.me, '观看角色已改变');
         await ei.st(name, expression);
+        nextNotice = Date.now() + 1100;
     }
     // DK is the sole writer for records and room progression. Serialize local clicks.
     async function edit(action) {
@@ -288,6 +315,16 @@ export async function createPanel(ei = window.EI) {
     return {
         actor,
         visibleActors,
+        async needsInfiltration(name) {
+            const viewer = ei.me;
+            check((await visibleActors()).includes(name), '无权查看该角色');
+            const pool = readList(await moodRows(name)).filter((row) => row.区域 === 'pool');
+            const states = await Promise.all(pool.map((row) => roleField(path(name, row.别名))));
+            return (
+                viewer === ei.me &&
+                states.filter((state) => state === 1 || state === '1').length >= 3
+            );
+        },
         async scopeSettings() {
             gm();
             return rosterConfig();
@@ -392,6 +429,7 @@ export async function createPanel(ei = window.EI) {
                 description: description.trim(),
                 id: crypto.randomUUID(),
             });
+            if (description.trim()) await announceFragment(name, description);
         },
         async addPersonalFragment(name, description) {
             check(name === ei.me && !ei.isGM && description.trim(), '请为自己的角色填写碎片');
@@ -407,6 +445,7 @@ export async function createPanel(ei = window.EI) {
                     source: '玩家',
                 },
             ]);
+            await announceFragment(name, description);
         },
         async room() {
             check(await canSeeAll(), '全桌进度仅对 DK 和获授权者可见');
@@ -462,6 +501,7 @@ export async function createPanel(ei = window.EI) {
                     ...records.filter((r) => r.id !== id),
                     entry,
                 ]);
+                if (!record.id) await announceFragment(name, entry.description);
                 return id;
             });
         },
@@ -501,6 +541,7 @@ export async function createPanel(ei = window.EI) {
                     name,
                     aliases,
                     description: description.trim(),
+                    submittedByPlayer: Boolean(requestId),
                     phase: '叙事中',
                 };
                 await write(pending, event);
@@ -563,6 +604,7 @@ export async function createPanel(ei = window.EI) {
                 if (event.pointerDelta)
                     patch['梦的指针'] = number(number(await read('梦的指针')) + event.pointerDelta);
                 await ei.assign(patch, 'scope');
+                if (!event.submittedByPlayer) await announceFragment(event.name, event.description);
             });
         },
     };

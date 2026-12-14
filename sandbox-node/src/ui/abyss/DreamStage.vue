@@ -4,7 +4,7 @@ import { usePanelView } from '../../panelView.js';
 import { 渗透 } from './scene.config.js';
 import { fishShape, crack } from './geometry.js';
 const props = defineProps({ offset: String, drafts: Map });
-const { gm, card, event, busy, submitDream, message, cancelInfiltration } = usePanelView();
+const { gm, card, event, busy, submitDream, cancelInfiltration } = usePanelView();
 const current = computed(() => (event.value?.name === card.value.name ? event.value : null));
 const key = card.value.name;
 if (!props.drafts.has(key)) props.drafts.set(key, reactive({ chosen: [], text: '' }));
@@ -130,7 +130,7 @@ watch(
                 />
                 <button :disabled="busy || !draft.text.trim()" @click="submit">沉入</button>
             </template>
-            <p v-if="message && !busy && !waiting" role="status">{{ message }}</p>
+
             <button
                 v-if="
                     gm &&

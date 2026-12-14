@@ -18,6 +18,7 @@ const {
     names,
     card,
     selectActor,
+    needsInfiltration,
     busy,
     selected,
     message,
@@ -32,6 +33,53 @@ const {
     updateFragment,
     removeFragment,
 } = usePanelView();
+watch(message, (text) => {
+    if (text) window.EI.toast(text);
+});
+const flagged = ref(new Set());
+function infiltrating(n) {
+    return (
+        event.value?.name === n ||
+        (card.value?.name === n ? card.value.infiltrationDue : flagged.value.has(n))
+    );
+}
+// Keep EI subscriptions for the focused card. Only sample other visible characters.
+watch(
+    [() => JSON.stringify(names.value), name],
+    (_, __, cleanup) => {
+        let stopped = false,
+            timer;
+        async function scan() {
+            const next = new Set();
+            for (const n of names.value) {
+                if (stopped || window.EI.visible === false) break;
+                if (n === name.value) continue;
+                try {
+                    if (await needsInfiltration(n)) next.add(n);
+                } catch {
+                    /* A removed or unreadable card should not block the roster. */
+                }
+            }
+            if (stopped) return;
+            if (window.EI.visible !== false) flagged.value = next;
+            timer = setTimeout(scan, 6000);
+        }
+        const off = window.EI.onVisible((show) => {
+            if (show && timer) {
+                clearTimeout(timer);
+                timer = null;
+                scan();
+            }
+        });
+        cleanup(() => {
+            stopped = true;
+            clearTimeout(timer);
+            off?.();
+        });
+        scan();
+    },
+    { immediate: true },
+);
 const dreaming = computed(() =>
     Boolean(
         card.value &&
@@ -90,6 +138,9 @@ function shape(n) {
                     v-for="n in names"
                     :key="n"
                     :aria-pressed="name === n"
+                    :class="{ infiltrating: infiltrating(n) }"
+                    :aria-label="n + (infiltrating(n) ? ' · 渗透' : '')"
+                    :title="n + (infiltrating(n) ? ' · 渗透' : '')"
                     :disabled="busy"
                     @click="n !== name && selectActor(n)"
                 >
@@ -212,7 +263,6 @@ function shape(n) {
                 </div>
             </template>
             <p v-else>{{ names.length ? '正在读取角色…' : '等待角色加入' }}</p>
-            <p role="status">{{ message }}</p>
         </aside>
     </main>
 </template>
@@ -278,6 +328,17 @@ character {
     outline: 1px solid var(--rule);
     outline-offset: 3px;
     transition: transform 0.35s;
+}
+.faces character {
+    transition: filter 0.6s;
+}
+.faces .infiltrating character {
+    filter: invert(1);
+}
+.faces .infiltrating span {
+    box-shadow:
+        -3px 0 7px #ff315c88,
+        3px 0 7px #00eaff88;
 }
 .faces button:hover span {
     transform: rotate(4deg) translateY(-3px);
@@ -382,11 +443,6 @@ h1 {
     padding-right: 0;
 }
 
-[role='status'] {
-    font-size: 16px;
-    min-height: 24px;
-    overflow-wrap: anywhere;
-}
 .journal h2 {
     gap: 12px;
 }

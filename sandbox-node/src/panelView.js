@@ -135,6 +135,7 @@ export function providePanelView(panel, EI) {
         pointerStep,
         canAct,
         changeProgress,
+        needsInfiltration: panel.needsInfiltration,
         scopeSettings: panel.scopeSettings,
         setScope: panel.setScope,
         selectActor: (target) => run(() => switchTo(target)),

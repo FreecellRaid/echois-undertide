@@ -46,7 +46,7 @@ test("观看者自骰、授权只读、DK 代骰", async () => {
     panel.dispose();
 });
 test("渗透结算中断可续做，成长圈、其他角色不受影响", async () => {
-    const { data, ei } = fixture();
+    const { data, ei, messages } = fixture();
     ei.me = "GM";
     const panel = await createPanel(ei);
     await assert.rejects(panel.beginInfiltration("甲", ["一", "二", "四"]));
@@ -59,7 +59,9 @@ test("渗透结算中断可续做，成长圈、其他角色不受影响", async
     };
     await assert.rejects(panel.finishInfiltration(id, { description: "逆流的雨" }), /RATE_LIMITED/);
     ei.assign = assign;
+    assert.deepEqual(messages, []);
     await panel.finishInfiltration(id);
+    assert.deepEqual(messages, ["%甲%【甲】获得了怪诞碎片【逆流的雨】"]);
     const card = await panel.character("甲");
     assert.deepEqual(card.moods.map(m => m.state), [2, 2, 2, 1]);
     assert.equal(card.fragments.length, 1);
@@ -253,7 +255,7 @@ test("干湿交错按点击顺序检定干格，留下湿格风干，沉底时�
     panel.dispose();
 });
 test("深海版只结算当前提议，刷新后能恢复碎片内容", async () => {
-    const { ei, data } = fixture();
+    const { ei, data, messages } = fixture();
     const panel = await createPanel(ei);
     const aliases = ["三", "一", "二"];
     await panel.requestInfiltration("甲", aliases, "倒流");
@@ -271,5 +273,33 @@ test("深海版只结算当前提议，刷新后能恢复碎片内容", async ()
     await assert.rejects(resumed.finishInfiltration(active.id, { description: "重复" }));
     assert.equal(data.get("梦的指针"), 3);
     assert.equal((await resumed.character("甲")).fragments.length, 1);
+    assert.deepEqual(messages, ["【甲】获得了怪诞碎片【倒流】", "【甲】获得了怪诞碎片【落雨】"]);
     resumed.dispose();
+});
+test("手动新增碎片按提交身份公告，修改、删除和写入失败均不公告", async () => {
+    const { ei, messages } = fixture();
+    const panel = await createPanel(ei);
+    await panel.addPersonalFragment("甲", "雾");
+    ei.me = "GM";
+    const id = await panel.saveFragment("乙", { description: "沉船" });
+    await panel.saveFragment("乙", { id, description: "船" });
+    await panel.removeFragment("乙", id);
+    ei.assign = async () => { throw Error("失败"); };
+    await assert.rejects(panel.saveFragment("乙", { description: "雨" }));
+    assert.deepEqual(messages, ["【甲】获得了怪诞碎片【雾】", "%乙%【乙】获得了怪诞碎片【沉船】"]);
+    panel.dispose();
+});
+test("头像仅检查可见角色的潮汐池，不取碎片和成长圈属性", async () => {
+    const { ei, data } = fixture();
+    const panel = await createPanel(ei);
+    const read = ei.read;
+    ei.read = async key => {
+        assert.doesNotMatch(key, /碎片|角色.乙.四/);
+        return read(key);
+    };
+    assert.equal(await panel.needsInfiltration("乙"), true);
+    data.set("角色.乙.一", 2);
+    assert.equal(await panel.needsInfiltration("乙"), false);
+    await assert.rejects(panel.needsInfiltration("丙"));
+    panel.dispose();
 });
