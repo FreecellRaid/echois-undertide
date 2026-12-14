@@ -14,6 +14,8 @@
     "push:abyss": "pnpm run build:abyss && echois frame push abyss",
     "format": "prettier --write src/ dev/",
     "format:check": "prettier --check src/ dev/",
+    "test": "node --test test/*.test.mjs",
+    "verify": "pnpm run format:check && pnpm test && pnpm run lint && pnpm run build:abyss",
     "check": "vue-tsc --noEmit",
     "build": "pnpm run check && vite build && echois frame build",
     "lint": "pnpm run build && echois frame lint",

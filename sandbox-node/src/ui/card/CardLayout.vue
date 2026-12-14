@@ -1,7 +1,7 @@
 <script setup>
 import { usePanelView } from '../../panelView.js';
 import CharacterRoster from './CharacterRoster.vue';
-import FragmentLog from './FragmentLog.vue';
+import FragmentLog from '../shared/FragmentLog.vue';
 import InfiltrationPanel from './InfiltrationPanel.vue';
 import MoodCheck from './MoodCheck.vue';
 import ProgressHeader from './ProgressHeader.vue';

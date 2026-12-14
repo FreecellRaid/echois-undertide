@@ -1,5 +1,5 @@
 <script setup>
-import { 成长圈 } from './scene.config.js';
+import { 成长圈 } from '../scene.config.js';
 import { waveRing } from './geometry.js';
 const { 主波, 湿波 } = 成长圈;
 defineProps({ wet: Boolean });

@@ -1,8 +1,8 @@
 <script setup>
 import { ref, watch } from 'vue';
-import Sheet from './Sheet.vue';
+import Sheet from '../components/Sheet.vue';
 import { portraitRow } from './portraits.js';
-import { usePanelView } from '../../panelView.js';
+import { usePanelView } from '../../../panelView.js';
 const props = defineProps({ portraits: Object });
 const { current, defaultImage, preview, save } = props.portraits;
 const { name } = usePanelView();

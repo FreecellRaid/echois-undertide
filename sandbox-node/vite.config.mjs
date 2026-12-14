@@ -24,6 +24,8 @@ export default defineConfig(({ mode, command }) => {
         'trash-bin-trash',
     ];
     return {
+        // The two layouts have different dependency graphs and may run side by side.
+        cacheDir: abyss ? 'node_modules/.vite-abyss' : 'node_modules/.vite-card',
         resolve: { alias: { '@layout': fileURLToPath(new URL(layout, import.meta.url)) } },
         define: {
             // Library builds otherwise retain Reka UI's development checks and documentation URL.

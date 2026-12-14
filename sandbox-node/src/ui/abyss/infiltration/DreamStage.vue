@@ -1,8 +1,8 @@
 <script setup>
 import { computed, reactive, watch, ref } from 'vue';
-import { usePanelView } from '../../panelView.js';
-import { 渗透 } from './scene.config.js';
-import { fishShape, crack } from './geometry.js';
+import { usePanelView } from '../../../panelView.js';
+import { 渗透 } from '../scene.config.js';
+import { fishShape, crack } from '../scene/geometry.js';
 const props = defineProps({ offset: String, drafts: Map });
 const { gm, card, event, busy, submitDream, cancelInfiltration } = usePanelView();
 const current = computed(() => (event.value?.name === card.value.name ? event.value : null));

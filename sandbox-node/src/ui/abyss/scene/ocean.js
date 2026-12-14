@@ -1,4 +1,4 @@
-import { 海水, 光照, 小鱼 } from './scene.config.js';
+import { 海水, 光照, 小鱼 } from '../scene.config.js';
 import { waterEdges, position, randomFor, sampleRange } from './geometry.js';
 
 const width = 1600,

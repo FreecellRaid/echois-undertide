@@ -1,5 +1,5 @@
 <script setup>
-import DryingActions from './DryingActions.vue';
+import DryingActions from '../shared/DryingActions.vue';
 import { usePanelView } from '../../panelView.js';
 const { action, actionLabel, name, card, busy, selected, canAct, toggleMood, actOnSelection } =
     usePanelView();

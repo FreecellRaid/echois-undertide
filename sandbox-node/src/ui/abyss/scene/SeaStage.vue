@@ -1,7 +1,7 @@
 <script setup>
-import { 人物, 光照, 心境鱼, 成长圈, 环绕, 沉底, 碎片 } from './scene.config.js';
+import { 人物, 光照, 心境鱼, 成长圈, 环绕, 沉底, 碎片 } from '../scene.config.js';
 import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue';
-import { usePanelView } from '../../panelView.js';
+import { usePanelView } from '../../../panelView.js';
 import {
     fishShape,
     position,
@@ -11,7 +11,7 @@ import {
     bubbleStyle,
     bottomPoint,
 } from './geometry.js';
-import DreamStage from './DreamStage.vue';
+import DreamStage from '../infiltration/DreamStage.vue';
 import SceneHint from './SceneHint.vue';
 import WaveRing from './WaveRing.vue';
 import { useLight } from './useLight.js';

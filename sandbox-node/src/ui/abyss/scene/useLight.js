@@ -1,4 +1,4 @@
-import { 光照 } from './scene.config.js';
+import { 光照 } from '../scene.config.js';
 import { ref, onMounted, onBeforeUnmount } from 'vue';
 
 export function lightAngle(x, origin, width) {

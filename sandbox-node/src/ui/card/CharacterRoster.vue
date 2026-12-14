@@ -1,6 +1,6 @@
 <script setup>
 import { usePanelView } from '../../panelView.js';
-import ScopeSettings from './ScopeSettings.vue';
+import ScopeSettings from '../shared/ScopeSettings.vue';
 const { gm, names, busy, name, selectActor } = usePanelView();
 </script>
 <template>

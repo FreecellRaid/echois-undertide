@@ -1,6 +1,8 @@
-# 潮汐之下无头面板
+# 潮汐之下 · 沙盒节点
 
-本目录直接使用 [echois-frame-template](https://github.com/FreecellRaid/echois-frame-template/tree/7ba4b54317cc7750b55719ca0a663689626547ff) 作为作品工程。从本目录运行 `pnpm install --frozen-lockfile` 安装依赖，`pnpm dev` 使用本地 EI 模拟器，`pnpm run lint` 执行类型检查、Vite 构建和官方 frame build/lint，产物为 dist/index.html。src/main.ts 创建无头面板后再挂载角色卡风格的 App.vue。房间界面可在该 Vue 组件中取得同一实例。
+首次接手请读[开发交接文档](HANDOFF.md)。本目录包含共用的无头面板、简版和深海手记。运行 `pnpm run verify` 可在本地完成两版验收，不发布。
+
+本目录直接使用 [echois-frame-template](https://github.com/FreecellRaid/echois-frame-template/tree/7ba4b54317cc7750b55719ca0a663689626547ff) 作为作品工程。从本目录运行 `pnpm install --frozen-lockfile` 安装依赖，`pnpm dev` 使用本地 EI 模拟器，`pnpm run lint` 执行类型检查、Vite 构建和官方 frame build/lint，产物为 dist/index.html。`src/main.ts` 创建面板，`App.vue` 注入共享状态并挂载 Vite 选定的布局。
 
 ```js
 const panel = await window.undertidePanel;
@@ -9,11 +11,11 @@ panel.toggleMood(card.moods[0].别名);
 panel.roll({ modifier: 1 });
 ```
 
-开发预览默认进入 DK，地址加 `?view=pl` 可试用 PL。PL 可登记自己的碎片，选择三个潮汐池湿格提请渗透。DK 点击左侧该玩家的头像切换角色即可确认。深度和指针对全桌展示，由 DK 修改。玩家需要具备沙盒操作权限才能同步写入。
+开发预览默认进入 DK，地址加 `?view=pl` 可试用 PL。PL 可登记自己的碎片，选择三个潮汐池湿格提请渗透。简版由 DK 在渗透区确认，深海版由 DK 查看对应角色时自动处理带碎片的提议。深度和指针对全桌展示，由 DK 修改。玩家需要具备沙盒操作权限才能同步写入。
 
 ## 美术版「深海手记」
 
-在本目录运行 `pnpm run dev:abyss`。默认模拟 DK，地址加 `?view=pl` 可模拟 PL。预览数据覆盖 12 格潮汐池、6 格成长圈和三条碎片。鼠标停在鱼上可暂停游动并查看原句。点击干燥心境加入检定，在右侧手记中点选可撤回。潮湿心境仅显示轮廓，达到渗透条件后可以点选三个湿格，再打开「渗透」确认。点击裂痕固定显示碎片，点击空白处收起。
+在本目录运行 `pnpm run dev:abyss`。默认模拟 DK，地址加 `?view=pl` 可模拟 PL。预览数据覆盖 12 格潮汐池、6 格成长圈和三条碎片。鼠标停在鱼上可暂停游动并查看原句。点击干燥心境加入检定，在右侧手记中点选可撤回。潮湿心境仅显示轮廓，本人或 DK 查看潮汐池已有三个湿格的角色时会直接进入渗透场景。开发样例初始就满足条件，想看普通海底可用 DK 完成一次渗透，或将 dev/fixture.ts 中的校徽改成 0。点击裂痕固定显示碎片，点击空白处收起。
 
 金色鱼群沿横向 8 字游动，向右时从人物身前经过，向左时从身后经过。暗面为深金色，成长圈的潮湿心境使用双层波纹。气泡按心境文案散布在上方区域。光源固定在人物上方，鼠标或触摸的横向位置控制照射方向。支持方向传感器的触屏设备可以点「倾斜移光」，以启用时的姿态为基准。若宿主不允许读取方向数据，仍可用触摸控制。
 
@@ -55,11 +57,11 @@ DK 在左上角「立绘」预览并保存，也可以直接编辑当前沙盒�
 
 ## 更换界面
 
-在 `src/ui/index.js` 导出房间自己的布局组件即可。现有横向界面和样式位于 `src/ui/card/`。布局及子组件在 setup 中调用 `usePanelView()` 取得同一份响应式状态、表单草稿和操作方法，例如 `selectActor(name)`、`toggleMood(alias)` 和 `roll()`。根组件统一管理订阅生命周期。
+简版入口由 `src/ui/index.js` 导出，深海版入口由 `vite.config.mjs` 中的 `@layout` 选定。布局分别位于 `src/ui/card/` 和 `src/ui/abyss/`，两版共用的 Vue 组件在 `src/ui/shared/`。布局及子组件在 setup 中调用 `usePanelView()` 取得同一份响应式状态、表单草稿和操作方法，例如 `selectActor(name)`、`toggleMood(alias)` 和 `actOnSelection(modifier)`。根组件统一管理订阅生命周期。
 
 ## 房间配置
 
-DK 打开面板时会检查当前沙盒的局部变量，并批量写入缺项；已有值保留。PL 端仅读取。新建的「潮汐角色范围」初值为空，使用自动 PC 名单。DK 在左上角「设置」中调整房间头像栏，或选择一位 PC 调整其可查看的角色。自动模式跟随 PC 名单；自选模式保存勾选的展示名。NPC 需要先加入房间头像栏，再授权给指定 PC。实际可见范围受平台提供的角色名单限制。
+DK 打开面板时会检查当前沙盒的局部变量，并批量写入缺项；已有值保留。PL 不执行初始化。新建的「潮汐角色范围」初值为空，使用自动 PC 名单。DK 在左上角「设置」中调整房间头像栏，或选择一位 PC 调整其可查看的角色。自动模式跟随 PC 名单；自选模式保存勾选的展示名。NPC 需要先加入房间头像栏，再授权给指定 PC。实际可见范围受平台提供的角色名单限制。
 
 新沙盒默认梦境深度 4、梦的指针 0。进度、授权与渗透流程保存在当前沙盒。DK 登记及渗透产生的碎片存入角色变量「潮汐怪诞碎片」，PL 自记的碎片存入「潮汐玩家碎片」。同一房间的不同沙盒可读取同一角色的记录。角色变量缺失时读取本沙盒旧记录，首次写入对应列表时一并带入。只有心境状态写入角色卡属性。
 
@@ -74,7 +76,7 @@ DK 打开面板时会检查当前沙盒的局部变量，并批量写入缺项�
 - `setMoods(name, aliases, state)` 手动修改心境（正常 0、湿格 1、沉底 2）。DK 可改玩家角色，PL 可改自己的心境。别名受平台指令解析限制，特殊别名可在角色卡手动调整。
 - DK 用 `saveFragment(name, {description, source, active})` 添加碎片并取得 ID。再次传入同一 id 可编辑描述、来源或有效状态。`removeFragment(name,id)` 删除。不同角色可持有同名碎片。
 
-运行 `node --test sandbox-node/test/panel.test.mjs` 检查模拟 EI 流程。真实多人权限、消息解析和 EI.st 的属性同步时序需要在房间中联调。
+运行 `node --test test/panel.test.mjs` 检查模拟 EI 流程。真实多人权限、消息解析和 EI.st 的属性同步时序需要在房间中联调。
 
 风干与检定共用一个按钮。未选时硬撑，首项潮湿时仅风干首项，首项干燥时仅检定选中的干燥心境。发出指令后保留未处理的选择。晾干仍为独立操作。
 

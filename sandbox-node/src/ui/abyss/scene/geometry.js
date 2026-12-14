@@ -1,4 +1,4 @@
-import { 海水, 心境鱼, 环绕, 沉底, 成长圈, 碎片 } from './scene.config.js';
+import { 海水, 心境鱼, 环绕, 沉底, 成长圈, 碎片 } from '../scene.config.js';
 
 export const sampleRange = (r, [min, max]) => min + r() * (max - min);
 
