@@ -198,6 +198,8 @@ watch(name, () => {
             </template>
             <p v-else>{{ names.length ? '正在读取角色…' : '等待角色加入' }}</p>
         </aside>
+        <!-- Keep dialog teleport anchors separate from the journal when it unmounts. -->
+        <div id="book-overlays" style="display: contents"></div>
     </main>
 </template>
 <style src="./abyss.css"></style>

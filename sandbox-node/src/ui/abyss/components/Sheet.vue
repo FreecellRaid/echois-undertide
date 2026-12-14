@@ -18,7 +18,7 @@ const opened = defineModel({ default: false });
             <Solar :icon="icon" />
             <slot name="label">{{ title }}</slot>
         </DialogTrigger>
-        <DialogPortal to="#book">
+        <DialogPortal to="#book-overlays">
             <DialogOverlay class="veil" :class="{ preview: side }" />
             <DialogContent class="sheet" :class="{ side }" :aria-describedby="undefined">
                 <DialogTitle>{{ title }}</DialogTitle>
