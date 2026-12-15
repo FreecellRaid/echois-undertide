@@ -5,13 +5,12 @@ import { usePanelView } from '../../panelView.js';
 import { usePortraits } from './portraits/portraits.js';
 import ActorFaces from './ActorFaces.vue';
 import Solar from './components/Solar.vue';
-import Sheet from './components/Sheet.vue';
 import ArtSettings from './portraits/ArtSettings.vue';
 import SeaStage from './scene/SeaStage.vue';
 import ScopeSettings from '../shared/ScopeSettings.vue';
 import DryingActions from '../shared/DryingActions.vue';
 import TideMeter from './infiltration/TideMeter.vue';
-import FragmentLog from '../shared/FragmentLog.vue';
+import JournalFragments from './JournalFragments.vue';
 const {
     gm,
     name,
@@ -23,13 +22,10 @@ const {
     canAct,
     toggleMood,
     action,
-    actionLabel,
     actOnSelection,
     changeProgress,
     progress,
     event,
-    updateFragment,
-    removeFragment,
 } = usePanelView();
 watch(message, (text) => {
     if (text) window.EI.toast(text);
@@ -46,9 +42,15 @@ const speed = ref(matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1
     light = ref(1),
     modifier = ref(0),
     scale = ref(1),
-    editing = ref(null);
+    showFragments = ref(false);
 const picks = computed(() =>
     selected.value.map((a) => card.value?.moods.find((m) => m.别名 === a)).filter(Boolean),
+);
+watch(
+    () => selected.value.length,
+    (count, previous) => {
+        if (count > previous) showFragments.value = false;
+    },
 );
 function fit() {
     scale.value = Math.min(innerWidth / 1600, innerHeight / 900);
@@ -69,7 +71,7 @@ onMounted(() => window.addEventListener('resize', fit));
 onBeforeUnmount(() => window.removeEventListener('resize', fit));
 watch(name, () => {
     modifier.value = 0;
-    editing.value = null;
+    showFragments.value = false;
 });
 </script>
 <template>
@@ -107,15 +109,22 @@ watch(name, () => {
                 </label>
             </div>
             <template v-if="card">
-                <div class="journal">
-                    <h2>
-                        心境检定
+                <div class="switch" role="group" aria-label="手记内容">
+                    <button :aria-pressed="showFragments" @click="showFragments = true">
+                        怪诞
+                        <small>{{ card.fragments.length }}</small>
+                    </button>
+                    <button :aria-pressed="!showFragments" @click="showFragments = false">
+                        检定
                         <small>{{ selected.length }} / 3</small>
-                    </h2>
+                    </button>
+                </div>
+                <JournalFragments v-show="showFragments" :key="name" />
+                <div v-if="!showFragments" class="journal">
                     <p v-if="!picks.length">
                         {{
                             canAct
-                                ? '点选鱼或气泡，最多三项。首项潮湿时只风干首项，首项干燥时检定所有干燥心境。'
+                                ? '点选鱼或气泡，最多三项。首项潮湿时只处理该项。未选心境时硬撑。'
                                 : '正在查看角色心境'
                         }}
                     </p>
@@ -134,14 +143,17 @@ watch(name, () => {
                         </button>
                     </TransitionGroup>
                 </div>
-                <div v-if="canAct" class="checks">
+                <div v-if="canAct && !showFragments" class="checks">
                     <label v-if="action && !action.wind && picks.length">
                         骰数修正
                         <input type="number" v-model.number="modifier" />
                     </label>
                     <div class="drying">
-                        <DryingActions :key="name">
-                            <template #sun><Solar icon="sun" /></template>
+                        <DryingActions :key="name" title="整池晾干" aria-label="整池晾干">
+                            <template #sun>
+                                <Solar icon="sun" />
+                                整池
+                            </template>
                         </DryingActions>
                     </div>
                     <button
@@ -153,47 +165,8 @@ watch(name, () => {
                         "
                     >
                         <Solar :icon="action?.wind ? 'wind' : 'dice'" />
-                        {{ actionLabel }}
-                        <template v-if="action?.aliases.length">
-                            · {{ action.aliases.join('、') }}
-                        </template>
+                        {{ action?.wind ? '晾干' + action.aliases[0] : '潮汐池检定' }}
                     </button>
-                </div>
-                <div class="links">
-                    <Sheet title="怪诞碎片" icon="stars">
-                        <template #label>怪诞碎片　{{ card.fragments.length }}</template>
-                        <FragmentLog>
-                            <template #actions="{ fragment: f }">
-                                <span v-if="gm && f.source !== '玩家'" class="edit">
-                                    <template v-if="editing?.id === f.id">
-                                        <input v-model="editing.description" />
-                                        <button
-                                            :disabled="busy || !editing.description.trim()"
-                                            @click="
-                                                updateFragment(editing);
-                                                editing = null;
-                                            "
-                                        >
-                                            保存
-                                        </button>
-                                        <button @click="editing = null">取消</button>
-                                        <button
-                                            @click="
-                                                removeFragment(f.id);
-                                                editing = null;
-                                            "
-                                        >
-                                            删除
-                                        </button>
-                                    </template>
-                                    <button v-else @click="editing = { ...f }">
-                                        <Solar icon="pen" />
-                                        编辑
-                                    </button>
-                                </span>
-                            </template>
-                        </FragmentLog>
-                    </Sheet>
                 </div>
             </template>
             <p v-else>{{ names.length ? '正在读取角色…' : '等待角色加入' }}</p>
@@ -251,8 +224,7 @@ h1 {
     text-overflow: ellipsis;
     overflow: hidden;
 }
-.gauges,
-.links {
+.gauges {
     padding: 14px 0;
     border-block: 1px solid var(--rule);
     gap: 10px;
@@ -328,12 +300,31 @@ h1 {
     padding-right: 0;
 }
 
-.journal h2 {
-    gap: 12px;
+.switch {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
 }
-.links :deep(.action),
+.switch button {
+    padding: 0 0 6px;
+    font-size: 24px;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+}
+.switch button[aria-pressed='true'] {
+    font-weight: bold;
+    color: var(--ink);
+    border-color: var(--accent);
+}
+.switch small {
+    letter-spacing: 0.05em;
+    margin-left: 4px;
+    font-weight: normal;
+}
+
 .checks .gold {
     text-align: right;
+    overflow-wrap: anywhere;
 }
 header {
     max-width: 100%;
