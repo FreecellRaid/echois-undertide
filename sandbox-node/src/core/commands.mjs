@@ -106,7 +106,7 @@ export function createCommands(ei, actor, character, roleField) {
         if (extraWet) args.push('w' + token(extraWet));
         send(['.tide', ...args].join(' '));
     }
-    async function setMoods(name, aliases, state) {
+    async function setMoods(name, aliases, state, requireWet = false) {
         check(ei.isGM || name === ei.me, '只能修改自己的角色');
         check([0, 1, 2, 3].includes(state), '未知心境状态');
         const card = await character(name);
@@ -114,6 +114,11 @@ export function createCommands(ei, actor, character, roleField) {
             aliases.length && aliases.every((a) => card.moods.some((m) => m.别名 === a)),
             '心境不存在',
         );
+        if (requireWet)
+            check(
+                aliases.every((a) => card.wet.includes(a)),
+                '湿格已改变，请重新选择',
+            );
         if (state === 3)
             check(
                 aliases.every((a) => card.moods.some((m) => m.别名 === a && m.区域 === 'pool')),

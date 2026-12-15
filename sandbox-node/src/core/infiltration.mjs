@@ -1,140 +1,78 @@
-import {
-    pending,
-    requestKey,
-    fragmentKey,
-    check,
-    number,
-    path,
-    actorRecordKey,
-} from './storage.mjs';
+import { fragmentKey, check, number, path } from './storage.mjs';
 
-export function createInfiltration({
-    ei,
-    storage,
-    commands,
-    visibleActors,
-    canSeeAll,
-    character,
-    fragments,
-    edit,
-}) {
-    const { read, write, readRecord } = storage;
-    const { setMoods, announceFragment } = commands;
-    return {
-        async requestInfiltration(name, aliases, description = '') {
-            check(name === ei.me && !ei.isGM, '只能发起自己的渗透');
+// Only a failed final batch needs recovery. Never publish an intermediate event.
+export function createInfiltration({ ei, storage, commands, character, fragments }) {
+    const unfinished = new Map();
+    let busy = false;
+
+    function authorize(name, viewer) {
+        check(ei.me === viewer && (ei.isGM || viewer === name), '只能结算自己角色的渗透');
+    }
+    function encode(records, entry) {
+        const value = JSON.stringify([...records, entry]);
+        check(JSON.stringify(value).length <= 2048, '怪诞碎片超出存储上限，请先整理记录或缩短描述');
+        return value;
+    }
+    async function commit(name, viewer, entry) {
+        const records = await fragments(name);
+        if (!records.some((r) => r.id === entry.id)) {
+            const pointer = await storage.read('梦的指针');
+            const patch = {
+                [path(name, fragmentKey)]: encode(records, entry),
+                梦的指针: number(number(Number(pointer ?? 0)) + 1),
+            };
+            authorize(name, viewer);
+            await ei.assign(patch, 'scope');
+        }
+        unfinished.delete(name);
+        await commands.announceFragment(name, entry.description);
+    }
+
+    async function settle(name, aliases, text, retry) {
+        const viewer = ei.me;
+        authorize(name, viewer);
+        check(!busy, '正在结算渗透');
+        busy = true;
+        try {
             const card = await character(name);
+            const saved = unfinished.get(name);
+            if (retry) {
+                check(saved && saved.viewer === viewer, '没有待补记的渗透');
+                check(
+                    saved.aliases.every((a) =>
+                        card.moods.some((m) => m.别名 === a && m.state === 2),
+                    ),
+                    '沉底心境已改变，请核对角色卡',
+                );
+                return await commit(name, viewer, saved.entry);
+            }
+            check(!saved, '请先补记上一次渗透');
+            check(typeof text === 'string' && text.trim(), '请填写怪诞碎片');
             check(
-                aliases.length === 3 &&
+                Array.isArray(aliases) &&
+                    aliases.length === 3 &&
                     new Set(aliases).size === 3 &&
                     aliases.every((a) => card.wet.includes(a)),
-                '请选择三个潮汐池湿格',
+                '请重新选择三个潮汐池湿格',
             );
-            check(name === ei.me, '观看角色已改变');
-            await write(actorRecordKey(name, requestKey), {
-                aliases,
-                description: description.trim(),
+            const entry = {
                 id: crypto.randomUUID(),
-            });
-            if (description.trim()) await announceFragment(name, description);
-        },
-        async infiltration() {
-            const event = await readRecord(pending);
-            if (!event || !(await visibleActors()).includes(event.name)) return null;
-            if (event.name !== ei.me && !(await canSeeAll())) return null;
-            return event;
-        },
-        beginInfiltration(name, aliases, description = '', requestId) {
-            return edit(async () => {
-                check(!(await readRecord(pending)), '请先处理当前渗透');
-                const { wet, request } = await character(name);
-                if (requestId)
-                    check(
-                        request?.id === requestId &&
-                            request.description === description &&
-                            JSON.stringify(request.aliases) === JSON.stringify(aliases),
-                        '渗透提议已改变',
-                    );
-                check(
-                    aliases.length === 3 &&
-                        new Set(aliases).size === 3 &&
-                        aliases.every((a) => wet.includes(a)),
-                    '请选择三个潮汐池湿格',
-                );
-                const event = {
-                    id: crypto.randomUUID(),
-                    name,
-                    aliases,
-                    description: description.trim(),
-                    submittedByPlayer: Boolean(requestId),
-                    phase: '叙事中',
-                };
-                await write(pending, event);
-                if (
-                    request &&
-                    (await readRecord(actorRecordKey(name, requestKey)))?.id === request.id
-                )
-                    await write(actorRecordKey(name, requestKey), null);
-                return event.id;
-            });
-        },
-        cancelInfiltration(id) {
-            return edit(async () => {
-                check((await readRecord(pending))?.id === id, '渗透已改变');
-                await write(pending, null);
-            });
-        },
-        finishInfiltration(id, { description, pointerDelta = 1 } = {}) {
-            return edit(async () => {
-                let event = await readRecord(pending);
-                check(event && event.id === id, '渗透已结束或已替换');
-                if (event.phase === '叙事中') {
-                    const { wet } = await character(event.name);
-                    check(
-                        event.aliases.every((a) => wet.includes(a)),
-                        '湿格已改变，请重新选择',
-                    );
-                    check(
-                        typeof description === 'string' && description.trim(),
-                        '请记录玩家描述的怪诞',
-                    );
-                    check(Number.isSafeInteger(pointerDelta), '指针调整须为整数');
-                    event = {
-                        ...event,
-                        phase: '结算中',
-                        description,
-                        pointerDelta,
-                    };
-                    await write(pending, event);
-                }
-                // Absolute mood states and a stable fragment ID make an interrupted settlement retryable.
-                const { moods, wet } = await character(event.name);
-                const remaining = event.aliases.filter(
-                    (a) => !moods.some((m) => m.别名 === a && m.state === 2),
-                );
-                check(
-                    remaining.every((a) => wet.includes(a)),
-                    '湿格已改变，请核对渗透记录',
-                );
-                if (remaining.length) await setMoods(event.name, remaining, 2);
-                const records = await fragments(event.name);
-                if (!records.some((r) => r.id === id)) {
-                    await write(path(event.name, fragmentKey), [
-                        ...records,
-                        {
-                            id,
-                            description: event.description,
-                            source: '渗透',
-                            active: true,
-                        },
-                    ]);
-                }
-                const patch = { [pending]: null };
-                if (event.pointerDelta)
-                    patch['梦的指针'] = number(number(await read('梦的指针')) + event.pointerDelta);
-                await ei.assign(patch, 'scope');
-                if (!event.submittedByPlayer) await announceFragment(event.name, event.description);
-            });
-        },
+                description: text.trim(),
+                source: '渗透',
+                active: true,
+            };
+            encode(await fragments(name), entry);
+            authorize(name, viewer);
+            await commands.setMoods(name, aliases, 2, true);
+            unfinished.set(name, { viewer, entry, aliases: [...aliases] });
+            await commit(name, viewer, entry);
+        } finally {
+            busy = false;
+        }
+    }
+    return {
+        settleInfiltration: (name, aliases, text) => settle(name, aliases, text, false),
+        retryInfiltration: (name) => settle(name, null, null, true),
+        needsFragmentRetry: (name) => unfinished.get(name)?.viewer === ei.me,
     };
 }

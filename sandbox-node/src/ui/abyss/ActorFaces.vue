@@ -2,13 +2,10 @@
 import { ref, watch } from 'vue';
 import { usePanelView } from '../../panelView.js';
 import { randomFor } from './scene/geometry.js';
-const { name, names, card, event, busy, selectActor, needsInfiltration } = usePanelView();
+const { name, names, card, busy, selectActor, needsInfiltration } = usePanelView();
 const flagged = ref(new Set());
 function infiltrating(n) {
-    return (
-        event.value?.name === n ||
-        (card.value?.name === n ? card.value.infiltrationDue : flagged.value.has(n))
-    );
+    return card.value?.name === n ? card.value.infiltrationDue : flagged.value.has(n);
 }
 // Keep EI subscriptions for the focused card. Only sample other visible characters.
 watch(

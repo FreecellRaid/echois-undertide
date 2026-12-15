@@ -25,18 +25,13 @@ const {
     actOnSelection,
     changeProgress,
     progress,
-    event,
+    retryNeeded,
+    retryDream,
 } = usePanelView();
 watch(message, (text) => {
     if (text) window.EI.toast(text);
 });
-const dreaming = computed(() =>
-    Boolean(
-        card.value &&
-        canAct.value &&
-        (card.value.infiltrationDue || event.value?.name === card.value.name),
-    ),
-);
+const dreaming = computed(() => Boolean(card.value?.infiltrationDue && canAct.value));
 const portraits = usePortraits(window.EI, name, message);
 const speed = ref(matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1),
     light = ref(1),
@@ -88,6 +83,14 @@ watch(name, () => {
         </nav>
         <SeaStage :dreaming="dreaming" :portraits="portraits" :speed="speed" :light="light" />
         <TideMeter v-if="card" :count="card.wet.length" />
+        <button
+            v-if="card && canAct && retryNeeded"
+            class="retry"
+            :disabled="busy"
+            @click="retryDream()"
+        >
+            心境已沉底，点击补记碎片和指针
+        </button>
         <aside v-if="!dreaming">
             <header>
                 <small>{{ gm ? '守梦人手记' : '游离者手记' }}</small>
@@ -178,6 +181,16 @@ watch(name, () => {
 <style src="./abyss.css"></style>
 
 <style scoped>
+.retry {
+    position: absolute;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    background: var(--sheet);
+    padding: 10px 20px;
+    border: 1px solid var(--rule);
+}
 #book {
     position: absolute;
     left: 50%;

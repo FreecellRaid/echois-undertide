@@ -10,13 +10,12 @@ export function providePanelView(panel, EI) {
         card = ref(null),
         selected = ref([]);
     const progress = ref({}),
-        event = ref(null),
+        retryNeeded = ref(false),
         wet = ref([]),
         fragment = ref(''),
         story = ref('');
     const busy = ref(false),
-        message = ref(''),
-        pointerStep = ref(1);
+        message = ref('');
     let viewer,
         off,
         revision = 0;
@@ -44,22 +43,15 @@ export function providePanelView(panel, EI) {
             if (version !== revision) return;
         }
         names.value = actors;
-        const [next, room, active] = await Promise.all([
+        const [next, room] = await Promise.all([
             viewing ? panel.character(viewing) : null,
             panel.progress(),
-            panel.infiltration(),
         ]);
         if (version !== revision) return;
-        if (card.value?.request?.id !== next?.request?.id && next?.request)
-            wet.value = [...next.request.aliases];
         wet.value = wet.value.filter((a) => next?.wet.includes(a));
-        if (event.value?.id !== active?.id) {
-            story.value = '';
-            pointerStep.value = 1;
-        }
         card.value = next;
         progress.value = room;
-        event.value = active;
+        retryNeeded.value = panel.needsFragmentRetry(viewing);
         selected.value = panel.selection;
     }
     function reload() {
@@ -97,10 +89,23 @@ export function providePanelView(panel, EI) {
             return panel.watchCharacter(target);
         }
     }
-    function trigger() {
-        return gm.value
-            ? panel.beginInfiltration(name.value, [...wet.value])
-            : panel.requestInfiltration(name.value, [...wet.value]);
+    function submitDream(aliases, text, retry = false) {
+        const target = name.value;
+        return run(async () => {
+            try {
+                if (retry) await panel.retryInfiltration(target);
+                else await panel.settleInfiltration(target, [...aliases], text);
+            } catch (error) {
+                reload();
+                throw error;
+            }
+            if (name.value === target) {
+                story.value = '';
+                wet.value = [];
+                if (panel.actor() === target)
+                    for (const alias of panel.selection) panel.toggleMood(alias);
+            }
+        }, '渗透已结算');
     }
     async function saveFragment() {
         if (gm.value) await panel.saveFragment(name.value, { description: fragment.value.trim() });
@@ -128,11 +133,10 @@ export function providePanelView(panel, EI) {
         busy,
         message,
         progress,
-        event,
+        retryNeeded,
         wet,
         fragment,
         story,
-        pointerStep,
         canAct,
         changeProgress,
         needsInfiltration: panel.needsInfiltration,
@@ -153,40 +157,8 @@ export function providePanelView(panel, EI) {
         actOnSelection: (modifier = 0) =>
             run(() => panel.actOnSelection(card.value, modifier), actionLabel.value + '指令已发送'),
         dry: () => run(() => panel.autoDry(name.value), '晾干完成'),
-        submitDream: (aliases, text, requestId) => {
-            const target = name.value;
-            const active = event.value;
-            return run(
-                async () => {
-                    if (!gm.value) {
-                        await panel.requestInfiltration(target, aliases, text);
-                        if (panel.actor() === target)
-                            for (const alias of panel.selection) panel.toggleMood(alias);
-                        return;
-                    }
-                    if (active && active.name !== target)
-                        throw new Error('请先处理 ' + active.name + ' 的渗透');
-                    const id =
-                        active?.id ||
-                        (await panel.beginInfiltration(target, aliases, text, requestId));
-                    await panel.finishInfiltration(id, { description: text });
-                    if (panel.actor() === target)
-                        for (const alias of panel.selection) panel.toggleMood(alias);
-                },
-                gm.value ? '渗透已结算' : '已交给守梦人',
-            );
-        },
-        startInfiltration: () => run(trigger, gm.value ? '渗透已开始' : '已提交渗透'),
-        finishInfiltration: () =>
-            run(
-                () =>
-                    panel.finishInfiltration(event.value.id, {
-                        description: story.value,
-                        pointerDelta: pointerStep.value,
-                    }),
-                '渗透已结算',
-            ),
-        cancelInfiltration: () => run(() => panel.cancelInfiltration(event.value.id)),
+        submitDream,
+        retryDream: () => submitDream([], '', true),
         updateFragment: (record) => run(() => panel.saveFragment(name.value, record)),
         removeFragment: (id) => run(() => panel.removeFragment(name.value, id)),
         recordFragment: () => run(saveFragment, '已记录碎片'),

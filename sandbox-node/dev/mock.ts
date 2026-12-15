@@ -113,15 +113,15 @@ export function installMock() {
             const paths = Object.keys(batch);
             if (!paths.length || paths.length > 16)
                 throw Object.assign(new Error('批量路径数量无效'), { code: 'TOO_MANY_PATHS' });
-            const roleWrite = paths.every((k) => k.startsWith('角色.'));
-            const next = clone(roleWrite ? presets : state[target]);
+            const next = clone(state[target]);
+            const roles = clone(presets);
             for (const [key, item] of Object.entries(batch)) {
                 if (paths.some((other) => key.startsWith(other + '.')))
                     throw Object.assign(new Error(key), { code: 'INVALID_PATH', path: key });
-                write(next, key, item);
+                write(key.startsWith('角色.') ? roles : next, key, item);
             }
-            if (roleWrite) presets.角色 = next.角色!;
-            else state[target] = next;
+            presets.角色 = roles.角色!;
+            state[target] = next;
             for (const notify of listeners) notify();
         },
         subscribe(path, cb, scope) {

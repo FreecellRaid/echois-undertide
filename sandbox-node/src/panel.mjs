@@ -4,10 +4,8 @@ import {
     roomKeys,
     scopeKey,
     grants,
-    pending,
     fragmentKey,
     playerFragments,
-    requestKey,
     check,
     part,
     token,
@@ -36,11 +34,11 @@ export function moodAction(card, selected) {
 export async function createPanel(ei = window.EI) {
     await ei.ready;
     const storage = createStorage(ei);
-    const { read, write, readRecord, roleField, moodRows } = storage;
+    const { read, write, roleField, moodRows } = storage;
     const commands = createCommands(ei, actor, character, roleField);
     const { send, sendRoll, setMoods, announceFragment } = commands;
     if (ei.isGM) {
-        const defaults = { ...progressDefaults, [scopeKey]: '', [grants]: [], [pending]: '' };
+        const defaults = { ...progressDefaults, [scopeKey]: '', [grants]: [] };
         const missing = {};
         for (const [key, value] of Object.entries(defaults)) {
             // A declared variable may intentionally contain null or an empty string.
@@ -99,11 +97,10 @@ export async function createPanel(ei = window.EI) {
         const viewer = ei.me;
         check((await visibleActors()).includes(name), '无权查看该角色');
         const privateNotes = viewer === name || (await canSeeAll());
-        const [table, records, personal, request] = await Promise.all([
+        const [table, records, personal] = await Promise.all([
             moodRows(name),
             privateNotes ? fragments(name) : [],
             privateNotes ? fragments(name, playerFragments) : [],
-            privateNotes ? readRecord(actorRecordKey(name, requestKey)) : null,
         ]);
         const moods = await Promise.all(
             readList(table).map(async (row) => {
@@ -122,13 +119,12 @@ export async function createPanel(ei = window.EI) {
         return {
             name,
             moods,
-            request,
             fragments: [...records, ...personal],
             wet,
             infiltrationDue: wet.length >= 3,
         };
     }
-    // DK is the sole writer for records and room progression. Serialize local clicks.
+    // Serialize local clicks.
     async function edit(action) {
         gm();
         check(!busy, '上一项操作仍在进行');
@@ -147,7 +143,7 @@ export async function createPanel(ei = window.EI) {
     }
     const offs = [
         ei.subscribe('角色.玩家', changed),
-        ...[...roomKeys, pending, scopeKey].map((k) => ei.subscribe(k, changed, 'scope')),
+        ...[...roomKeys, scopeKey].map((k) => ei.subscribe(k, changed, 'scope')),
     ];
     let cardOffs = [];
     let generation = 0;
@@ -170,7 +166,6 @@ export async function createPanel(ei = window.EI) {
         bind('心境表', refresh);
         bind(fragmentKey, changed);
         bind(playerFragments, changed);
-        cardOffs.push(ei.subscribe(actorRecordKey(name, requestKey), changed, 'scope'));
         const rows = await moodRows(name);
         if (generation !== generationAtStart) return;
         for (const key of new Set(rows.map((r) => r.别名))) bind(key, changed);
@@ -297,16 +292,7 @@ export async function createPanel(ei = window.EI) {
             const [depth, pointer] = await Promise.all([read('梦境深度'), read('梦的指针')]);
             return { 梦境深度: depth, 梦的指针: pointer };
         },
-        ...createInfiltration({
-            ei,
-            storage,
-            commands,
-            visibleActors,
-            canSeeAll,
-            character,
-            fragments,
-            edit,
-        }),
+        ...createInfiltration({ ei, storage, commands, character, fragments }),
         async addPersonalFragment(name, description) {
             check(name === ei.me && !ei.isGM && description.trim(), '请为自己的角色填写碎片');
             const key = path(name, playerFragments);

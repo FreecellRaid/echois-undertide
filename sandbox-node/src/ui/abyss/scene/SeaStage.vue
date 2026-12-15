@@ -19,7 +19,7 @@ import { paintSea, lightWater, swim } from './ocean.js';
 import Silhouette from './Silhouette.vue';
 const props = defineProps({ dreaming: Boolean, portraits: Object, speed: Number, light: Number });
 const { current, gender, source } = props.portraits;
-const { card, selected, toggleMood, canAct, busy, progress, event, wet } = usePanelView();
+const { card, selected, toggleMood, canAct, busy, progress, wet } = usePanelView();
 const sea = ref(),
     rays = ref(),
     foreground = ref(),
@@ -92,7 +92,7 @@ function tick(now) {
     const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
     last = now;
     time += dt;
-    if (!hover.value && event.value?.name !== card.value?.name) {
+    if (!hover.value) {
         phase += (dt * props.speed) / 环绕.周期;
         floorTime += dt * props.speed;
     }
@@ -110,14 +110,6 @@ function tick(now) {
                   m.speed,
               )
             : position(phase + i / fish.value.length, fish.value.length);
-        if (
-            event.value?.aliases.includes(m.别名) &&
-            event.value.name === card.value?.name &&
-            !sinking
-        ) {
-            point.x = 370 + 190 * event.value.aliases.indexOf(m.别名);
-            point.y = 640;
-        }
         const previous = locations.get(m.别名) ?? point;
         const ease = 1 - Math.exp(-dt * 3);
         const x = previous.x + (point.x - previous.x) * ease,

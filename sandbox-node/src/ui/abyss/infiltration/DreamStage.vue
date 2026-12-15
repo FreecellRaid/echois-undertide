@@ -1,33 +1,15 @@
 <script setup>
-import { computed, reactive, watch, ref } from 'vue';
+import { computed, reactive, watch } from 'vue';
 import { usePanelView } from '../../../panelView.js';
 import { 渗透 } from '../scene.config.js';
 import { fishShape, crack } from '../scene/geometry.js';
 const props = defineProps({ offset: String, drafts: Map });
-const { gm, card, event, busy, submitDream, cancelInfiltration } = usePanelView();
-const current = computed(() => (event.value?.name === card.value.name ? event.value : null));
+const { card, busy, submitDream, retryNeeded } = usePanelView();
 const key = card.value.name;
 if (!props.drafts.has(key)) props.drafts.set(key, reactive({ chosen: [], text: '' }));
 const draft = props.drafts.get(key);
-const request = computed(() => {
-    const r = card.value?.request;
-    return r &&
-        typeof r.description === 'string' &&
-        r.description.trim() &&
-        Array.isArray(r.aliases) &&
-        r.aliases.length === 3 &&
-        new Set(r.aliases).size === 3 &&
-        r.aliases.every((a) => card.value.wet.includes(a))
-        ? r
-        : null;
-});
-const chosen = computed(() => current.value?.aliases || request.value?.aliases || draft.chosen);
-const waiting = computed(() => !gm.value && (request.value || current.value));
-
-const blocked = computed(() => gm.value && event.value && !current.value);
-const line = computed(() =>
-    waiting.value ? 渗透.等待 : busy.value ? 渗透.结算 : 渗透.对话[chosen.value.length],
-);
+const chosen = computed(() => draft.chosen);
+const line = computed(() => (busy.value ? 渗透.结算 : 渗透.对话[chosen.value.length]));
 const fish = computed(() =>
     card.value.wet.map((alias, i, all) => {
         const t = (2 * Math.PI * i) / all.length - 0.5;
@@ -46,37 +28,16 @@ function pick(alias) {
     draft.chosen.push(alias);
 }
 async function submit() {
-    if (busy.value || blocked.value) return;
-
-    const req = request.value;
-    const text = current.value?.description || req?.description || draft.text.trim();
-    await submitDream([...chosen.value], text, req?.id);
-    if (card.value?.name === key && (card.value.request || current.value || !draft.chosen.length))
-        draft.text = '';
+    if (busy.value || retryNeeded.value || chosen.value.length !== 3 || !draft.text.trim()) return;
+    await submitDream(chosen.value, draft.text);
 }
 watch(
     () => card.value?.wet ?? [],
     (wet) => {
         if (card.value?.name !== key) return;
-        draft.chosen = draft.chosen.filter((a) => wet.includes(a));
-    },
-    { immediate: true },
-);
-const attempted = ref('');
-watch(
-    () => [request.value?.id, busy.value, blocked.value, current.value?.id],
-    () => {
-        if (
-            !gm.value ||
-            busy.value ||
-            blocked.value ||
-            current.value ||
-            !request.value ||
-            attempted.value === request.value.id
-        )
-            return;
-        attempted.value = request.value.id;
-        submit();
+        const remaining = draft.chosen.filter((a) => wet.includes(a));
+        if (draft.chosen.length && !remaining.length) draft.text = '';
+        draft.chosen = remaining;
     },
     { immediate: true },
 );
@@ -115,11 +76,6 @@ watch(
             <template v-if="chosen.length < 3">
                 <p>选择三个潮湿心境　{{ chosen.length }} / 3</p>
             </template>
-            <p v-else-if="waiting">已交给守梦人</p>
-            <p v-else-if="blocked">等待 {{ event.name }} 的渗透结算</p>
-            <template v-else-if="current?.phase === '结算中' || request || current?.description">
-                <button v-if="!busy" @click="submit">继续结算</button>
-            </template>
             <template v-else>
                 <textarea
                     v-model="draft.text"
@@ -127,21 +83,12 @@ watch(
                     rows="2"
                     aria-label="怪诞碎片"
                     placeholder="写下怪诞碎片"
+                    @keydown.enter.exact.prevent="!$event.isComposing && submit()"
                 />
-                <button :disabled="busy || !draft.text.trim()" @click="submit">沉入</button>
+                <button :disabled="busy || retryNeeded || !draft.text.trim()" @click="submit">
+                    沉入
+                </button>
             </template>
-
-            <button
-                v-if="
-                    gm &&
-                    current?.phase === '叙事中' &&
-                    current.aliases.some((a) => !card.wet.includes(a)) &&
-                    !busy
-                "
-                @click="cancelInfiltration"
-            >
-                湿格已改变，重新选择
-            </button>
         </div>
     </section>
 </template>

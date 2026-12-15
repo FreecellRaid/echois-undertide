@@ -3,7 +3,6 @@ const progressDefaults = { 梦境深度: 4, 梦的指针: 0 };
 const roomKeys = Object.keys(progressDefaults);
 const scopeKey = '潮汐角色范围';
 const grants = '潮汐全览角色';
-const pending = '潮汐当前渗透';
 
 function check(value, message) {
     if (!value) throw new Error(message);
@@ -35,7 +34,6 @@ function actorRecordKey(actor, kind) {
 }
 const fragmentKey = '潮汐怪诞碎片';
 const playerFragments = '潮汐玩家碎片';
-const requestKey = '潮汐渗透提议';
 function optionalValue(value) {
     return value === '未知变量' || value === '??' ? undefined : value;
 }
@@ -52,10 +50,8 @@ export {
     roomKeys,
     scopeKey,
     grants,
-    pending,
     fragmentKey,
     playerFragments,
-    requestKey,
     check,
     part,
     token,
@@ -69,10 +65,6 @@ export function createStorage(ei) {
     const read = async (key) => optionalValue(await ei.read(key, 'scope'));
     const write = (key, value) =>
         ei.assign(key, value && typeof value === 'object' ? JSON.stringify(value) : value, 'scope');
-    async function readRecord(key) {
-        const value = await read(key);
-        return typeof value === 'string' && value ? JSON.parse(value) : value;
-    }
     async function roleField(key) {
         const value = optionalValue(await ei.read(key));
         if (value != null || !ei.parse || /[{}$]/u.test(key)) return value;
@@ -115,5 +107,5 @@ export function createStorage(ei) {
         if (!rows.length && raw) throw Error(name + ' 的心境表无法读取');
         return rows;
     }
-    return { read, write, readRecord, roleField, moodRows };
+    return { read, write, roleField, moodRows };
 }
