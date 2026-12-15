@@ -8,6 +8,7 @@ const { gm, canAct, busy, card, fragment, recordFragment, updateFragment, remove
 const editing = ref(null);
 const deleting = ref(null);
 const list = ref(null);
+const entry = ref(null);
 const canEdit = (item) => gm.value && item.source !== '玩家';
 
 watch(
@@ -38,7 +39,12 @@ async function save() {
         editing.value = null;
 }
 async function add() {
-    if (busy.value || !fragment.value.trim()) return;
+    if (busy.value) return;
+    if (!fragment.value.trim()) {
+        entry.value?.focus();
+        window.EI.toast('请先写下怪诞的细节');
+        return;
+    }
     await recordFragment();
     if (!fragment.value) list.value?.scrollTo({ top: list.value.scrollHeight });
 }
@@ -94,8 +100,10 @@ async function add() {
                 </template>
             </article>
         </div>
-        <form v-if="canAct" @submit.prevent="add">
+        <!-- Sandboxed frames can block native form submission before the submit event. -->
+        <div v-if="canAct">
             <textarea
+                ref="entry"
                 v-model="fragment"
                 aria-label="新怪诞"
                 placeholder="写下怪诞的细节"
@@ -103,11 +111,11 @@ async function add() {
                 :disabled="busy"
                 @keydown.enter.exact.prevent="!$event.isComposing && add()"
             />
-            <button class="gold add" :disabled="busy || !fragment.trim()">
+            <button type="button" class="gold add" :disabled="busy" @click="add">
                 <Solar icon="stars" />
                 添加怪诞
             </button>
-        </form>
+        </div>
     </section>
 </template>
 
