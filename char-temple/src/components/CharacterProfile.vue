@@ -154,7 +154,7 @@ const anchor = field("anchor");
 
 .anchor-fields {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
     gap: 0 12px;
 }
 .anchor-status-field {
@@ -189,15 +189,16 @@ const anchor = field("anchor");
         min-height: calc(3lh + 18px);
     }
 }
-.anchor-status-menu {
+:global(.anchor-status-menu) {
     z-index: 6;
-    min-width: var(--reka-select-trigger-width);
+    width: var(--reka-select-trigger-width);
     max-height: var(--reka-select-content-available-height);
     background: var(--sheet);
     color: var(--ink);
     border: 1px solid var(--rule);
 }
 .anchor-status-option {
+    width: 100%;
     cursor: pointer;
     padding: 7px 10px;
     background-color: var(--sheet);
