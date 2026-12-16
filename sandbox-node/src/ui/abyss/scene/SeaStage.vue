@@ -1,6 +1,6 @@
 <script setup>
 import { 人物, 光照, 心境鱼, 成长圈, 环绕, 沉底, 碎片 } from '../scene.config.js';
-import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue';
+import { computed, toRef, ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import { usePanelView } from '../../../panelView.js';
 import {
     fishPaint,
@@ -18,9 +18,19 @@ import WaveRing from './WaveRing.vue';
 import { useLight } from './useLight.js';
 import { paintSea, lightWater, swim } from './ocean.js';
 import Silhouette from './Silhouette.vue';
-const props = defineProps({ dreaming: Boolean, portraits: Object, speed: Number, light: Number });
+const props = defineProps({
+    card: Object,
+    settings: Boolean,
+    dreaming: Boolean,
+    portraits: Object,
+    speed: Number,
+    light: Number,
+});
 const { current, gender, source } = props.portraits;
-const { card, selected, toggleMood, canAct, busy, progress, wet } = usePanelView();
+const card = toRef(props, 'card');
+const { selected: selection, toggleMood, canAct, busy, progress, wet: chosenWet } = usePanelView();
+const selected = computed(() => (props.settings ? [] : selection.value));
+const wet = computed(() => (props.settings ? [] : chosenWet.value));
 const sea = ref(),
     rays = ref(),
     foreground = ref(),
@@ -56,7 +66,7 @@ const drafts = new Map();
 watch(
     () => [card.value?.name, props.dreaming],
     ([name, active]) => {
-        if (name && !active) drafts.delete(name);
+        if (name && !active && !props.settings) drafts.delete(name);
         if (active) hover.value = crackHover.value = pinned.value = null;
     },
 );
@@ -160,7 +170,7 @@ onBeforeUnmount(() => {
     off?.();
 });
 async function choose(m, click) {
-    if (!canAct.value || busy.value) return;
+    if (props.settings || !canAct.value || busy.value) return;
     if (m.state !== 2 || selected.value.includes(m.别名)) {
         const start = click.currentTarget.getBoundingClientRect();
         const adding = !selected.value.includes(m.别名);

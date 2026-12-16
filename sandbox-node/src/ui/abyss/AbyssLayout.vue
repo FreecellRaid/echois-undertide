@@ -2,15 +2,15 @@
 import { 海水 } from './scene.config.js';
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { usePanelView } from '../../panelView.js';
-import { usePortraits } from './portraits/portraits.js';
+import { useSettings } from './settings/settings.js';
 import ActorFaces from './ActorFaces.vue';
 import Solar from './components/Solar.vue';
 import ArtSettings from './portraits/ArtSettings.vue';
 import SeaStage from './scene/SeaStage.vue';
-import ScopeSettings from '../shared/ScopeSettings.vue';
 import DryingActions from '../shared/DryingActions.vue';
 import TideMeter from './infiltration/TideMeter.vue';
 import JournalFragments from './JournalFragments.vue';
+const view = usePanelView();
 const {
     gm,
     name,
@@ -27,17 +27,21 @@ const {
     progress,
     retryNeeded,
     retryDream,
-} = usePanelView();
+} = view;
 watch(message, (text) => {
     if (text) window.EI.toast(text);
 });
-const dreaming = computed(() => Boolean(card.value?.infiltrationDue && canAct.value));
-const portraits = usePortraits(window.EI, name, message);
+
 const speed = ref(matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1),
     light = ref(1),
     modifier = ref(0),
     scale = ref(1),
     showFragments = ref(false);
+const settings = useSettings(view, speed, light);
+const { draft, editing, portraits, saving, toggle, sceneCard } = settings;
+const dreaming = computed(
+    () => !editing.value && Boolean(card.value?.infiltrationDue && canAct.value),
+);
 const picks = computed(() =>
     selected.value.map((a) => card.value?.moods.find((m) => m.别名 === a)).filter(Boolean),
 );
@@ -72,26 +76,33 @@ watch(name, () => {
 <template>
     <main id="book" :style="{ transform: 'translate(-50%,-50%) scale(' + scale + ')' }">
         <nav class="rail" aria-label="角色">
-            <div v-if="gm" class="tools">
-                <ScopeSettings>
+            <div class="tools">
+                <button :disabled="busy || saving" @click="toggle">
                     <Solar icon="settings" />
-                    设置
-                </ScopeSettings>
-                <ArtSettings :portraits="portraits" v-model:speed="speed" v-model:light="light" />
+                    {{ editing ? '返回' : '设置' }}
+                </button>
             </div>
-            <ActorFaces />
+            <ActorFaces :settings="settings" />
         </nav>
-        <SeaStage :dreaming="dreaming" :portraits="portraits" :speed="speed" :light="light" />
-        <TideMeter v-if="card" :count="card.wet.length" />
+        <SeaStage
+            :dreaming="dreaming"
+            :settings="editing"
+            :card="sceneCard"
+            :portraits="portraits"
+            :speed="draft?.speed ?? speed"
+            :light="draft?.light ?? light"
+        />
+        <TideMeter v-if="sceneCard" :count="sceneCard.wet.length" />
+        <ArtSettings v-if="editing" :settings="settings" />
         <button
-            v-if="card && canAct && retryNeeded"
+            v-if="!editing && card && canAct && retryNeeded"
             class="retry"
             :disabled="busy"
             @click="retryDream()"
         >
             心境已沉底，点击补记碎片和指针
         </button>
-        <aside v-if="!dreaming">
+        <aside v-if="!editing && !dreaming">
             <header>
                 <small>{{ gm ? '守梦人手记' : '游离者手记' }}</small>
                 <h1>{{ name || '潮汐之下' }}</h1>
@@ -174,8 +185,6 @@ watch(name, () => {
             </template>
             <p v-else>{{ names.length ? '正在读取角色…' : '等待角色加入' }}</p>
         </aside>
-        <!-- Keep dialog teleport anchors separate from the journal when it unmounts. -->
-        <div id="book-overlays" style="display: contents"></div>
     </main>
 </template>
 <style src="./abyss.css"></style>
@@ -213,6 +222,8 @@ aside {
 }
 
 .rail {
+    position: relative;
+    z-index: 12;
     align-items: center;
     padding-left: 22px;
 }

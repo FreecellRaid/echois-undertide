@@ -32,6 +32,7 @@ pnpm run dev:abyss
 | 颜色、位置、游动、色散、对话         | [scene.config.js](src/ui/abyss/scene.config.js)，参数表见 [README](README.md#调整画面)                                                                 |
 | 海底绘制和交互                       | [scene](src/ui/abyss/scene/) 中 SeaStage 管图层与帧循环，geometry 管几何，ocean 画海水与小鱼，useLight 管输入                                          |
 | 反色场景、渗透对话、底部进度         | [infiltration](src/ui/abyss/infiltration/) 中 DreamStage 和 TideMeter                                                                                  |
+| 深海设置与范围 | [settings](src/ui/abyss/settings/) 管理草稿、批量保存及两处共用的角色选择框，权限计算见 [scope.mjs](src/core/scope.mjs) |
 | 立绘表及预览                         | [portraits](src/ui/abyss/portraits/)。角色立绘、默认立绘、性别剪影依次回退                                                                             |
 | 弹层与图标                           | [components](src/ui/abyss/components/) 封装 Reka 和 Solar。新图标还要加入 Vite 的双色图标列表                                                          |
 
@@ -66,7 +67,7 @@ Vite 生成入口和 JS、CSS，官方 CLI 再内联成单文件。不要直接�
 
 真实房间验收会产生聊天记录或修改角色数据。使用测试角色，先记录初始状态，依次核对以下行为。
 
-- DK 能切换角色并设置可见范围，PL 查看他人时无法代骰或结算。
+- DK 从渗透场景进入设置，验证左侧增删、右侧下拉快捷项与角色名单、切角保留立绘草稿、保存和放弃。NPC 不显示可见范围。未设置权限的 PL 沿用原有 PC 范围，查看他人时无法代骰或结算，调整本机画面不写房间变量。
 - 普通场景混选干湿心境，核对首项动作、保留项和发言身份。
 - 核对三条指令已更新，潮汐池属性上限为 3。三格沉底后晾干应全部变为湿格，进度为 0/3（无其他湿格时）。刷新后仍可风干，恢复正常并再次检定后重新计数。
 - 第三个潮汐池湿格触发反色头像和渗透，成长圈湿格不计入。

@@ -1,3 +1,4 @@
+import { visibleNames } from './core/scope.mjs';
 import {
     createStorage,
     progressDefaults,
@@ -91,11 +92,21 @@ export async function createPanel(ei = window.EI) {
         const rule = config.viewers.find((r) => r.viewer === viewer);
         const all = ei.isGM || (!rule && (await canSeeAll()));
         check(viewer === ei.me, '观看角色已切换');
-        return rendered.filter((n) => all || (rule ? rule.names.includes(n) : pcs.includes(n)));
+        return ei.isGM ? rendered : visibleNames({ pcs, rendered }, rule, all);
     }
     async function character(name = actor()) {
+        return readCard(name, visibleActors);
+    }
+    async function previewCharacter(name) {
+        return readCard(name, async () => {
+            gm();
+            const { pcs, npcs } = await rosterConfig();
+            return [...pcs, ...npcs];
+        });
+    }
+    async function readCard(name, allowed) {
         const viewer = ei.me;
-        check((await visibleActors()).includes(name), '无权查看该角色');
+        check((await allowed()).includes(name), '无权查看该角色');
         const privateNotes = viewer === name || (await canSeeAll());
         const [table, records, personal] = await Promise.all([
             moodRows(name),
@@ -113,7 +124,7 @@ export async function createPanel(ei = window.EI) {
                 return { ...row, state: Number(state) };
             }),
         );
-        check(viewer === ei.me && (await visibleActors()).includes(name), '观看权限已改变');
+        check(viewer === ei.me && (await allowed()).includes(name), '观看权限已改变');
         // Only ordinary pool wets count toward infiltration. Resurfaced moods can still dry.
         const wet = moods.filter((m) => m.区域 === 'pool' && m.state === 1).map((m) => m.别名);
         return {
@@ -201,9 +212,10 @@ export async function createPanel(ei = window.EI) {
                 states.filter((state) => state === 1 || state === '1').length >= 3
             );
         },
+        previewCharacter,
         async scopeSettings() {
             gm();
-            return rosterConfig();
+            return { ...(await rosterConfig()), overview: readList(await read(grants)) };
         },
         setScope(viewer, names) {
             return edit(async () => {

@@ -141,6 +141,7 @@ export function providePanelView(panel, EI) {
         changeProgress,
         needsInfiltration: panel.needsInfiltration,
         scopeSettings: panel.scopeSettings,
+        previewCharacter: panel.previewCharacter,
         setScope: panel.setScope,
         selectActor: (target) => run(() => switchTo(target)),
         toggleMood: (alias) =>

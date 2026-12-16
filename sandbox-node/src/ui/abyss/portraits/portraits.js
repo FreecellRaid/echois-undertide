@@ -1,5 +1,5 @@
 import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue';
-const table = '潮汐角色立绘',
+export const table = '潮汐角色立绘',
     fallback = '潮汐默认立绘';
 const imageWarning = '立绘加载失败，已使用备用形象';
 const fields = ['角色', '图片', '缩放', '横向偏移', '纵向偏移'];
@@ -7,7 +7,7 @@ const empty = (value) => value == null || value === '未知变量' || value === 
 export function portraitRow(name) {
     return { 角色: name, 图片: '', 缩放: 1, 横向偏移: 0, 纵向偏移: 0 };
 }
-async function readRows(ei) {
+export async function readRows(ei) {
     const raw = await ei.read(table);
     if (empty(raw) || raw === '') return [];
     if (Array.isArray(raw)) return [...raw];
@@ -30,11 +30,10 @@ async function readRows(ei) {
     if (!Array.isArray(parsed)) throw Error('请检查潮汐角色立绘表格');
     return parsed;
 }
-export function usePortraits(ei, name, message) {
+export function usePortraits(ei, name, message, preview) {
     const rows = ref([]),
         defaultImage = ref(''),
-        gender = ref(''),
-        preview = ref(null);
+        gender = ref('');
     const current = computed(
         () =>
             preview.value?.row ??
@@ -62,7 +61,6 @@ export function usePortraits(ei, name, message) {
         async (n) => {
             offGender?.();
             gender.value = '';
-            preview.value = null;
             if (!n) return;
             const key = '角色.' + n + '.性别';
             offGender = ei.subscribe(key, (value) => (gender.value = value));
@@ -124,18 +122,5 @@ export function usePortraits(ei, name, message) {
         offGender?.();
         if (source.value) URL.revokeObjectURL(source.value);
     });
-    async function save(row, image) {
-        if (!ei.isGM) throw Error('仅 DK 可配置立绘');
-        const patch = { [fallback]: image };
-        if (row.角色) {
-            const list = await readRows(ei);
-            const i = list.findIndex((r) => r.角色 === row.角色);
-            if (i < 0) list.push({ ...row });
-            else list[i] = { ...row };
-            patch[table] = list;
-        }
-        await ei.assign(patch);
-        await refresh();
-    }
-    return { rows, defaultImage, current, gender, source, preview, save };
+    return { rows, defaultImage, current, gender, source, refresh };
 }
