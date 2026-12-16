@@ -1,6 +1,6 @@
 # 潮汐之下沙盒节点 · 开发交接
 
-2026-12-14 整理。主界面是深海手记，简版保留独立入口和作品绑定。两版使用同一套面板逻辑。这次只整理本地工程，没有发布新版本。
+2026-12-16 整理。主界面是深海手记，简版保留独立入口和作品绑定。两版使用同一套面板逻辑。这次只整理本地工程，没有发布新版本。
 
 ## 接手后的第一次运行
 
@@ -13,28 +13,25 @@ pnpm run verify
 pnpm run dev:abyss
 ```
 
-打开 Vite 打印的地址，默认是 DK。地址加 `?view=pl` 切换为 PL。简版用 `pnpm dev`。开发样例一开始就有三个潮汐池湿格，深海版直接进入渗透是预期行为。用 DK 点击三条鱼，输入碎片并点「沉入」，就能看到普通海底。刷新会重置模拟数据。
+打开 Vite 打印的地址，默认是 DK。地址加 `?view=pl` 切换为 PL。简版用 `pnpm dev`。开发样例默认显示普通海底。仅在本地预览控制台执行 `await EI.st('阿遥','认路=1,门外=1,回信=1')` 可触发渗透，刷新会重置模拟数据。
 
 两版使用独立的 Vite 预构建缓存。可在两个终端分别运行 `pnpm run dev --port 5173` 和 `pnpm run dev:abyss --port 5174`。每个预览页的模拟数据相互独立。开启两个本地标签页无法验证跨客户端同步。开发时仅在宿主没有提供 EI 的情况下安装 [mock](dev/mock.ts)，样例角色来自 [fixture](dev/fixture.ts)。正式构建使用回声岛提供的 EI 和 Vue。
 
 ## 按改动目标找文件
 
-| 目标                                 | 从这里开始                                                                                                                                             |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 增加面板能力、调整观看者权限或订阅   | [panel.mjs](src/panel.mjs) 的 createPanel。两个界面与测试共用这个入口                                                                                  |
-| 角色变量路径、兼容旧数据、读取心境表 | [core/storage.mjs](src/core/storage.mjs)                                                                                                               |
-| 检定、风干、晾干、碎片公告和属性写入 | [core/commands.mjs](src/core/commands.mjs)。选中顺序和动作判断在 panel.mjs 的 moodAction                                                               |
-| 渗透结算、失败补记                 | [core/infiltration.mjs](src/core/infiltration.mjs)                                                                                                     |
-| Vue 状态、刷新、切角、操作回调       | [panelView.js](src/panelView.js)。组件通过 usePanelView() 取共享实例                                                                                   |
-| 更换整套布局                         | [vite.config.mjs](vite.config.mjs) 按模式解析 @layout。简版走 [ui/index.js](src/ui/index.js)，深海版走 [AbyssLayout.vue](src/ui/abyss/AbyssLayout.vue) |
-| 简版与两版共用组件                   | [card](src/ui/card/) 放简版，范围设置、晾干和碎片记录在 [shared](src/ui/shared/)                                                                       |
-| 深海版头像及反色条件                 | [ActorFaces.vue](src/ui/abyss/ActorFaces.vue)                                                                                                          |
-| 颜色、位置、游动、色散、对话         | [scene.config.js](src/ui/abyss/scene.config.js)，参数表见 [README](README.md#调整画面)                                                                 |
-| 海底绘制和交互                       | [scene](src/ui/abyss/scene/) 中 SeaStage 管图层与帧循环，geometry 管几何，ocean 画海水与小鱼，useLight 管输入                                          |
-| 反色场景、渗透对话、底部进度         | [infiltration](src/ui/abyss/infiltration/) 中 DreamStage 和 TideMeter                                                                                  |
-| 深海设置与范围 | [settings](src/ui/abyss/settings/) 管理草稿、批量保存及两处共用的角色选择框，权限计算见 [scope.mjs](src/core/scope.mjs) |
-| 立绘表及预览                         | [portraits](src/ui/abyss/portraits/)。角色立绘、默认立绘、性别剪影依次回退                                                                             |
-| 弹层与图标                           | [components](src/ui/abyss/components/) 封装 Reka 和 Solar。新图标还要加入 Vite 的双色图标列表                                                          |
+| 改动目标                 | 文件                                                                                                                                                                                                                                  |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 入口、操作权限和选择列表 | [panel.ts](src/panel.ts) 组装两版共用的无头面板                                                                                                                                                                                       |
+| 平台 I/O                 | [platform](src/platform/) 中 storage 处理房间字段和心境表，settings 管理设置与立绘，subscriptions 管理订阅，commands 负责聊天、属性和晾干指令                                                                                         |
+| 数据模型                 | [models.ts](src/types/models.ts) 定义角色快照、心境、碎片、权限与立绘                                                                                                                                                                 |
+| 规则和操作               | [domain](src/domain/) 下 character、scope、mood、infiltration、fragments、progress 分别负责角色读取、权限、检定、渗透、碎片和进度                                                                                                     |
+| 会话与表单               | [composables](src/composables/) 中 useSession 管切角和刷新，useCheck 管本地选择，useInfiltration 管按角色隔离的草稿，useFragments 管编辑动作，useSettings 和 usePortraits 管预览和保存                                                |
+| 文案与宿主协议           | [resources](src/resources/) 中 labels.json 是界面文案，messages.json 是操作反馈，fields.json 是平台和角色卡约定。修改文案时保留协议值                                                                                                 |
+| 两版入口                 | [CardLayout.vue](src/ui/card/CardLayout.vue)、[AbyssLayout.vue](src/ui/abyss/AbyssLayout.vue)                                                                                                                                         |
+| 头像与渗透标记           | [roster](src/ui/abyss/roster/) 中 ActorList、ActorAvatar、ActorAdd 与 useInfiltrationFlags                                                                                                                                            |
+| 手记与设置               | [journal](src/ui/abyss/journal/) 下的 Check、Fragments、Progress，以及 [settings](src/ui/abyss/settings/) 下的 SettingsPanel、PortraitSettings、ActorPicker。共用 JournalHeader 和 [ActionBar](src/ui/abyss/components/ActionBar.vue) |
+| 画面和动画               | [config.ts](src/ui/abyss/config.ts) 配置参数。[scene](src/ui/abyss/scene/) 中 SeaStage 组合立绘、裂痕、气泡和鱼群，useOcean 管帧循环，geometry 管几何，ocean 负责绘制，useLight 处理输入                                              |
+| 渗透与底部进度           | [infiltration](src/ui/abyss/infiltration/) 中 DreamStage 和 TideMeter                                                                                                                                                                 |
 
 [main.ts](src/main.ts) 创建一次面板并暴露 `window.undertidePanel` 这个 Promise。[App.vue](src/App.vue) 负责注入与挂载。新增界面组件时从布局组合，专属样式写入组件的 scoped CSS。保留各版全局样式表处理主题变量及基础样式。
 
@@ -42,7 +39,7 @@ pnpm run dev:abyss
 
 - 以观看者 `EI.me` 判断本人。PL 切换头像只是查看，不能替他人操作。DK 选定目标后用 `%角色名%` 前缀代发。渲染范围与单个观看者的授权取交集，能查看角色卡不代表能查看私人碎片。前端过滤不能代替宿主权限。
 - 角色数据按字段读取。先取 `角色.角色名.心境表`，再用别名读取属性。原句可以重复。状态 0 为干燥，1 为潮湿，2 为沉底，3 为沉底后晾干得到的湿格。只有潮汐池状态 1 计入渗透。心境表兼容数组、JSON 和按行取单元格，行号从 1 开始。宿主的未知变量占位符处理见[房间联调记录](../.codex/sandbox-room-debugging.md)。
-- 沙盒局部变量保存梦境深度、梦的指针、角色范围、全览授权、立绘。DK 初始化仅补缺失值。场景类型、节拍和夜次不持久化。角色属性通过 EI.st 更新。[碎片读写](src/core/fragments.mjs) 统一使用角色变量「怪诞碎片」，原生表格只有「描述」一列。本人可添加，DK 可增删改及撤销。不迁移旧变量。
+- 沙盒局部变量保存梦境深度、梦的指针、角色范围、全览授权、立绘。DK 初始化仅补缺失值。场景类型、节拍和夜次不持久化。角色属性通过 EI.st 更新。[碎片读写](src/domain/fragments.ts) 统一使用角色变量 `fragments`，原生表格只有 `description` 一列。本人可添加，DK 可增删改及撤销。不迁移旧变量。首次在旧房间使用前核对[字段对照表](README.md#房间配置)，尤其是进度和可见范围。
 - 一次只实时订阅当前角色以控制 32 路订阅预算。其他可见角色约每 6 秒检查一次潮汐池，隐藏时暂停。头像提示可能稍有延迟。不要在头像扫描中发起结算。
 - 检定和风干共用选择列表。首项潮湿只风干第一项，首项干燥只检定干燥项，空选硬撑。晾干单击执行，无弹窗。依次处理 wet、sunk 两阶段，按角色属性回写续批。若超时，先核对聊天记录和角色卡，沉底阶段仅用 `.dry sunk` 续跑，避免把本夜刚浮上来的湿格再次晾干。指令由房间规则脚本裁定，沙盒收到数据更新后重读。
 
