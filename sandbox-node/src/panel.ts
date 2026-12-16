@@ -1,3 +1,4 @@
+import messages from './resources/messages.json' with { type: 'json' };
 import { createFragments } from './domain/fragments.ts';
 import { createScope } from './domain/scope.ts';
 import { createCharacters } from './domain/character.ts';
@@ -5,21 +6,13 @@ import { createProgress } from './domain/progress.ts';
 import { subscribePanel } from './platform/subscriptions.ts';
 import { moodAction } from './domain/mood.ts';
 import type { Card } from './types/models.ts';
-import {
-    createStorage,
-    progressDefaults,
-    scopeKey,
-    grants,
-    check,
-    optionalValue,
-    part,
-    token,
-} from './platform/storage.ts';
+import { initializeSandbox, createStorage, check, part, token } from './platform/storage.ts';
 import { createCommands } from './platform/commands.ts';
 import { createInfiltration } from './domain/infiltration.ts';
 
 export async function createPanel(ei = window.EI) {
     await ei.ready;
+    await initializeSandbox(ei);
     const storage = createStorage(ei);
     const listeners = new Set<() => void>();
     const changed = () => {
@@ -28,18 +21,8 @@ export async function createPanel(ei = window.EI) {
     const scope = createScope(ei, storage, edit, gm, changed);
     const { visibleActors, canSeeAll } = scope;
     const { roleField } = storage;
-    const commands = createCommands(ei, actor, (name) => character(name), roleField);
+    const commands = createCommands(ei, actor, (name) => cards.character(name), roleField);
     const { send, sendRoll, setMoods, announceFragment } = commands;
-    if (ei.isGM) {
-        const defaults = { ...progressDefaults, [scopeKey]: '', [grants]: [] };
-        const missing: Record<string, EIJson> = {};
-        for (const [key, value] of Object.entries(defaults)) {
-            // A declared variable may intentionally contain null or an empty string.
-            if (Object.hasOwn(ei.localVariables ?? {}, key)) continue;
-            if (optionalValue(await ei.read(key, 'scope')) == null) missing[key] = value;
-        }
-        if (Object.keys(missing).length) await ei.assign(missing, 'scope');
-    }
     let target = '';
     let identity = ei.me;
     let selected: string[] = [];
@@ -57,12 +40,12 @@ export async function createPanel(ei = window.EI) {
         return ei.isGM ? target : ei.me;
     }
     function gm() {
-        check(ei.isGM, '此操作需要 DK');
+        check(ei.isGM, messages.gmRequired);
     }
     // Serialize local clicks.
     async function edit<T>(action: () => Promise<T>, allowSelf = false) {
         if (!allowSelf) gm();
-        check(!busy, '上一项操作仍在进行');
+        check(!busy, messages.busy);
         busy = true;
         try {
             return await action();
@@ -110,17 +93,15 @@ export async function createPanel(ei = window.EI) {
         clearSelection() {
             actor();
             selected = [];
-            changed();
         },
         toggleMood(alias: string) {
-            check(actor(), '请先选择角色');
+            check(actor(), messages.chooseActor);
             token(alias);
             if (selected.includes(alias)) selected = selected.filter((a) => a !== alias);
             else {
-                check(selected.length < 3, '最多选择三个心境');
+                check(selected.length < 3, messages.pickLimit);
                 selected.push(alias);
             }
-            changed();
         },
         roll({ modifier = 0, extraWet }: { modifier?: number; extraWet?: string } = {}) {
             actor();
@@ -128,13 +109,12 @@ export async function createPanel(ei = window.EI) {
         },
         actOnSelection(card: Card, modifier = 0) {
             const name = actor();
-            check(name && name === card?.name, '请确认当前角色');
+            check(name && name === card?.name, messages.confirmActor);
             const action = moodAction(card, selected);
-            check(action, '请取消已失效的心境');
+            check(action, messages.invalidSelection);
             if (action.wind) send('.wind ' + token(action.aliases[0]));
             else sendRoll(action.aliases, action.aliases.length ? modifier : 0);
             selected = selected.filter((a) => !action.aliases.includes(a));
-            changed();
         },
         wind(alias: string) {
             send('.wind ' + token(alias));

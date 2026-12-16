@@ -1,36 +1,37 @@
-<script setup>
+<script setup lang="ts">
+import labels from '../../resources/labels.json' with { type: 'json' };
+
+import type { VisibilityMode } from '../../types/models.ts';
 import { computed, ref } from 'vue';
-import { usePanelView } from '../../panelView.js';
+import { usePanelView } from '../../composables/panel.ts';
 
 const { scopeSettings, setScope } = usePanelView();
-const dialog = ref(null),
-    settings = ref(null),
+const dialog = ref<HTMLDialogElement | null>(null),
+    settings = ref<Awaited<ReturnType<typeof scopeSettings>> | null>(null),
     viewer = ref(''),
-    mode = ref('default');
-const checked = ref([]),
+    mode = ref<VisibilityMode>('default');
+const checked = ref<string[]>([]),
     error = ref(''),
     saving = ref(false);
 const options = computed(() =>
-    viewer.value ? settings.value.rendered : [...settings.value.pcs, ...settings.value.npcs],
+    viewer.value ? settings.value!.rendered : [...settings.value!.pcs, ...settings.value!.npcs],
 );
 function loadSelection() {
-    const { config, pcs } = settings.value;
-    const saved = viewer.value
-        ? config.viewers.find((r) => r.viewer === viewer.value)?.names
-        : config.room;
+    const { config, pcs } = settings.value!;
     const rule = config.viewers.find((r) => r.viewer === viewer.value);
+    const saved = viewer.value ? rule?.names : config.room;
     mode.value = rule?.mode ?? (saved == null ? 'default' : 'custom');
     checked.value = [...(saved ?? pcs)];
     error.value = '';
 }
 async function open() {
-    dialog.value.showModal();
+    dialog.value?.showModal();
     try {
         settings.value = await scopeSettings();
         viewer.value = '';
         loadSelection();
     } catch (e) {
-        error.value = e.message;
+        error.value = (e as Error).message;
     }
 }
 async function save() {
@@ -41,51 +42,57 @@ async function save() {
             mode.value === 'custom' ? checked.value.filter((n) => options.value.includes(n)) : null,
             mode.value,
         );
-        dialog.value.close();
+        dialog.value?.close();
     } catch (e) {
-        error.value = e.message;
+        error.value = (e as Error).message;
     } finally {
         saving.value = false;
     }
 }
 </script>
 <template>
-    <button @click="open"><slot>设置</slot></button>
-    <dialog ref="dialog" aria-label="角色范围设置">
+    <button @click="open">
+        <slot>{{ labels.settings }}</slot>
+    </button>
+    <dialog ref="dialog" :aria-label="labels.scope">
         <div class="settings-fields">
-            <h2>角色范围设置</h2>
+            <h2>{{ labels.scope }}</h2>
             <template v-if="settings">
                 <label>
-                    调整范围
+                    {{ labels.editScope }}
                     <select v-model="viewer" @change="loadSelection">
-                        <option value="">房间头像栏</option>
+                        <option value="">{{ labels.roster }}</option>
                         <option v-for="pc in settings.pcs" :key="pc" :value="pc">
-                            {{ pc }}可查看的角色
+                            {{ pc }}{{ labels.visibleSuffix }}
                         </option>
                     </select>
                 </label>
                 <label>
-                    显示范围
+                    {{ labels.visibility }}
                     <select v-model="mode">
-                        <option value="default">{{ viewer ? '默认' : '自动包含全部 PC' }}</option>
-                        <option v-if="viewer" value="all">所有</option>
-                        <option v-if="viewer" value="pc">仅 PC</option>
-                        <option value="custom">自选角色</option>
+                        <option value="default">
+                            {{ viewer ? labels.defaultRule : labels.automatic }}
+                        </option>
+                        <option v-if="viewer" value="all">{{ labels.all }}</option>
+                        <option v-if="viewer" value="pc">{{ labels.pcOnly }}</option>
+                        <option value="custom">{{ labels.custom }}</option>
                     </select>
                 </label>
                 <fieldset v-if="mode === 'custom'">
-                    <legend>自选角色</legend>
+                    <legend>{{ labels.custom }}</legend>
                     <label v-for="n in options" :key="n">
                         <input type="checkbox" :value="n" v-model="checked" />
                         {{ n }} · {{ settings.pcs.includes(n) ? 'PC' : 'NPC' }}
                     </label>
                 </fieldset>
-                <p v-if="viewer">可授权的角色来自房间头像栏。要开放 NPC，请先将其加入头像栏。</p>
+                <p v-if="viewer">{{ labels.scopeHelp }}</p>
             </template>
             <p v-if="error" role="alert">{{ error }}</p>
             <footer>
-                <button type="button" @click="dialog.close()">关闭</button>
-                <button type="button" :disabled="saving || !settings" @click="save">保存</button>
+                <button type="button" @click="dialog?.close()">{{ labels.close }}</button>
+                <button type="button" :disabled="saving || !settings" @click="save">
+                    {{ labels.save }}
+                </button>
             </footer>
         </div>
     </dialog>

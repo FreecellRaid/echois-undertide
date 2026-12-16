@@ -104,41 +104,9 @@ h2 {
     font-weight: bold;
     letter-spacing: 0.12em;
 }
-dialog {
-    padding: 32px;
-    overflow: auto;
-}
-dialog button {
-    border-bottom: 1px solid var(--rule);
-    margin: 6px 8px 6px 0;
-}
 @media (prefers-reduced-motion: reduce) {
     * {
         animation: none !important;
         transition: none !important;
     }
-}
-
-.journal-actions {
-    display: flex;
-    align-items: stretch;
-    width: 100%;
-    gap: 12px;
-}
-.journal-actions .secondary {
-    flex: 0 0 50px;
-    display: grid;
-    place-items: center;
-    border: 1px solid var(--rule);
-}
-.journal-actions .secondary:hover:not(:disabled) {
-    border-color: var(--accent);
-}
-.journal-actions .secondary svg {
-    margin: 0;
-}
-.journal-actions .gold {
-    flex: 1;
-    width: auto;
-    min-width: 0;
 }

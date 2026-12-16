@@ -1,0 +1,108 @@
+import { useTemplateRef, computed, watch, onMounted, onBeforeUnmount, type Ref } from 'vue';
+import { fishConfig, orbit, bottomTrack } from '../config.ts';
+import { fishShape, position, bottomPoint } from './geometry.ts';
+import { paintSea, lightWater, swim } from './ocean.ts';
+import type { Card } from '../../../types/models.ts';
+import type { PanelView } from '../../../composables/panel.ts';
+import { useLight } from './useLight.ts';
+export function useOcean(
+    props: { speed: number; light: number; dreaming: boolean },
+    card: Ref<Card | null>,
+    sourceX: Ref<number>,
+    hover: Ref<string | null>,
+    { host, progress }: PanelView,
+) {
+    const sea = useTemplateRef<HTMLCanvasElement>('sea'),
+        rays = useTemplateRef<HTMLCanvasElement>('rays'),
+        foreground = useTemplateRef<HTMLCanvasElement>('foreground');
+    const { available, tilt, toggle, failed, step } = useLight(sea, sourceX);
+    const fish = computed(() =>
+        (card.value?.moods ?? [])
+            .filter((m) => m.region === 'pool')
+            .map((m) => ({ ...m, ...fishShape(m.text || m.alias) })),
+    );
+    const restingCount = computed(() => fish.value.filter((m) => m.state === 2).length);
+    let frame: number,
+        off: (() => void) | undefined,
+        time = 0,
+        phase = 0.009,
+        floorTime = 0,
+        last = 0;
+    const nodes = new Map<string, HTMLElement>(),
+        locations = new Map<string, { x: number; y: number }>();
+    function tick(now: number) {
+        const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
+        last = now;
+        time += dt;
+        if (!hover.value) {
+            phase += (dt * props.speed) / orbit.period;
+            floorTime += dt * props.speed;
+        }
+
+        let floor = 0;
+        fish.value.forEach((m, i) => {
+            const node = nodes.get(m.alias);
+            if (!node) return;
+            const sinking = m.state === 2;
+            const point = sinking
+                ? bottomPoint(
+                      0.13 + floorTime / bottomTrack.period + floor++ / restingCount.value,
+                      floorTime,
+                      m.speed,
+                  )
+                : position(phase + i / fish.value.length, fish.value.length);
+            const previous = locations.get(m.alias) ?? point;
+            const ease = 1 - Math.exp(-dt * 3);
+            const x = previous.x + (point.x - previous.x) * ease,
+                y = previous.y + (point.y - previous.y) * ease;
+            locations.set(m.alias, { x, y });
+            const bob = sinking ? 0 : Math.sin(time * m.speed * 0.56 + i) * fishConfig.bob;
+            node.style.transform =
+                'translate(' + (x - 73) + 'px,' + (y - 40 + bob) + 'px) scale(' + m.size + ')';
+            node.style.setProperty('--dir', String(point.direction));
+            node.classList.toggle('near', 'front' in point && Boolean(point.front) && !sinking);
+        });
+        const ctx = rays.value!.getContext('2d')!;
+        lightWater(
+            ctx,
+            sourceX.value,
+            props.dreaming ? 0 : step(dt),
+            time,
+            props.light,
+            Number(progress.value.dreamPointer) || 0,
+        );
+        if (!props.dreaming)
+            swim(ctx, foreground.value!.getContext('2d')!, phase, fish.value.length, time);
+        frame = requestAnimationFrame(tick);
+    }
+    function repaint() {
+        paintSea(sea.value!, Number(progress.value.dreamDepth) || 0);
+    }
+    watch(
+        () => progress.value.dreamDepth,
+        () => {
+            if (sea.value) repaint();
+        },
+    );
+    watch(
+        () => card.value?.name,
+        () => {
+            hover.value = null;
+            locations.clear();
+        },
+    );
+    onMounted(() => {
+        repaint();
+        function visible(show: boolean) {
+            cancelAnimationFrame(frame);
+            if (show) frame = requestAnimationFrame(tick);
+        }
+        off = host.onVisible(visible);
+        visible(host.visible !== false);
+    });
+    onBeforeUnmount(() => {
+        cancelAnimationFrame(frame);
+        off?.();
+    });
+    return { fish, nodes, available, tilt, toggle, failed };
+}

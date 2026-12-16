@@ -1,6 +1,8 @@
-<script setup>
+<script setup lang="ts">
+import labels from '../../resources/labels.json' with { type: 'json' };
+
 import { computed } from 'vue';
-import { usePanelView } from '../../panelView.js';
+import { usePanelView } from '../../composables/panel.ts';
 
 const { card, busy, canAct, dry } = usePanelView();
 const available = computed(() =>
@@ -11,6 +13,6 @@ const available = computed(() =>
 <template>
     <button type="button" :disabled="busy || !canAct || !available" @click="dry()">
         <slot name="sun" />
-        晾干
+        {{ labels.dryAll }}
     </button>
 </template>

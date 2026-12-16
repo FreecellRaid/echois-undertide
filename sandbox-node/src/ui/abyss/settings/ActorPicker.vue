@@ -1,29 +1,36 @@
-<script setup>
+<script setup lang="ts">
+import labels from '../../../resources/labels.json' with { type: 'json' };
+
 import { computed, onMounted, ref } from 'vue';
-const props = defineProps({
-    embedded: Boolean,
-    overview: Boolean,
-    options: Array,
-    pcs: Array,
-    selected: Array,
-    self: String,
-    mode: String,
-    label: String,
-});
-const emit = defineEmits(['change']);
+import type { VisibilityMode } from '../../../types/models.ts';
+type Option = { label: string; checked: boolean; locked?: boolean; role?: string } & (
+    | { kind: 'actor' }
+    | { kind: VisibilityMode; names: string[] }
+);
+const props = defineProps<{
+    embedded?: boolean;
+    overview?: boolean;
+    options: string[];
+    pcs: string[];
+    selected: string[];
+    self?: string;
+    mode: VisibilityMode;
+    label?: string;
+}>();
+const emit = defineEmits<{ change: [names: string[], mode: VisibilityMode] }>();
 const query = ref(''),
     expanded = ref(false),
-    input = ref(null);
+    input = ref<HTMLInputElement | null>(null);
 onMounted(() => {
-    if (props.embedded) input.value.focus();
+    if (props.embedded) input.value?.focus();
 });
 const entries = computed(() => {
     const { options, pcs, selected, self, mode } = props;
-    const list = [
-        { kind: 'all', label: '所有', checked: mode === 'all', names: options },
+    const list: Option[] = [
+        { kind: 'all', label: labels.all, checked: mode === 'all', names: options },
         {
             kind: 'pc',
-            label: '仅 PC',
+            label: labels.pcOnly,
             checked: mode === 'pc',
             names: options.filter((n) => pcs.includes(n)),
         },
@@ -32,11 +39,11 @@ const entries = computed(() => {
         list.push(
             {
                 kind: 'custom',
-                label: '仅自己',
+                label: labels.selfOnly,
                 checked: mode === 'custom' && selected.length === 1 && selected.includes(self),
                 names: [self],
             },
-            { kind: 'default', label: '默认', checked: mode === 'default', names: [] },
+            { kind: 'default', label: labels.defaultRule, checked: mode === 'default', names: [] },
         );
     for (const name of options)
         list.push({
@@ -49,11 +56,11 @@ const entries = computed(() => {
     const search = query.value.trim().toLowerCase().replace(/\s/g, '');
     return list.filter((item) => item.label.toLowerCase().replace(/\s/g, '').includes(search));
 });
-function choose(names, mode = 'custom') {
+function choose(names: string[], mode: VisibilityMode = 'custom') {
     emit('change', names, mode);
     query.value = '';
 }
-function pick(item, typed = false) {
+function pick(item: Option, typed = false) {
     if (item.locked) return;
     if (item.kind !== 'actor') choose([...item.names], item.kind);
     else if (!typed && item.checked) choose(props.selected.filter((n) => n !== item.label));
@@ -73,26 +80,26 @@ function commit() {
     choose([...new Set([...props.selected, ...found])]);
     query.value = tokens.filter((n) => !found.includes(n)).join('、');
 }
-function type(e) {
-    if (e.isComposing) return;
+function type(e: Event) {
+    if (e instanceof InputEvent && e.isComposing) return;
     expanded.value = true;
-    if (/[,，、]$/.test(e.target.value)) commit();
+    if (/[,，、]$/.test((e.target as HTMLInputElement).value)) commit();
 }
 const summary = computed(() => {
-    if (props.mode === 'default') return props.overview ? '默认 · 全览' : '默认 · 全部 PC';
-    if (props.mode === 'pc') return '仅 PC';
-    if (props.mode === 'all') return '所有';
-    if (props.selected.length === 1 && props.selected[0] === props.self) return '仅自己';
+    if (props.mode === 'default') return props.overview ? labels.defaultOverview : labels.defaultPC;
+    if (props.mode === 'pc') return labels.pcOnly;
+    if (props.mode === 'all') return labels.all;
+    if (props.selected.length === 1 && props.selected[0] === props.self) return labels.selfOnly;
     return props.selected.length > 2
-        ? '已选 ' + props.selected.length + ' 人'
+        ? labels.selectedPrefix + props.selected.length + labels.peopleSuffix
         : props.selected.join('、');
 });
 function collapse() {
     expanded.value = false;
     query.value = '';
 }
-function blur(e) {
-    if (!e.currentTarget.contains(e.relatedTarget)) collapse();
+function blur(e: FocusEvent) {
+    if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node | null)) collapse();
 }
 </script>
 <template>
@@ -105,7 +112,7 @@ function blur(e) {
                 :aria-label="label"
                 :aria-expanded="embedded || expanded"
                 :title="selected.join('、')"
-                :placeholder="expanded || embedded ? '搜索或输入多个角色名' : summary"
+                :placeholder="expanded || embedded ? labels.search : summary"
                 @focus="expanded = true"
                 @click="expanded = true"
                 @input="type"
@@ -114,8 +121,8 @@ function blur(e) {
             <button
                 type="button"
                 v-if="!embedded"
-                :aria-label="'展开' + label"
-                @click="expanded ? collapse() : input.focus()"
+                :aria-label="labels.expand + label"
+                @click="expanded ? collapse() : input?.focus()"
             >
                 ⌄
             </button>
@@ -130,14 +137,14 @@ function blur(e) {
                     :aria-pressed="item.checked"
                     @click="pick(item)"
                 >
-                    <span>{{ item.label }}{{ item.locked ? '（本人）' : '' }}</span>
+                    <span>{{ item.label }}{{ item.locked ? labels.selfMarker : '' }}</span>
                     <small v-if="item.role">{{ item.role }}</small>
                     <span class="tick">{{ item.checked ? '✓' : '' }}</span>
                 </button>
-                <p v-if="!entries.length">没有匹配的选项</p>
+                <p v-if="!entries.length">{{ labels.noOptions }}</p>
             </div>
             <button v-if="!embedded" class="done" @click="collapse">
-                完成 · {{ selected.length }} 人
+                {{ labels.donePrefix }}{{ selected.length }} {{ labels.people }}
             </button>
         </div>
     </div>

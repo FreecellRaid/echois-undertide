@@ -1,16 +1,18 @@
-<script setup>
-defineProps({ count: Number });
+<script setup lang="ts">
+import labels from '../../../resources/labels.json' with { type: 'json' };
+
+defineProps<{ count: number }>();
 </script>
 <template>
     <div
         class="meter"
         role="progressbar"
-        aria-label="渗透"
+        :aria-label="labels.infiltration"
         aria-valuemin="0"
         aria-valuemax="3"
         :aria-valuenow="Math.min(count, 3)"
     >
-        <span>渗透</span>
+        <span>{{ labels.infiltration }}</span>
         <svg viewBox="0 0 606 16" aria-hidden="true">
             <g
                 v-for="i in 3"

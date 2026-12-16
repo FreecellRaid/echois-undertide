@@ -1,3 +1,5 @@
+import fields from '../../../resources/fields.json' with { type: 'json' };
+import type { Mood, Fragment } from '../../../types/models.ts';
 import {
     waterConfig,
     fishConfig,
@@ -7,19 +9,19 @@ import {
     crackConfig,
 } from '../config.ts';
 
-export const sampleRange = (r, [min, max]) => min + r() * (max - min);
+export const sampleRange = (r: () => number, [min, max]: number[]) => min + r() * (max - min);
 
-export function randomFor(text) {
+export function randomFor(text: string) {
     let seed = 2166136261;
-    for (const char of text) seed = Math.imul(seed ^ char.codePointAt(0), 16777619);
+    for (const char of text) seed = Math.imul(seed ^ char.codePointAt(0)!, 16777619);
     return () => {
         seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
         return seed / 4294967296;
     };
 }
 
-export function fishPaint({ aspect, state }) {
-    const stroke = aspect === '暗' ? fishConfig.darkColor : fishConfig.lightColor;
+export function fishPaint({ aspect, state }: Pick<Mood, 'aspect' | 'state'>) {
+    const stroke = aspect === fields.dark ? fishConfig.darkColor : fishConfig.lightColor;
     return {
         stroke,
         fill: state === 0 || state === 1 ? stroke : 'none',
@@ -27,7 +29,7 @@ export function fishPaint({ aspect, state }) {
     };
 }
 
-export function fishShape(text) {
+export function fishShape(text: string) {
     const r = randomFor(text);
     const h = 20 + r() * 16,
         nose = 134 + r() * 9,
@@ -46,10 +48,14 @@ export function fishShape(text) {
 }
 
 // Try several seeded locations. A packed scene keeps the best one instead of retrying forever.
-function scatter(items, distance, candidate) {
-    const placed = [];
+function scatter<T, U extends { x: number; y: number }>(
+    items: T[],
+    distance: number,
+    candidate: (item: T, index: number) => U,
+) {
+    const placed: U[] = [];
     return items.map((item, i) => {
-        let best,
+        let best!: U,
             clearance = -1;
         for (let n = 0; n < 64; n++) {
             const point = candidate(item, i);
@@ -66,7 +72,7 @@ function scatter(items, distance, candidate) {
     });
 }
 
-export function scatterBubbles(moods) {
+export function scatterBubbles(moods: Mood[]) {
     const seeds = moods.map((m) => randomFor('growth:' + m.alias + m.text));
     return scatter(moods, growthConfig.spacing, (_, i) => ({
         x: sampleRange(seeds[i], growthConfig.rangeX),
@@ -75,13 +81,21 @@ export function scatterBubbles(moods) {
 }
 
 // Main fault runs along local +X. Each segment has a different width and chipped edges.
-export function crack(text, extraLength = 0) {
+export function crack(text: string, extraLength = 0) {
     const r = randomFor('fault:' + text);
     const length = sampleRange(r, crackConfig.length) + extraLength;
     const width = sampleRange(r, crackConfig.width);
     const count = Math.max(2, Math.round(sampleRange(r, crackConfig.segments)));
-    const strands = [];
-    function strand(x, y, span, thickness, steps, slope, branch) {
+    const strands: string[] = [];
+    function strand(
+        x: number,
+        y: number,
+        span: number,
+        thickness: number,
+        steps: number,
+        slope: number,
+        branch: boolean,
+    ) {
         const start = x;
         let w = thickness;
         for (let i = 1; i <= steps; i++) {
@@ -114,12 +128,12 @@ export function crack(text, extraLength = 0) {
 }
 
 // Shared by the wash, the floating particles and the edge cracks. Coordinates are page-relative.
-export function waterEdges(y) {
+export function waterEdges(y: number) {
     const taper = (waterConfig.taper * y) / 900;
     return { left: waterConfig.marginLeft + taper, right: 1600 - waterConfig.marginRight - taper };
 }
 
-export function scatterCracks(records) {
+export function scatterCracks(records: Fragment[]) {
     const seeds = records.map((f) => randomFor('edge:' + f.description));
     return scatter(records, crackConfig.spacing, (_, i) => {
         const r = seeds[i],
@@ -152,11 +166,11 @@ for (let i = 1; i <= 480; i++) {
     const last = track[i - 1];
     track.push({ x, y, d: last.d + Math.hypot(x - last.x, y - last.y) });
 }
-export function position(phase, count = 1) {
+export function position(phase: number, count = 1) {
     // Stagger the two passes through the centre for even-sized shoals.
     if (count % 2 === 0) phase += (Math.cos(phase * 2 * Math.PI) * 0.25) / Math.max(6, count);
     phase = (phase + 1) % 1;
-    const distance = (phase % 1) * track.at(-1).d;
+    const distance = (phase % 1) * track.at(-1)!.d;
     const i = track.findIndex((p) => p.d >= distance);
     const a = track[Math.max(0, i - 1)],
         b = track[Math.max(1, i)];
@@ -167,7 +181,7 @@ export function position(phase, count = 1) {
 }
 
 // A periodic radial displacement gives a seamless loop that can rotate as a whole.
-export function waveRing(amplitude, frequency) {
+export function waveRing(amplitude: number, frequency: number) {
     const points = Array.from({ length: 160 }, (_, i) => {
         const angle = (2 * Math.PI * i) / 160;
         const radius = 37 + amplitude * Math.sin(frequency * angle);
@@ -181,7 +195,7 @@ export function waveRing(amplitude, frequency) {
 }
 
 // Two parallel runs joined by semicircles keep opposite swimmers apart.
-export function bottomPoint(phase, time, seed) {
+export function bottomPoint(phase: number, time: number, seed: number) {
     const radius = bottomTrack.turnRadius,
         run = bottomTrack.straightLength,
         half = run + Math.PI * radius;
@@ -200,9 +214,9 @@ export function bottomPoint(phase, time, seed) {
     };
 }
 
-export function bubbleStyle(text) {
+export function bubbleStyle(text: string) {
     const r = randomFor('bubble:' + text);
-    const px = (range) => ((r() - 0.5) * 2 * range).toFixed(1) + 'px';
+    const px = (range: number) => ((r() - 0.5) * 2 * range).toFixed(1) + 'px';
     return {
         '--diameter': sampleRange(r, growthConfig.size).toFixed(1) + 'px',
         '--lag': -r() * 18 + 's',

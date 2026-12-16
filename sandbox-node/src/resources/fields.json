@@ -1,0 +1,15 @@
+{
+    "actorPrefix": "角色.",
+    "genderSuffix": ".性别",
+    "players": "角色.玩家",
+    "missingValue": "未知变量",
+    "region": "区域",
+    "alias": "别名",
+    "text": "原句",
+    "aspect": "面向",
+    "moods": "心境表",
+    "viewer": "当前.观看者",
+    "female": "女",
+    "male": "男",
+    "dark": "暗"
+}

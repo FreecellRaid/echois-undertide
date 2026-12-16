@@ -1,10 +1,12 @@
-<script setup>
-import { usePanelView } from '../../panelView.js';
+<script setup lang="ts">
+import labels from '../../resources/labels.json' with { type: 'json' };
+
+import { usePanelView } from '../../composables/panel.ts';
 const { card, canAct, fragment, busy, recordFragment } = usePanelView();
 </script>
 <template>
-    <section class="fragments">
-        <h2>怪诞碎片</h2>
+    <section v-if="card" class="fragments">
+        <h2>{{ labels.fragments }}</h2>
         <div class="scroll">
             <ul v-if="card.fragments.length">
                 <li v-for="f in card.fragments" :key="f.index">
@@ -12,17 +14,17 @@ const { card, canAct, fragment, busy, recordFragment } = usePanelView();
                     <slot name="actions" :fragment="f" />
                 </li>
             </ul>
-            <p v-else>还没有记录碎片。</p>
+            <p v-else>{{ labels.emptyFragments }}</p>
         </div>
         <div v-if="canAct" class="fragment-entry">
             <input
-                aria-label="碎片描述"
+                :aria-label="labels.description"
                 v-model="fragment"
-                placeholder="写下怪诞的细节"
+                :placeholder="labels.details"
                 @keydown.enter="!$event.isComposing && !busy && fragment.trim() && recordFragment()"
             />
             <button type="button" @click="recordFragment()" :disabled="busy || !fragment.trim()">
-                记录碎片
+                {{ labels.recordFragment }}
             </button>
         </div>
     </section>

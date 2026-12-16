@@ -1,14 +1,16 @@
+import fields from '../resources/fields.json' with { type: 'json' };
+import messages from '../resources/messages.json' with { type: 'json' };
 import { check, scopeKey } from './storage.ts';
 import type { SettingsPatch, Portrait } from '../types/models.ts';
-export const table = 'portraits',
+const table = 'portraits',
     fallback = 'defaultPortrait';
 
-const fields = ['actor', 'image', 'scale', 'offsetX', 'offsetY'] as const;
-export const empty = (value: unknown) => value == null || value === '未知变量' || value === '??';
+const portraitColumns = ['actor', 'image', 'scale', 'offsetX', 'offsetY'] as const;
+const empty = (value: unknown) => value == null || value === fields.missingValue || value === '??';
 export function portraitRow(name: string): Portrait {
     return { actor: name, image: '', scale: 1, offsetX: 0, offsetY: 0 };
 }
-export async function readRows(ei: EIApi): Promise<Portrait[]> {
+async function readRows(ei: EIApi): Promise<Portrait[]> {
     const raw = await ei.read(table);
     if (empty(raw) || raw === '') return [];
     if (Array.isArray(raw)) return [...raw];
@@ -19,7 +21,7 @@ export async function readRows(ei: EIApi): Promise<Portrait[]> {
                 .slice(1)
                 .map(async (_, i) => {
                     const row = portraitRow('');
-                    for (const key of fields) {
+                    for (const key of portraitColumns) {
                         const value = await ei.read(table + '.' + (i + 1) + '.' + key);
                         if (!empty(value)) Object.assign(row, { [key]: value });
                     }
@@ -28,7 +30,7 @@ export async function readRows(ei: EIApi): Promise<Portrait[]> {
         );
     }
     const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) throw Error('请检查立绘表格');
+    if (!Array.isArray(parsed)) throw Error(messages.invalidPortraits);
     return parsed;
 }
 export async function initializePortraits(ei: EIApi) {
@@ -52,6 +54,36 @@ export async function writeSettings(ei: EIApi, changes: SettingsPatch) {
         }
         patch[table] = rows;
     }
-    check(ei.isGM, '此操作需要 DK');
+    check(ei.isGM, messages.gmRequired);
     if (Object.keys(patch).length) await ei.assign(patch, 'scope');
+}
+
+export async function readPortraits(ei: EIApi) {
+    const [list, image] = await Promise.all([readRows(ei), ei.read(fallback)]);
+    return { list, image: empty(image) ? '' : String(image) };
+}
+export function observePortraits(ei: EIApi, refresh: () => void) {
+    return [ei.subscribe(table, refresh), ei.subscribe(fallback, refresh)];
+}
+export function observeGender(
+    ei: EIApi,
+    actor: string,
+    update: (value: string) => void,
+    fail: (error: Error) => void,
+) {
+    const key = fields.actorPrefix + actor + fields.genderSuffix;
+    let active = true;
+    const off = ei.subscribe(key, update);
+    void ei.read(key).then(
+        (value) => {
+            if (active) update(value);
+        },
+        (error) => {
+            if (active) fail(error);
+        },
+    );
+    return () => {
+        active = false;
+        off();
+    };
 }

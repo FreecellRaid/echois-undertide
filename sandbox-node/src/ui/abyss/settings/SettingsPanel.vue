@@ -1,7 +1,13 @@
-<script setup>
-import ActorPicker from '../settings/ActorPicker.vue';
+<script setup lang="ts">
+import labels from '../../../resources/labels.json' with { type: 'json' };
+
+import type { Settings } from '../../../composables/useSettings.ts';
+import ActionBar from '../components/ActionBar.vue';
+import PortraitSettings from './PortraitSettings.vue';
+import JournalHeader from '../journal/JournalHeader.vue';
+import ActorPicker from './ActorPicker.vue';
 import Solar from '../components/Solar.vue';
-const props = defineProps({ settings: Object });
+const props = defineProps<{ settings: Settings }>();
 const {
     draft,
     admin,
@@ -21,53 +27,23 @@ const {
 } = props.settings;
 </script>
 <template>
-    <aside class="settings" aria-label="设置">
-        <slot />
+    <aside v-if="draft" class="settings" :aria-label="labels.settings">
+        <JournalHeader :title="labels.settings" :name="focus" />
         <fieldset :disabled="saving">
-            <template v-if="admin">
-                <label class="link">
-                    默认立绘
-                    <input v-model.trim="draft.image" placeholder="填写链接" />
-                </label>
-                <template v-if="focus && row">
-                    <label class="link">
-                        {{ focus }}的立绘
-                        <input v-model.trim="row.image" placeholder="填写链接，留空使用默认立绘" />
-                    </label>
-                    <label
-                        v-for="[key, min, max, step] in [
-                            ['scale', 0.2, 3, 0.05],
-                            ['offsetX', -360, 360, 1],
-                            ['offsetY', -270, 270, 1],
-                        ]"
-                        :key="key"
-                    >
-                        {{ { scale: '立绘缩放', offsetX: '横向偏移', offsetY: '纵向偏移' }[key] }}
-                        <input
-                            type="range"
-                            :min="min"
-                            :max="max"
-                            :step="step"
-                            v-model.number="row[key]"
-                        />
-                        <output>{{ row[key] }}</output>
-                    </label>
-                </template>
-                <p v-else>点击左侧 ＋ 添加角色</p>
-            </template>
+            <PortraitSettings v-if="admin" :draft="draft" :focus="focus" :row="row" />
             <label>
-                游动速度
+                {{ labels.speed }}
                 <input type="range" min="0" max="2" step=".1" v-model.number="draft.speed" />
                 <output>{{ draft.speed.toFixed(1) }}</output>
             </label>
             <label>
-                光照强度
+                {{ labels.brightness }}
                 <input type="range" min="0" max="2" step=".1" v-model.number="draft.light" />
                 <output>{{ draft.light.toFixed(1) }}</output>
             </label>
             <div v-if="isPC">
-                可见角色
                 <ActorPicker
+                    :label="labels.visibleActors"
                     :key="focus"
                     :self="focus"
                     :overview="draft.overview.includes(focus)"
@@ -78,23 +54,18 @@ const {
                     @change="(names, kind) => setRule(kind, names)"
                 />
             </div>
-            <p v-if="!admin">仅在本机本次打开期间生效。</p>
+            <p v-if="!admin">{{ labels.localOnly }}</p>
         </fieldset>
         <p v-if="error" role="alert">{{ error }}</p>
-        <button
-            class="defaults"
-            :disabled="saving"
-            title="恢复当前角色的默认立绘、位置及本机画面"
-            @click="defaults"
-        >
+        <button class="defaults" :disabled="saving" :title="labels.resetHint" @click="defaults">
             <Solar icon="refresh" />
-            恢复默认
+            {{ labels.defaults }}
         </button>
-        <div class="journal-actions">
+        <ActionBar>
             <button
                 class="secondary"
-                title="重置本次所有修改"
-                aria-label="重置本次所有修改"
+                :title="labels.discard"
+                :aria-label="labels.discard"
                 :disabled="saving || !dirty"
                 @click="reset"
             >
@@ -102,9 +73,9 @@ const {
             </button>
             <button class="gold" :disabled="saving" @click="save">
                 <Solar icon="settings" />
-                保存设置
+                {{ labels.saveSettings }}
             </button>
-        </div>
+        </ActionBar>
     </aside>
 </template>
 <style scoped>
@@ -133,17 +104,6 @@ output {
     min-width: 38px;
     font-size: 16px;
     font-variant-numeric: tabular-nums;
-}
-.link {
-    display: grid;
-    gap: 4px;
-    margin: 14px 0;
-    font-weight: bold;
-}
-.link input {
-    font-weight: normal;
-    text-align: right;
-    width: 100%;
 }
 .defaults {
     font-size: 20px;

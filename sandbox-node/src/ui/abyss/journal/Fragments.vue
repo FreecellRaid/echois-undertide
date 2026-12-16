@@ -1,10 +1,15 @@
-<script setup>
+<script setup lang="ts">
+import labels from '../../../resources/labels.json' with { type: 'json' };
+
+import type { Fragment } from '../../../types/models.ts';
+import ActionBar from '../components/ActionBar.vue';
 import { ref, nextTick, watch } from 'vue';
-import { usePanelView } from '../../panelView.js';
-import Solar from './components/Solar.vue';
+import { usePanelView } from '../../../composables/panel.ts';
+import Solar from '../components/Solar.vue';
 
 const {
     gm,
+    host,
     canAct,
     busy,
     card,
@@ -15,10 +20,10 @@ const {
     canUndoDelete,
     undoDelete,
 } = usePanelView();
-const editing = ref(null);
+const editing = ref<(Fragment & { original: string }) | null>(null);
 
-const list = ref(null);
-const entry = ref(null);
+const list = ref<HTMLElement | null>(null);
+const entry = ref<HTMLTextAreaElement | null>(null);
 
 watch(
     () => card.value?.fragments,
@@ -29,7 +34,7 @@ watch(
     },
 );
 
-function edit(item) {
+function edit(item: Fragment) {
     editing.value = { ...item, original: item.description };
     nextTick(() => list.value?.querySelector('textarea')?.focus());
 }
@@ -49,7 +54,7 @@ async function add() {
     if (busy.value) return;
     if (!fragment.value.trim()) {
         entry.value?.focus();
-        window.EI.toast('请先写下怪诞的细节');
+        host.toast(labels.writeDetails);
         return;
     }
     await recordFragment();
@@ -58,23 +63,25 @@ async function add() {
 </script>
 
 <template>
-    <section class="notes" aria-label="怪诞">
+    <section v-if="card" class="notes" :aria-label="labels.journalFragments">
         <div class="entries" ref="list">
-            <p v-if="!card.fragments.length">还没有记录怪诞。</p>
+            <p v-if="!card.fragments.length">{{ labels.noNotes }}</p>
             <article v-for="item in card.fragments" :key="item.index">
                 <template v-if="editing?.index === item.index">
                     <textarea
                         v-model="editing.description"
                         rows="3"
-                        aria-label="修改怪诞"
+                        :aria-label="labels.editFragment"
                         :disabled="busy"
                         @keydown.enter.exact.prevent="!$event.isComposing && save()"
                         @keydown.esc="editing = null"
                     />
                     <div class="tools">
-                        <button :disabled="busy" @click="editing = null">取消</button>
+                        <button :disabled="busy" @click="editing = null">
+                            {{ labels.cancel }}
+                        </button>
                         <button :disabled="busy || !editing.description.trim()" @click="save">
-                            保存
+                            {{ labels.save }}
                         </button>
                     </div>
                 </template>
@@ -82,7 +89,7 @@ async function add() {
                     <div class="heading">
                         <button
                             v-if="gm"
-                            :aria-label="'删除怪诞：' + item.description"
+                            :aria-label="labels.deleteFragment + item.description"
                             :disabled="busy || !!editing"
                             @click="removeFragment(item)"
                         >
@@ -106,18 +113,18 @@ async function add() {
             <textarea
                 ref="entry"
                 v-model="fragment"
-                aria-label="新怪诞"
-                placeholder="写下怪诞的细节"
+                :aria-label="labels.newFragment"
+                :placeholder="labels.details"
                 rows="2"
                 :disabled="busy"
                 @keydown.enter.exact.prevent="!$event.isComposing && add()"
             />
-            <div class="journal-actions">
+            <ActionBar>
                 <button
                     v-if="gm"
                     class="secondary"
-                    title="撤销删除"
-                    aria-label="撤销删除"
+                    :title="labels.undoDelete"
+                    :aria-label="labels.undoDelete"
                     :disabled="busy || !!editing || !canUndoDelete"
                     @click="undoDelete"
                 >
@@ -125,9 +132,9 @@ async function add() {
                 </button>
                 <button type="button" class="gold add" :disabled="busy" @click="add">
                     <Solar icon="stars" />
-                    添加怪诞
+                    {{ labels.addFragment }}
                 </button>
-            </div>
+            </ActionBar>
         </div>
     </section>
 </template>

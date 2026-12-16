@@ -1,16 +1,18 @@
-<script setup>
-import { usePanelView } from '../../panelView.js';
+<script setup lang="ts">
+import labels from '../../resources/labels.json' with { type: 'json' };
+
+import { usePanelView } from '../../composables/panel.ts';
 const { gm, progress, busy, changeProgress } = usePanelView();
 </script>
 <template>
     <header>
         <div>
-            <small>潮汐之下</small>
-            <h1>{{ gm ? '守梦人手记' : '游离者手记' }}</h1>
+            <small>{{ labels.title }}</small>
+            <h1>{{ gm ? labels.keeperJournal : labels.playerJournal }}</h1>
         </div>
         <div class="progress">
-            <label v-for="key in ['dreamDepth', 'dreamPointer']" :key="key">
-                {{ key === 'dreamDepth' ? '梦境深度' : '梦的指针' }}
+            <label v-for="key in ['dreamDepth', 'dreamPointer'] as const" :key="key">
+                {{ key === 'dreamDepth' ? labels.dreamDepth : labels.dreamPointer }}
                 <input
                     v-if="gm"
                     type="number"
@@ -18,7 +20,7 @@ const { gm, progress, busy, changeProgress } = usePanelView();
                     step="1"
                     :value="progress[key]"
                     :disabled="busy"
-                    @change="changeProgress(key, $event.target.valueAsNumber)"
+                    @change="changeProgress(key, ($event.target as HTMLInputElement).valueAsNumber)"
                 />
                 <strong v-else>{{ progress[key] ?? '—' }}</strong>
             </label>

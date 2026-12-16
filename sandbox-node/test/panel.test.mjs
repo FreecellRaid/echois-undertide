@@ -5,7 +5,7 @@ import { createPanel } from "../src/panel.ts";
 function fixture() {
     const data = new Map([["角色.玩家", ["甲", "乙"]], ["dreamPointer", 2]]);
     for (const name of ["甲", "乙"]) {
-        const rows = ["一", "二", "三", "四"].map((别名, i) => ({ 别名, 区域: i === 3 ? "growth" : "pool" }));
+        const rows = ["一", "二", "三", "四"].map((alias, i) => ({ 别名:alias, 区域: i === 3 ? "growth" : "pool" }));
         data.set("角色." + name + ".心境表", rows);
         for (const r of rows) data.set("角色." + name + "." + r.别名, 1);
     }
@@ -189,9 +189,9 @@ test("本人和 DK 共用原生单列表，重复描述独立编辑、删除与�
     await panel.removeFragment("甲",{index:0,description:"雨"});
     await panel.undoDelete("甲");
     assert.deepEqual(data.get(key),[{description:"雨"},{description:"雨"}]);
-    data.get(key)[1].备注 = "保留";
+    data.get(key)[1].note = "保留";
     await panel.saveFragment("甲",{index:1,original:"雨",description:"雪"});
-    assert.deepEqual(data.get(key),[{description:"雨"},{description:"雪",备注:"保留"}]);
+    assert.deepEqual(data.get(key),[{description:"雨"},{description:"雪",note:"保留"}]);
     await assert.rejects(panel.removeFragment("甲",{index:1,description:"雨"}),/变动/);
     for (const key of ["夜次","场景类型","节拍"]) await assert.rejects(panel.setRoom(key,1));
     panel.dispose();
@@ -325,7 +325,7 @@ test("头像仅检查可见角色的潮汐池，不取碎片和成长圈属性",
     const panel = await createPanel(ei);
     const read = ei.read;
     ei.read = async key => {
-        assert.doesNotMatch(key, /碎片|角色.乙.四/);
+        assert.doesNotMatch(key, /fragments|角色.乙.四/);
         return read(key);
     };
     assert.equal(await panel.needsInfiltration("乙"), true);
@@ -503,5 +503,88 @@ test("清空选择不发指令，撤销按角色和删除逆序恢复原记录�
     assert.deepEqual(data.get("角色.甲.fragments"),entries);
     assert.equal(panel.canUndoDelete("甲"),false);
     assert.deepEqual(messages,[]);
+    panel.dispose();
+});
+
+test("两版范围快捷项可往返保存，立绘只合并修改的行", async () => {
+    const { ei, data } = fixture();
+    ei.me = "GM";
+    ei.now.npcs = ["向导"];
+    const panel = await createPanel(ei);
+    const { portraitRow } = await import("../src/platform/settings.ts");
+    const untouched = { ...portraitRow("乙"), scale: 0.9 };
+    data.set("portraits", [untouched]);
+    await panel.saveSettings({
+        config: { room: ["甲", "向导"], viewers: [{ viewer: "甲", mode: "all" }] },
+        image: "echois-image",
+        rows: [portraitRow("甲")],
+    });
+    const { config } = await panel.scopeSettings();
+    assert.deepEqual(data.get("portraits"), [untouched, portraitRow("甲")]);
+    assert.equal(data.get("defaultPortrait"), "echois-image");
+    await panel.setScope("甲", null, config.viewers[0].mode);
+    ei.me = "甲";
+    assert.deepEqual(await panel.visibleActors(), ["甲", "向导"]);
+    await assert.rejects(panel.saveSettings({image:""}), /DK/);
+    ei.me = "GM";
+    await panel.setScope("甲", null, "pc");
+    ei.me = "甲";
+    assert.deepEqual(await panel.visibleActors(), ["甲"]);
+    panel.dispose();
+});
+
+test("切角保留各自的渗透草稿，换观看者则清空", async () => {
+    const { ei } = fixture();
+    ei.me = "GM";
+    const panel = await createPanel(ei);
+    const { effectScope, ref, nextTick } = await import("vue");
+    const { useInfiltration } = await import("../src/composables/useInfiltration.ts");
+    const scope = effectScope();
+    const card = ref(null), viewer = ref("GM"), name = ref("");
+    const {dreamDraft} = scope.run(() => useInfiltration({ panel, card, viewer, name }));
+    async function activate(actor) {
+        card.value = await panel.character(actor);
+        name.value = actor;
+        await nextTick();
+    }
+    await activate("甲");
+    dreamDraft.value.chosen.push("一");
+    dreamDraft.value.text = "回声";
+    await activate("乙");
+    assert.deepEqual(dreamDraft.value.chosen, []);
+    assert.equal(dreamDraft.value.text, "");
+    await activate("甲");
+    assert.deepEqual(dreamDraft.value.chosen, ["一"]);
+    assert.equal(dreamDraft.value.text, "回声");
+    viewer.value = ei.me = "甲";
+    await activate("甲");
+    assert.equal(dreamDraft.value.text, "");
+    scope.stop();
+    panel.dispose();
+});
+
+test("检定的本地选择、取消和清空都不触发宿主读取或刷新", async () => {
+    const {ei} = fixture();
+    const panel = await createPanel(ei);
+    const { effectScope, ref } = await import("vue");
+    const { useCheck } = await import("../src/composables/useCheck.ts");
+    const card = ref(await panel.character());
+    let reads = 0, changes = 0;
+    const read = ei.read;
+    ei.read = (...args) => { reads++; return read(...args); };
+    panel.onChange(() => changes++);
+    const scope = effectScope();
+    const check = scope.run(() => useCheck({
+        panel, card, name:ref("甲"), gm:ref(false), busy:ref(false), message:ref(""),canAct:ref(true)
+    }));
+    check.toggleMood("一");
+    check.toggleMood("二");
+    check.toggleMood("一");
+    assert.deepEqual(check.selected.value, ["二"]);
+    check.clearSelection();
+    assert.deepEqual(check.selected.value, []);
+    assert.equal(reads, 0);
+    assert.equal(changes, 0);
+    scope.stop();
     panel.dispose();
 });

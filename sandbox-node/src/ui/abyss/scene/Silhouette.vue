@@ -1,4 +1,6 @@
-<script setup>
+<script setup lang="ts">
+import fields from '../../../resources/fields.json' with { type: 'json' };
+
 defineProps({ gender: String });
 </script>
 <template>
@@ -18,11 +20,11 @@ defineProps({ gender: String });
                 d="M105 99 L128 108 Q122 123 140 132 L135 155 L115 163 Q101 178 116 191 L134 206 Q105 231 70 204 C62 171 71 128 101 115Z"
             />
             <path
-                v-if="gender === '女'"
+                v-if="gender === fields.female"
                 d="M76 162 Q56 175 33 165 Q34 185 55 194 L42 198 Q77 237 143 216 L111 176Z"
             />
             <path
-                v-else-if="gender !== '男'"
+                v-else-if="gender !== fields.male"
                 d="M78 155 Q59 179 44 182 L59 191 L49 201 Q91 216 118 203 L108 180Z"
             />
             <path
@@ -36,11 +38,11 @@ defineProps({ gender: String });
                     d="M108 119 Q82 98 96 74 L87 76 Q94 57 111 54 L101 48 Q128 50 136 44 L136 51 Q161 51 173 75 L163 71 L170 94 L153 83 L157 97 Q139 85 128 82Z"
                 />
                 <path
-                    v-if="gender === '女'"
+                    v-if="gender === fields.female"
                     d="M123 61 C84 47 93 20 51 19 Q84 33 74 47 Q58 24 36 42 C76 29 50 88 99 100 Q65 92 56 63 Q56 115 116 114Z"
                 />
                 <path
-                    v-else-if="gender !== '男'"
+                    v-else-if="gender !== fields.male"
                     d="M112 62 Q82 43 75 35 Q86 62 67 53 Q78 80 96 80 Q76 82 64 72 Q85 110 111 103Z"
                 />
             </g>

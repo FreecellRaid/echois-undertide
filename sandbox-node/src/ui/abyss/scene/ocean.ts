@@ -1,12 +1,12 @@
 import { waterConfig, lightConfig, minnowConfig } from '../config.ts';
-import { waterEdges, position, randomFor, sampleRange } from './geometry.js';
+import { waterEdges, position, randomFor, sampleRange } from './geometry.ts';
 
 const width = 1600,
     height = 900;
-const clamp = (v) => Math.max(0, Math.min(1, v));
-function noiseField(r) {
+const clamp = (v: number) => Math.max(0, Math.min(1, v));
+function noiseField(r: () => number) {
     const samples = Float32Array.from({ length: 65536 }, () => r() - 0.5);
-    return (x, y) => {
+    return (x: number, y: number) => {
         const i = Math.floor(x),
             j = Math.floor(y);
         const u = x - i,
@@ -20,8 +20,8 @@ function noiseField(r) {
 }
 
 // Paint the paper grain, uneven wash and the deep water once per depth change.
-export function paintSea(canvas, depth) {
-    const ctx = canvas.getContext('2d');
+export function paintSea(canvas: HTMLCanvasElement, depth: number) {
+    const ctx = canvas.getContext('2d')!;
     const r = randomFor('undertide'),
         noise = noiseField(r);
     const image = ctx.createImageData(width, height);
@@ -87,7 +87,14 @@ const shafts = Array.from({ length: lightConfig.beamCount }, () => ({
     length: 410 + random() * 460,
     fade: 0.037 + random() * 0.09,
 }));
-export function lightWater(ctx, origin, angle, time, intensity, pointer) {
+export function lightWater(
+    ctx: CanvasRenderingContext2D,
+    origin: number,
+    angle: number,
+    time: number,
+    intensity: number,
+    pointer: number,
+) {
     ctx.clearRect(0, 0, width, height);
     ctx.globalCompositeOperation = 'lighter';
     for (const shaft of shafts) {
@@ -125,7 +132,13 @@ const minnows = Array.from({ length: 48 }, () => ({
     dy: (random() * 2 - 1) * minnowConfig.spreadY,
     size: sampleRange(random, minnowConfig.scale),
 }));
-export function swim(back, front, phase, count, time) {
+export function swim(
+    back: CanvasRenderingContext2D,
+    front: CanvasRenderingContext2D,
+    phase: number,
+    count: number,
+    time: number,
+) {
     front.clearRect(0, 0, width, height);
     if (!count) return;
     front.fillStyle = back.fillStyle = minnowConfig.color;

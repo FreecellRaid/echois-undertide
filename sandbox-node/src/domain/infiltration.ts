@@ -1,14 +1,16 @@
+import messages from '../resources/messages.json' with { type: 'json' };
 import type { ReadCard, FragmentRow } from '../types/models.ts';
 import type { Storage } from '../platform/storage.ts';
 import type { createCommands } from '../platform/commands.ts';
+import { checkedTable } from './fragments.ts';
+import { fragmentKey, check, number, path } from '../platform/storage.ts';
+
 type Pending = {
     viewer: string;
     entry: FragmentRow;
     aliases: string[];
     attempt?: { pointer: number; index: number };
 };
-import { fragmentKey, checkedTable } from './fragments.ts';
-import { check, number, path } from '../platform/storage.ts';
 
 // Only a failed final batch needs recovery. Never publish an intermediate event.
 export function createInfiltration({
@@ -28,7 +30,7 @@ export function createInfiltration({
     let busy = false;
 
     function authorize(name: string, viewer: string) {
-        check(ei.me === viewer && (ei.isGM || viewer === name), '只能结算自己角色的渗透');
+        check(ei.me === viewer && (ei.isGM || viewer === name), messages.infiltrationDenied);
     }
     async function commit(name: string, pending: Pending) {
         const { viewer, entry } = pending;
@@ -44,14 +46,14 @@ export function createInfiltration({
         if (!applied) {
             check(
                 !attempt || (pointer === attempt.pointer && records.length === attempt.index),
-                '碎片或梦的指针已变化，请先核对结算记录',
+                messages.settlementConflict,
             );
             const patch = {
                 [path(name, fragmentKey)]: checkedTable([...records, entry]),
                 dreamPointer: number(pointer + 1),
             };
             pending.attempt = { pointer, index: records.length };
-            await ei.assign(patch, 'scope');
+            await storage.batch(patch);
         }
         unfinished.delete(name);
         await commands.announceFragment(name, entry.description);
@@ -60,29 +62,29 @@ export function createInfiltration({
     async function settle(name: string, aliases: string[], text: string, retry: boolean) {
         const viewer = ei.me;
         authorize(name, viewer);
-        check(!busy, '正在结算渗透');
+        check(!busy, messages.settling);
         busy = true;
         try {
             const card = await character(name);
             const saved = unfinished.get(name);
             if (retry) {
-                check(saved && saved.viewer === viewer, '没有待补记的渗透');
+                check(saved && saved.viewer === viewer, messages.noPending);
                 check(
                     saved.aliases.every((a) =>
                         card.moods.some((m) => m.alias === a && m.state === 2),
                     ),
-                    '沉底心境已改变，请核对角色卡',
+                    messages.changedSunk,
                 );
                 return await commit(name, saved);
             }
-            check(!saved, '请先补记上一次渗透');
-            check(typeof text === 'string' && text.trim(), '请填写怪诞碎片');
+            check(!saved, messages.retryFirst);
+            check(typeof text === 'string' && text.trim(), messages.fragmentRequired);
             check(
                 Array.isArray(aliases) &&
                     aliases.length === 3 &&
                     new Set(aliases).size === 3 &&
                     aliases.every((a) => card.wet.includes(a)),
-                '请重新选择三个潮汐池湿格',
+                messages.selectWet,
             );
             const entry = { description: text.trim() };
             checkedTable([...(await fragments(name)), entry]);

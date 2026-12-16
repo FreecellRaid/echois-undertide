@@ -1,15 +1,20 @@
+import type { Ref } from 'vue';
 import { lightConfig } from '../config.ts';
 import { ref, onMounted, onBeforeUnmount } from 'vue';
 
-export function lightAngle(x, origin, width) {
+export function lightAngle(x: number, origin: number, width: number) {
     const extent = x < origin ? origin : width - origin;
     const ratio = Math.max(-1, Math.min(1, (x - origin) / Math.max(1, extent)));
     return (-ratio * lightConfig.maxTilt * Math.PI) / 180;
 }
 
-export function useLight(canvas, origin) {
-    const orientation = window.DeviceOrientationEvent;
-    const policy = document.permissionsPolicy ?? document.featurePolicy;
+export function useLight(canvas: Ref<HTMLCanvasElement | null>, origin: Ref<number>) {
+    const orientation = window.DeviceOrientationEvent as typeof DeviceOrientationEvent & {
+        requestPermission?: () => Promise<string>;
+    };
+    type Policy = { allowsFeature: (key: string) => boolean };
+    const doc = document as Document & { permissionsPolicy?: Policy; featurePolicy?: Policy };
+    const policy = doc.permissionsPolicy ?? doc.featurePolicy;
     const available =
         !!orientation &&
         matchMedia('(any-pointer: coarse)').matches &&
@@ -18,10 +23,10 @@ export function useLight(canvas, origin) {
         failed = ref(false);
     let target = 0,
         angle = 0,
-        baseline,
-        timer,
+        baseline: number | undefined,
+        timer: number | undefined,
         disposed = false;
-    function point(e) {
+    function point(e: PointerEvent) {
         if (tilt.value || !canvas.value) return;
         const rect = canvas.value.getBoundingClientRect();
         target = lightAngle(
@@ -30,7 +35,7 @@ export function useLight(canvas, origin) {
             canvas.value.width,
         );
     }
-    function lean(e) {
+    function lean(e: DeviceOrientationEvent) {
         const angle = ((screen.orientation?.angle ?? window.orientation ?? 0) * Math.PI) / 180;
         if (e.beta == null || e.gamma == null) return;
         clearTimeout(timer);
@@ -81,7 +86,7 @@ export function useLight(canvas, origin) {
         tilt,
         toggle,
         failed,
-        step(dt) {
+        step(dt: number) {
             angle += (target - angle) * (1 - Math.exp(-dt * lightConfig.response));
             return angle;
         },

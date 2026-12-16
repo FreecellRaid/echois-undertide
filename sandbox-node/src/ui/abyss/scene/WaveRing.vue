@@ -1,6 +1,6 @@
-<script setup>
+<script setup lang="ts">
 import { growthConfig } from '../config.ts';
-import { waveRing } from './geometry.js';
+import { waveRing } from './geometry.ts';
 const { mainWave, wetWave } = growthConfig;
 defineProps({ wet: Boolean });
 const primary = waveRing(mainWave.amplitude, mainWave.frequency);

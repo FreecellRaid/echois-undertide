@@ -1,15 +1,22 @@
+import messages from '../resources/messages.json' with { type: 'json' };
+import type { Ref } from 'vue';
+import type { Portrait } from '../types/models.ts';
 import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import {
-    table,
-    fallback,
+    observePortraits,
+    readPortraits,
+    observeGender,
     portraitRow,
-    readRows,
-    empty,
     initializePortraits,
 } from '../platform/settings.ts';
-const imageWarning = '立绘加载失败，已使用备用形象';
-export function usePortraits(ei, name, message, preview) {
-    const rows = ref([]),
+const imageWarning = messages.imageFailed;
+export function usePortraits(
+    ei: EIApi,
+    name: Ref<string>,
+    message: Ref<string>,
+    preview: Ref<{ row?: Portrait; fallback: string } | null>,
+) {
+    const rows = ref<Portrait[]>([]),
         defaultImage = ref(''),
         gender = ref('');
     const current = computed(
@@ -19,19 +26,19 @@ export function usePortraits(ei, name, message, preview) {
             portraitRow(name.value),
     );
     const source = ref('');
-    const offs = [];
+    const offs: (() => void)[] = [];
     let revision = 0,
         imageRevision = 0,
-        offGender;
+        offGender: (() => void) | undefined;
     async function refresh() {
         const id = ++revision;
         try {
-            const [list, image] = await Promise.all([readRows(ei), ei.read(fallback)]);
+            const { list, image } = await readPortraits(ei);
             if (id !== revision) return;
             rows.value = list;
-            defaultImage.value = empty(image) ? '' : image;
+            defaultImage.value = image;
         } catch (e) {
-            message.value = e.message;
+            message.value = (e as Error).message;
         }
     }
     watch(
@@ -40,10 +47,14 @@ export function usePortraits(ei, name, message, preview) {
             offGender?.();
             gender.value = '';
             if (!n) return;
-            const key = '角色.' + n + '.性别';
-            offGender = ei.subscribe(key, (value) => (gender.value = value));
-            const value = await ei.read(key);
-            if (n === name.value) gender.value = value;
+            offGender = observeGender(
+                ei,
+                n,
+                (value) => {
+                    if (n === name.value) gender.value = value;
+                },
+                (e) => (message.value = e.message),
+            );
         },
         { immediate: true },
     );
@@ -83,9 +94,9 @@ export function usePortraits(ei, name, message, preview) {
         if (old) URL.revokeObjectURL(old);
     });
     onMounted(async () => {
-        offs.push(ei.subscribe(table, refresh), ei.subscribe(fallback, refresh));
+        offs.push(...observePortraits(ei, refresh));
         await refresh();
-        await initializePortraits(ei).catch((e) => (message.value = e.message));
+        await initializePortraits(ei).catch((e) => (message.value = (e as Error).message));
     });
     onBeforeUnmount(() => {
         revision++;

@@ -11,9 +11,9 @@ import {
     fishPaint,
     fishShape,
     position,
-} from '../src/ui/abyss/scene/geometry.js';
-import { lightAngle } from '../src/ui/abyss/scene/useLight.js';
-import { lightWater } from '../src/ui/abyss/scene/ocean.js';
+} from '../src/ui/abyss/scene/geometry.ts';
+import { lightAngle } from '../src/ui/abyss/scene/useLight.ts';
+import { lightWater } from '../src/ui/abyss/scene/ocean.ts';
 import { portraitRow } from '../src/platform/settings.ts';
 
 test('同一句心境或碎片保持图形，不同文本能改变轮廓', () => {

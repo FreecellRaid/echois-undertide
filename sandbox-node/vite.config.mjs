@@ -11,9 +11,7 @@ export default defineConfig(({ mode, command }) => {
     const solar = createRequire(import.meta.url)('@iconify-json/solar/icons.json').icons;
     const icons = [
         'settings',
-        'restart',
         'refresh',
-        'eraser',
         'undo-left',
         'wind',
         'sun',
@@ -22,10 +20,6 @@ export default defineConfig(({ mode, command }) => {
         'water',
         'stars',
         'close-circle',
-        'gallery',
-        'waterdrop',
-        'pen',
-        'trash-bin-trash',
     ];
     return {
         // The two layouts have different dependency graphs and may run side by side.

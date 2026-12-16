@@ -1,3 +1,5 @@
+import fields from '../resources/fields.json' with { type: 'json' };
+import messages from '../resources/messages.json' with { type: 'json' };
 import { writeSettings } from '../platform/settings.ts';
 import type { SettingsPatch } from '../types/models.ts';
 import { check, readList, scopeKey, grants, type Storage } from '../platform/storage.ts';
@@ -30,7 +32,7 @@ export function changeRule(
 }
 export function createScope(
     ei: EIApi,
-    { read, write }: Storage,
+    { read, write, roleField }: Storage,
     edit: Edit,
     gm: () => void,
     changed: () => void,
@@ -39,7 +41,7 @@ export function createScope(
         return ei.isGM || readList(await read(grants)).includes(ei.me);
     }
     async function rosterConfig() {
-        const [roster, stored] = await Promise.all([ei.read('角色.玩家'), read(scopeKey)]);
+        const [roster, stored] = await Promise.all([roleField(fields.players), read(scopeKey)]);
         const config: Scope = (typeof stored === 'string' && stored
             ? JSON.parse(stored)
             : stored) || {
@@ -59,7 +61,7 @@ export function createScope(
         const { pcs, config, rendered } = await rosterConfig();
         const rule = config.viewers.find((r) => r.viewer === viewer);
         const all = ei.isGM || (!rule && (await canSeeAll()));
-        check(viewer === ei.me, '观看角色已切换');
+        check(viewer === ei.me, messages.viewerChanged);
         return ei.isGM ? rendered : visibleNames({ pcs, rendered }, rule, all);
     }
     return {
@@ -83,11 +85,11 @@ export function createScope(
         ) {
             return edit(async () => {
                 const { pcs, npcs, config } = await rosterConfig();
-                check(viewer === null || pcs.includes(viewer), '未知观看角色');
+                check(viewer === null || pcs.includes(viewer), messages.unknownViewer);
                 check(
                     names === null ||
                         (Array.isArray(names) && names.every((n) => [...pcs, ...npcs].includes(n))),
-                    '未知角色',
+                    messages.unknownActor,
                 );
                 if (viewer === null) config.room = names;
                 else {
@@ -101,7 +103,7 @@ export function createScope(
             return edit(async () => {
                 const list = new Set(readList(await read(grants)));
                 if (enabled) {
-                    check(ei.now.players.includes(name), '未找到玩家角色');
+                    check(ei.now.players.includes(name), messages.playerMissing);
                     list.add(name);
                 } else list.delete(name);
                 await write(grants, [...list]);

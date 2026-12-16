@@ -1,5 +1,7 @@
-<script setup>
-import { usePanelView } from '../../panelView.js';
+<script setup lang="ts">
+import labels from '../../resources/labels.json' with { type: 'json' };
+
+import { usePanelView } from '../../composables/panel.ts';
 import CharacterRoster from './CharacterRoster.vue';
 import FragmentLog from './FragmentLog.vue';
 import InfiltrationPanel from './InfiltrationPanel.vue';
@@ -17,7 +19,7 @@ const { message, card, names } = usePanelView();
             <InfiltrationPanel />
             <FragmentLog />
         </template>
-        <p class="empty" v-else>{{ names.length ? '正在读取角色…' : '等待房间中的玩家角色' }}</p>
+        <p class="empty" v-else>{{ names.length ? labels.loading : labels.waitingPlayers }}</p>
     </main>
 </template>
 <style src="./card.css"></style>

@@ -1,5 +1,5 @@
-<script setup>
-defineProps({ icon: String });
+<script setup lang="ts">
+defineProps<{ icon: string }>();
 const icons = __SOLAR__;
 </script>
 <template>

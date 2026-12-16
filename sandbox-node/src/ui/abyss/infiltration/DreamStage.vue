@@ -1,20 +1,19 @@
-<script setup>
-import { computed, reactive, watch } from 'vue';
-import { usePanelView } from '../../../panelView.js';
+<script setup lang="ts">
+import labels from '../../../resources/labels.json' with { type: 'json' };
+
+import { computed } from 'vue';
+import { usePanelView } from '../../../composables/panel.ts';
 import { dreamConfig } from '../config.ts';
-import { fishShape, fishPaint, crack } from '../scene/geometry.js';
-const props = defineProps({ offset: String, drafts: Map });
-const { card, busy, submitDream, retryNeeded } = usePanelView();
-const key = card.value.name;
-if (!props.drafts.has(key)) props.drafts.set(key, reactive({ chosen: [], text: '' }));
-const draft = props.drafts.get(key);
-const chosen = computed(() => draft.chosen);
+import { fishShape, fishPaint, crack } from '../scene/geometry.ts';
+const props = defineProps({ offset: String });
+const { card, busy, submitDream, retryNeeded, dreamDraft: draft } = usePanelView();
+const chosen = computed(() => draft.value.chosen);
 const line = computed(() =>
     busy.value ? dreamConfig.completion : dreamConfig.lines[chosen.value.length],
 );
 const fish = computed(() =>
-    card.value.moods
-        .filter((m) => card.value.wet.includes(m.alias))
+    (card.value?.moods ?? [])
+        .filter((m) => card.value?.wet.includes(m.alias))
         .map((m, i, all) => {
             const t = (2 * Math.PI * i) / all.length - 0.5;
             return {
@@ -26,34 +25,25 @@ const fish = computed(() =>
             };
         }),
 );
-const scar = computed(() => (draft.text.trim() ? crack(draft.text, 0) : ''));
+const scar = computed(() => (draft.value.text.trim() ? crack(draft.value.text, 0) : ''));
 const style = {
     '--size': dreamConfig.fontSize + 'px',
     '--split': dreamConfig.dispersion + 'px',
     '--blur': dreamConfig.blur + 'px',
     '--period': dreamConfig.period + 's',
 };
-function pick(alias) {
-    if (busy.value || chosen.value.length >= 3 || draft.chosen.includes(alias)) return;
-    draft.chosen.push(alias);
+function pick(alias: string) {
+    if (busy.value || chosen.value.length >= 3 || draft.value.chosen.includes(alias)) return;
+    draft.value.chosen.push(alias);
 }
 async function submit() {
-    if (busy.value || retryNeeded.value || chosen.value.length !== 3 || !draft.text.trim()) return;
-    await submitDream(chosen.value, draft.text);
+    if (busy.value || retryNeeded.value || chosen.value.length !== 3 || !draft.value.text.trim())
+        return;
+    await submitDream();
 }
-watch(
-    () => card.value?.wet ?? [],
-    (wet) => {
-        if (card.value?.name !== key) return;
-        const remaining = draft.chosen.filter((a) => wet.includes(a));
-        if (draft.chosen.length && !remaining.length) draft.text = '';
-        draft.chosen = remaining;
-    },
-    { immediate: true },
-);
 </script>
 <template>
-    <section class="dream" :style="style" aria-label="渗透">
+    <section class="dream" :style="style" :aria-label="labels.infiltration">
         <div class="grain"></div>
         <svg v-if="scar" class="scar" viewBox="-250 -200 500 400"><path :d="scar" /></svg>
         <div
@@ -83,19 +73,19 @@ watch(
         </div>
         <div class="response">
             <template v-if="chosen.length < 3">
-                <p>选择三个潮湿心境　{{ chosen.length }} / 3</p>
+                <p>{{ labels.chooseThree }}　{{ chosen.length }} / 3</p>
             </template>
             <template v-else>
                 <textarea
                     v-model="draft.text"
                     :disabled="busy"
                     rows="2"
-                    aria-label="怪诞碎片"
-                    placeholder="写下怪诞碎片"
+                    :aria-label="labels.fragments"
+                    :placeholder="labels.writeFragment"
                     @keydown.enter.exact.prevent="!$event.isComposing && submit()"
                 />
                 <button :disabled="busy || retryNeeded || !draft.text.trim()" @click="submit">
-                    沉入
+                    {{ labels.sink }}
                 </button>
             </template>
         </div>

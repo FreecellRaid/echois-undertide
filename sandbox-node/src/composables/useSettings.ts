@@ -1,50 +1,70 @@
 import { ref, computed, watch } from 'vue';
 import { portraitRow } from '../platform/settings.ts';
 import { visibleNames, changeRule } from '../domain/scope.ts';
-import { usePortraits } from './usePortraits.js';
+import { usePortraits } from './usePortraits.ts';
 
-const copy = (value) => JSON.parse(JSON.stringify(value));
-const differs = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
-const ruleFor = (config, viewer) => config.viewers.find((r) => r.viewer === viewer);
+import type { Ref } from 'vue';
+import type { PanelView } from './panel.ts';
+import type { Card, Portrait, Scope, SettingsPatch, VisibilityMode } from '../types/models.ts';
+export type Draft = {
+    speed: number;
+    light: number;
+    admin: boolean;
+    actor: string;
+    image: string;
+    config: Scope;
+    pcs: string[];
+    overview: string[];
+    rendered: string[];
+    available: string[];
+    rows: Portrait[];
+};
+export type Settings = ReturnType<typeof useSettings>;
+const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value));
+const differs = (a: unknown, b: unknown) => JSON.stringify(a) !== JSON.stringify(b);
+const ruleFor = (config: Scope, viewer: string) => config.viewers.find((r) => r.viewer === viewer);
 
-export function useSettings(view, speed, light) {
+export function useSettings(view: PanelView, speed: Ref<number>, light: Ref<number>) {
     const { gm, name, card, scopeSettings, previewCharacter, selectActor, message } = view;
-    const draft = ref(null),
+    const draft = ref<Draft | null>(null),
         saving = ref(false),
         error = ref('');
     const editing = computed(() => !!draft.value);
-    const admin = computed(() => gm.value && !!draft.value?.config);
-    const focus = computed(() => (admin.value ? draft.value.actor : name.value));
+    const adminDraft = computed(() => (gm.value && draft.value?.admin ? draft.value : null));
+    const admin = computed(() => adminDraft.value !== null);
+    const focus = computed(() => adminDraft.value?.actor ?? name.value);
     const row = computed(() => draft.value?.rows?.find((r) => r.actor === focus.value));
     const preview = computed(() =>
-        admin.value ? { row: row.value, fallback: draft.value.image } : null,
+        adminDraft.value ? { row: row.value, fallback: adminDraft.value.image } : null,
     );
     const portraits = usePortraits(view.host, focus, message, preview);
-    const previewCard = ref(null);
+    const previewCard = ref<Card | null>(null);
     const sceneCard = computed(() =>
         admin.value && focus.value !== name.value ? previewCard.value : card.value,
     );
-    let original;
+    let original: Draft;
     const roster = computed(() => {
-        const d = draft.value;
-        if (!admin.value) return view.names.value;
+        const d = adminDraft.value;
+        if (!d) return view.names.value;
         return d.available.filter((n) => (d.config.room ?? d.pcs).includes(n));
     });
-    const isPC = computed(() => admin.value && draft.value.pcs.includes(focus.value));
-    const rule = computed(() => isPC.value && ruleFor(draft.value.config, focus.value));
-    const allowed = computed(() =>
-        isPC.value
-            ? visibleNames(
-                  { pcs: draft.value.pcs, rendered: roster.value },
-                  rule.value,
-                  draft.value.overview.includes(focus.value),
-              )
-            : [],
+    const isPC = computed(() => !!adminDraft.value?.pcs.includes(focus.value));
+    const rule = computed(() =>
+        adminDraft.value ? ruleFor(adminDraft.value.config, focus.value) : undefined,
     );
+    const allowed = computed(() => {
+        const d = adminDraft.value;
+        if (!d || !isPC.value) return [];
+        return visibleNames(
+            { pcs: d.pcs, rendered: roster.value },
+            rule.value,
+            d.overview.includes(focus.value),
+        );
+    });
     const mode = computed(() => rule.value?.mode ?? (rule.value ? 'custom' : 'default'));
     const changedNames = computed(() => {
-        const d = draft.value;
-        if (!admin.value) return [];
+        const d = adminDraft.value;
+        if (!d) return [];
         return d.rows
             .filter(
                 (r, i) =>
@@ -57,7 +77,7 @@ export function useSettings(view, speed, light) {
     const dirty = computed(() => {
         const d = draft.value;
         return (
-            d &&
+            !!d &&
             (d.speed !== original.speed ||
                 d.light !== original.light ||
                 d.image !== original.image ||
@@ -74,10 +94,10 @@ export function useSettings(view, speed, light) {
             const snapshot = await previewCharacter(n);
             if (!stale) previewCard.value = snapshot;
         } catch (e) {
-            if (!stale) message.value = e.message;
+            if (!stale) message.value = (e as Error).message;
         }
     });
-    watch(gm, close);
+    watch(view.viewer, close);
     function reset() {
         const actor = focus.value;
         draft.value = copy(original);
@@ -85,13 +105,13 @@ export function useSettings(view, speed, light) {
         error.value = '';
     }
     function defaults() {
+        if (!draft.value) return;
         draft.value.speed = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1;
         draft.value.light = 1;
         if (row.value) Object.assign(row.value, portraitRow(focus.value));
     }
     function close() {
         draft.value = null;
-
         error.value = '';
     }
     async function toggle() {
@@ -99,7 +119,19 @@ export function useSettings(view, speed, light) {
         if (editing.value) return save();
         saving.value = true;
         try {
-            const data = { speed: speed.value, light: light.value };
+            const data: Draft = {
+                speed: speed.value,
+                light: light.value,
+                actor: name.value,
+                image: '',
+                config: { room: null, viewers: [] },
+                pcs: [],
+                overview: [],
+                rendered: [],
+                available: [],
+                rows: [],
+                admin: gm.value,
+            };
             if (gm.value) {
                 const [scope] = await Promise.all([scopeSettings(), portraits.refresh()]);
                 if (!view.host.isGM) return;
@@ -118,28 +150,29 @@ export function useSettings(view, speed, light) {
             original = copy(data);
             draft.value = copy(data);
         } catch (e) {
-            message.value = e.message;
+            message.value = (e as Error).message;
         } finally {
             saving.value = false;
         }
     }
-    function setRoster(names, automatic = false) {
-        const d = draft.value;
+    function setRoster(names: string[], automatic = false) {
+        const d = adminDraft.value;
+        if (!d) return;
         const added = names.find((n) => !roster.value.includes(n));
         d.config.room = automatic ? null : names;
         if (added || !names.includes(d.actor)) d.actor = added ?? names[0] ?? '';
     }
-    function setRule(mode, names) {
-        changeRule(draft.value.config, focus.value, mode, names);
+    function setRule(mode: VisibilityMode, names: string[]) {
+        if (adminDraft.value) changeRule(adminDraft.value.config, focus.value, mode, names);
     }
     async function save() {
-        if (saving.value) return;
         const d = draft.value;
+        if (!d || saving.value) return;
         saving.value = true;
         error.value = '';
         try {
-            if (d.config) {
-                const changes = {};
+            if (d.admin) {
+                const changes: SettingsPatch = {};
                 if (differs(d.config, original.config)) changes.config = copy(d.config);
                 if (d.image !== original.image) changes.image = d.image;
                 const rows = d.rows.filter((r, i) => differs(r, original.rows[i]));
@@ -153,7 +186,7 @@ export function useSettings(view, speed, light) {
             light.value = d.light;
             close();
         } catch (e) {
-            error.value = e.message;
+            error.value = (e as Error).message;
         } finally {
             saving.value = false;
         }

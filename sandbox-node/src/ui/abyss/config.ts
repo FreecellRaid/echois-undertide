@@ -1,3 +1,4 @@
+import labels from '../../resources/labels.json' with { type: 'json' };
 // 深海手记 · 美术参数。只在构建时读取，不写入 EI。修改后保存并刷新预览。
 // 整页 1600 × 900，中间场景 1120 × 900。场景左上角为 (0, 0)，中心为 (560, 450)。
 // 默认单位为设计像素，右、下为正。时间单位为秒，周期越大越慢，须大于 0。
@@ -76,7 +77,7 @@ export const crackConfig = {
 export const waterConfig = {
     paper: '#efece1', // 同时用于两侧留白与碎片裂痕
     darkPaper: '#171e23', // 仅外围、裂痕和提示跟随宿主主题
-    surface: [129, 174, 176], // RGB 三通道，取值 0 到 255。实际颜色还受dreamDepth、噪点和光照影响
+    surface: [129, 174, 176], // RGB 三通道，取值 0 到 255。实际颜色还受梦境深度、噪点和光照影响
     deep: [4, 15, 32],
     falloff: 1.48, // 越大则越靠近水面就开始变暗
     grain: 0.074,
@@ -106,7 +107,6 @@ export const dreamConfig = {
     dispersion: 2.4,
     blur: 3,
     period: 5,
-    lines: ['你总要直面……', '还有呢？', '再给我一点', '你在水底看见了什么？'],
-    waiting: '有人在水面听',
-    completion: '我会替你记住的',
+    lines: [labels.intro, labels.more, labels.lastOne, labels.question],
+    completion: labels.closure,
 };

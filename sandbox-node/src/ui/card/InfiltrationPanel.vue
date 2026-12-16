@@ -1,37 +1,42 @@
-<script setup>
-import { usePanelView } from '../../panelView.js';
-const { card, canAct, busy, wet, story, submitDream, retryNeeded, retryDream } = usePanelView();
+<script setup lang="ts">
+import labels from '../../resources/labels.json' with { type: 'json' };
+
+import { usePanelView } from '../../composables/panel.ts';
+const { card, canAct, busy, dreamDraft, submitDream, retryNeeded, retryDream } = usePanelView();
 </script>
 <template>
-    <section class="infiltration">
-        <h2>渗透</h2>
+    <section v-if="card" class="infiltration">
+        <h2>{{ labels.infiltration }}</h2>
         <div class="scroll">
-            <p>计入渗透的湿格 {{ card.wet.length }} / 3</p>
+            <p>{{ labels.wetCount }}{{ card.wet.length }} / 3</p>
             <button v-if="retryNeeded && canAct" :disabled="busy" @click="retryDream()">
-                心境已沉底，补记碎片和指针
+                {{ labels.supplement }}
             </button>
             <template v-else-if="card.infiltrationDue && canAct">
                 <fieldset>
-                    <legend>选择三个湿格</legend>
+                    <legend>{{ labels.chooseWet }}</legend>
                     <label v-for="a in card.wet" :key="a">
                         <input
                             type="checkbox"
                             :value="a"
-                            v-model="wet"
-                            :disabled="busy || (wet.length >= 3 && !wet.includes(a))"
+                            v-model="dreamDraft.chosen"
+                            :disabled="
+                                busy ||
+                                (dreamDraft.chosen.length >= 3 && !dreamDraft.chosen.includes(a))
+                            "
                         />
                         {{ a }}
                     </label>
                 </fieldset>
                 <label>
-                    怪诞碎片
-                    <input v-model="story" :disabled="busy" />
+                    {{ labels.fragments }}
+                    <input v-model="dreamDraft.text" :disabled="busy" />
                 </label>
                 <button
-                    :disabled="busy || wet.length !== 3 || !story.trim()"
-                    @click="submitDream(wet, story)"
+                    :disabled="busy || dreamDraft.chosen.length !== 3 || !dreamDraft.text.trim()"
+                    @click="submitDream()"
                 >
-                    结算渗透
+                    {{ labels.settle }}
                 </button>
             </template>
         </div>

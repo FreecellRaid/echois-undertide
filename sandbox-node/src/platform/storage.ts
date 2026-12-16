@@ -1,63 +1,60 @@
+import fields from '../resources/fields.json' with { type: 'json' };
+import messages from '../resources/messages.json' with { type: 'json' };
 import type { MoodRow } from '../types/models.ts';
 export type Storage = ReturnType<typeof createStorage>;
 // EI keys, validation and single-field reads shared by both layouts.
 const progressDefaults = { dreamDepth: 4, dreamPointer: 0 };
 const roomKeys = Object.keys(progressDefaults);
 const scopeKey = 'actorScope';
+export const fragmentKey = 'fragments';
 const grants = 'overviewActors';
 
 function check(value: unknown, message: string): asserts value {
     if (!value) throw new Error(message);
 }
 function part(name: string) {
-    check(
-        typeof name === 'string' && name.trim() && !/[.\r\n]/u.test(name),
-        '名称无法用于 EI 路径',
-    );
+    check(typeof name === 'string' && name.trim() && !/[.\r\n]/u.test(name), messages.unsafePath);
     return name;
 }
 function token(name: string) {
-    check(
-        typeof name === 'string' && /^[\p{L}\p{M}\p{N}_]+$/u.test(name),
-        '该别名无法安全用于平台指令',
-    );
+    check(typeof name === 'string' && /^[\p{L}\p{M}\p{N}_]+$/u.test(name), messages.unsafeAlias);
     return name;
 }
 function number(value: number, min = 0) {
-    check(Number.isSafeInteger(value) && value >= min, '数值超出范围');
+    check(Number.isSafeInteger(value) && value >= min, messages.outOfRange);
     return value;
 }
 function path(actor: string, key: string) {
-    return '角色.' + part(actor) + '.' + part(key);
+    return fields.actorPrefix + part(actor) + '.' + part(key);
 }
 function optionalValue<T>(value: T) {
-    return value === '未知变量' || value === '??' ? undefined : value;
+    return value === fields.missingValue || value === '??' ? undefined : value;
 }
 const readList = (value: unknown) => {
     value = optionalValue(value);
     if (value == null || value === '') return [];
     if (typeof value === 'string') value = JSON.parse(value);
-    check(Array.isArray(value), '预期为列表，请检查房间数据');
+    check(Array.isArray(value), messages.expectedList);
     return value;
 };
 
-export {
-    progressDefaults,
-    roomKeys,
-    scopeKey,
-    grants,
-    check,
-    part,
-    token,
-    number,
-    path,
-    optionalValue,
-    readList,
-};
+export { roomKeys, scopeKey, grants, check, part, token, number, path, readList };
+export async function initializeSandbox(ei: EIApi) {
+    if (ei.isGM) {
+        const defaults = { ...progressDefaults, [scopeKey]: '', [grants]: [] };
+        const missing: Record<string, EIJson> = {};
+        for (const [key, value] of Object.entries(defaults)) {
+            // A declared variable may intentionally contain null or an empty string.
+            if (Object.hasOwn(ei.localVariables ?? {}, key)) continue;
+            if (optionalValue(await ei.read(key, 'scope')) == null) missing[key] = value;
+        }
+        if (ei.isGM && Object.keys(missing).length) await ei.assign(missing, 'scope');
+    }
+}
 export function createStorage(ei: EIApi) {
     const read = async (key: string) => optionalValue(await ei.read(key, 'scope'));
-    const write = (key: string, value: EIJson) =>
-        ei.assign(key, value && typeof value === 'object' ? JSON.stringify(value) : value, 'scope');
+    const write = (key: string, value: EIJson) => ei.assign(key, value, 'scope');
+    const batch = (patch: Record<string, EIJson>) => ei.assign(patch, 'scope');
     async function roleField(key: string) {
         const value = optionalValue(await ei.read(key));
         if (value != null || !ei.parse || /[{}$]/u.test(key)) return value;
@@ -71,15 +68,20 @@ export function createStorage(ei: EIApi) {
     }
     async function moodRows(name: string): Promise<MoodRow[]> {
         function decode(row: Record<string, string>, i: number): MoodRow {
-            const region = row['区域'],
-                alias = row['别名'];
+            const region = row[fields.region],
+                alias = row[fields.alias];
             check(
                 (region === 'pool' || region === 'growth') && alias,
-                name + ' 心境表第 ' + (i + 1) + ' 行无效',
+                name + messages.rowNumber + (i + 1) + messages.invalidRow,
             );
-            return { region, alias, text: row['原句'] ?? alias, aspect: row['面向'] ?? '' };
+            return {
+                region,
+                alias,
+                text: row[fields.text] ?? alias,
+                aspect: row[fields.aspect] ?? '',
+            };
         }
-        const base = path(name, '心境表');
+        const base = path(name, fields.moods);
         const raw = await roleField(base);
         if (Array.isArray(raw)) return raw.map(decode);
         if (
@@ -91,13 +93,16 @@ export function createStorage(ei: EIApi) {
         const count = typeof raw === 'string' ? raw.split('[object Object]').length - 1 : 0;
         async function cellRow(i: number): Promise<MoodRow | null> {
             const prefix = base + '.' + i + '.';
-            const region = await roleField(prefix + '区域');
+            const region = await roleField(prefix + fields.region);
             if (!region && !count) return null;
-            check(['pool', 'growth'].includes(region), name + ' 心境表第 ' + i + ' 行区域无效');
-            const [alias, text, aspect] = await Promise.all(
-                ['别名', '原句', '面向'].map((k) => roleField(prefix + k)),
+            check(
+                ['pool', 'growth'].includes(region),
+                name + messages.rowNumber + i + messages.invalidRegion,
             );
-            check(alias, name + ' 心境表第 ' + i + ' 行缺少别名');
+            const [alias, text, aspect] = await Promise.all(
+                [fields.alias, fields.text, fields.aspect].map((k) => roleField(prefix + k)),
+            );
+            check(alias, name + messages.rowNumber + i + messages.missingAlias);
             return { region, alias, text: text ?? alias, aspect: aspect ?? '' };
         }
         if (count)
@@ -110,8 +115,8 @@ export function createStorage(ei: EIApi) {
             if (!row) break;
             rows.push(row);
         }
-        if (!rows.length && raw) throw Error(name + ' 的心境表无法读取');
+        if (!rows.length && raw) throw Error(name + messages.unreadableMoods);
         return rows;
     }
-    return { read, write, roleField, moodRows };
+    return { read, write, batch, roleField, moodRows };
 }

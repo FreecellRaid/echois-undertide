@@ -1,20 +1,22 @@
-<script setup>
+<script setup lang="ts">
+import labels from '../../resources/labels.json' with { type: 'json' };
+
 import DryingActions from './DryingActions.vue';
-import { usePanelView } from '../../panelView.js';
+import { usePanelView } from '../../composables/panel.ts';
 const { action, actionLabel, name, card, busy, selected, canAct, toggleMood, actOnSelection } =
     usePanelView();
 </script>
 <template>
-    <section class="check">
+    <section v-if="card" class="check">
         <h2>
-            心境检定
+            {{ labels.moodCheck }}
             <small>{{ name }}</small>
         </h2>
         <div class="scroll">
             <div
                 v-for="[region, title] in [
-                    ['pool', '潮汐池'],
-                    ['growth', '成长圈'],
+                    ['pool', labels.pool],
+                    ['growth', labels.growth],
                 ]"
                 :key="region"
             >
@@ -34,7 +36,9 @@ const { action, actionLabel, name, card, busy, selected, canAct, toggleMood, act
                         <small v-if="selected.includes(m.alias)">
                             〔{{ selected.indexOf(m.alias) + 1 }}〕
                         </small>
-                        <small>{{ ['正常', '湿格', '沉底', '湿格（不计入渗透）'][m.state] }}</small>
+                        <small>
+                            {{ [labels.normal, labels.wet, labels.sunk, labels.exempt][m.state] }}
+                        </small>
                         <span>{{ m.text }}</span>
                     </button>
                 </div>

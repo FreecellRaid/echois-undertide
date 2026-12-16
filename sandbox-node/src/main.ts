@@ -1,3 +1,4 @@
+import messages from './resources/messages.json' with { type: 'json' };
 import { createApp } from 'vue';
 import App from './App.vue';
 
@@ -21,5 +22,5 @@ async function start() {
 
 void start().catch((error) => {
     const root = document.querySelector('#app');
-    if (root) root.textContent = '面板初始化失败，请重新打开节点重试。' + String(error);
+    if (root) root.textContent = messages.initFailed + String(error);
 });

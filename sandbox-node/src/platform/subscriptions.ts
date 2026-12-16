@@ -1,5 +1,6 @@
-import { fragmentKey } from '../domain/fragments.ts';
-import { roomKeys, scopeKey, grants, path, type Storage } from './storage.ts';
+import fields from '../resources/fields.json' with { type: 'json' };
+
+import { fragmentKey, roomKeys, scopeKey, grants, path, type Storage } from './storage.ts';
 export function subscribePanel(
     ei: EIApi,
     { moodRows }: Storage,
@@ -9,7 +10,7 @@ export function subscribePanel(
     reset: () => void,
 ) {
     const offs = [
-        ei.subscribe('角色.玩家', changed),
+        ei.subscribe(fields.players, changed),
         ...[...roomKeys, scopeKey].map((k) => ei.subscribe(k, changed, 'scope')),
     ];
     let cardOffs: (() => void)[] = [];
@@ -31,7 +32,7 @@ export function subscribePanel(
             void watchCharacter(name).catch(changed);
             changed();
         };
-        bind('心境表', refresh);
+        bind(fields.moods, refresh);
         bind(fragmentKey, changed);
         const rows = await moodRows(name);
         if (generation !== generationAtStart) return;
@@ -41,7 +42,7 @@ export function subscribePanel(
         void watchCharacter(actor()).catch(changed);
     };
     offs.push(
-        ei.subscribe('当前.观看者', () => {
+        ei.subscribe(fields.viewer, () => {
             reset();
             follow();
         }),
