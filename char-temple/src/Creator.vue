@@ -109,6 +109,7 @@ function choose(row: Mood) {
     const { zone, index } = activeSlot.value;
     if (!state.value) return;
     state.value[zone][index] = {
+        ...state.value[zone][index],
         aspect: row.aspect,
         text: row.text,
         alias: shorten(row.alias),

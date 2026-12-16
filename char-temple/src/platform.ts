@@ -4,6 +4,7 @@ import {
     initial,
     isAnchorStatus,
     profileKeys,
+    restoreMoodState,
     zoneKeys,
     type Aspect,
     type Keyword,
@@ -63,6 +64,7 @@ export function restoreDraft(
                       aspect: row.aspect === "暗" ? "暗" : "亮",
                       text: String(row.text ?? ""),
                       alias: String(row.alias ?? ""),
+                      moodState: restoreMoodState(zone, row.moodState),
                   }
                 : empty;
         });

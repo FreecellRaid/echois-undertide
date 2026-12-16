@@ -1,10 +1,19 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { Book2Icon } from "@solar-icons/vue/bold-duotone/book-2";
-import { shorten, type Aspect, type Slot } from "../model";
+import {
+    moodAspects,
+    moodStates,
+    shorten,
+    type MoodState,
+    type Slot,
+    type Zone,
+} from "../model";
+import CycleControl from "./CycleControl.vue";
 
 const props = defineProps<{
     slot: Slot;
+    zone: Zone;
     index: number;
     label: string;
     canChoose: boolean;
@@ -17,7 +26,17 @@ const text = computed({
     get: () => props.slot.text,
     set: (value) => emit("edit", { text: value }),
 });
-const aspects: Aspect[] = ["亮", "暗"];
+const aspect = computed({
+    get: () => props.slot.aspect,
+    set: (value) => emit("edit", { aspect: value }),
+});
+const stateOptions = computed(() =>
+    props.zone === "pool" ? moodStates : moodStates.slice(0, 2),
+);
+const moodState = computed<MoodState>({
+    get: () => (props.slot.moodState === 3 ? 1 : props.slot.moodState),
+    set: (value) => emit("edit", { moodState: value }),
+});
 
 function updateAlias(event: Event) {
     if ((event as InputEvent).isComposing) return;
@@ -48,11 +67,7 @@ function updateAlias(event: Event) {
                     @input="updateAlias"
                     @compositionend="updateAlias"
                 />
-                <div
-                    class="aspect-buttons"
-                    role="group"
-                    :aria-label="label + ' ' + (index + 1) + ' 面向'"
-                >
+                <div class="aspect-buttons">
                     <button
                         type="button"
                         data-action="choose"
@@ -61,17 +76,18 @@ function updateAlias(event: Event) {
                     >
                         <Book2Icon aria-hidden="true" />
                     </button>
-                    <button
-                        v-for="aspect in aspects"
-                        :key="aspect"
-                        type="button"
-                        :aria-pressed="slot.aspect === aspect"
-                        @click="
-                            slot.aspect !== aspect && emit('edit', { aspect })
-                        "
-                    >
-                        {{ aspect }}面
-                    </button>
+                    <CycleControl
+                        v-model="aspect"
+                        :class="aspect"
+                        :label="label + ' ' + (index + 1) + ' 面向'"
+                        :options="moodAspects"
+                    />
+                    <CycleControl
+                        v-model="moodState"
+                        :class="moodState"
+                        :label="label + ' ' + (index + 1) + ' 状态'"
+                        :options="stateOptions"
+                    />
                 </div>
             </div>
             <textarea
@@ -137,7 +153,7 @@ function updateAlias(event: Event) {
     gap: 3px;
 }
 
-.slot button {
+.aspect-buttons > button {
     white-space: nowrap;
     min-height: 28px;
     padding-inline: 8px;
@@ -147,16 +163,8 @@ function updateAlias(event: Event) {
     font-size: 12px;
 }
 
-.slot button[aria-pressed="true"] {
-    border-color: var(--slot-accent);
-    background: var(--slot-accent);
-    color: var(--slot-accent-ink);
-    font-weight: 650;
-}
-
-.slot button:hover {
+.aspect-buttons > button:hover {
     border-color: var(--slot-ink);
-    box-shadow: 1px 1px 0 var(--slot-ink);
 }
 
 .slot :focus-visible {

@@ -76,6 +76,7 @@ const usedGrowth = computed(
                 v-for="(slot, index) in slots"
                 :key="index"
                 :slot="slot"
+                :zone="zone"
                 :index="index"
                 :label="zones[zone]"
                 :can-choose="hasMoods"

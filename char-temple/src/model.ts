@@ -15,8 +15,23 @@ export type Preset = {
 };
 export type Zone = keyof typeof zones;
 export type Aspect = "亮" | "暗";
-export type Slot = { aspect: Aspect; text: string; alias: string };
-export type Mood = Slot & { id: string };
+export type MoodState = 0 | 1 | 2 | 3;
+export type Mood = { id: string; aspect: Aspect; text: string; alias: string };
+export type Slot = Omit<Mood, "id"> & { moodState: MoodState };
+export const moodAspects = [
+    { value: "亮", label: "亮面" },
+    { value: "暗", label: "暗面" },
+] as const;
+export const moodStates = [
+    { value: 0, label: "正常" },
+    { value: 1, label: "潮湿" },
+    { value: 2, label: "沉底" },
+] as const;
+export function restoreMoodState(zone: Zone, value: unknown): MoodState {
+    if (value === 1 || (zone === "pool" && (value === 2 || value === 3)))
+        return value;
+    return 0;
+}
 export type Keyword = { aspect: Aspect; keyword: string };
 export type ProfileKey = keyof typeof profileFields;
 export const anchorStatuses = [
@@ -41,7 +56,7 @@ const reserved = [
     "constructor",
     "prototype",
 ];
-const blank = (): Slot => ({ aspect: "亮", text: "", alias: "" });
+const blank = (): Slot => ({ aspect: "亮", text: "", alias: "", moodState: 0 });
 const count = (preset: Preset, zone: Zone) =>
     zone === "pool" ? preset.poolSize : preset.growthSize;
 const initial = (preset: Preset): State => ({
@@ -104,7 +119,13 @@ function evaluate(preset: Preset, state: State) {
             if (text || entered) {
                 used.add(norm(alias));
                 protectedNames.add(norm(alias));
-                rows.push({ region: zone, text, aspect: slot.aspect, alias });
+                rows.push({
+                    region: zone,
+                    text,
+                    aspect: slot.aspect,
+                    alias,
+                    moodState: slot.moodState,
+                });
             }
         });
     }
@@ -157,7 +178,7 @@ function draw(
                 continue;
             taken.add(norm(alias));
             texts.add(norm(text));
-            result.push({ aspect, alias, text });
+            result.push({ aspect, alias, text, moodState: 0 });
             needed--;
         }
         if (needed) throw new Error("词库中可用的心境不足");
@@ -190,7 +211,7 @@ function payload(
     > = Object.create(null);
     for (const row of result.rows)
         attributes[row.alias] = {
-            value: 0,
+            value: restoreMoodState(row.region, row.moodState),
             min: 0,
             max: row.region === "growth" ? 1 : 3,
             category: "心境",

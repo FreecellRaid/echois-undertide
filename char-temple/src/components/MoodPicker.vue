@@ -9,22 +9,29 @@ import {
 } from "reka-ui";
 import { CloseCircleIcon } from "@solar-icons/vue/bold-duotone/close-circle";
 import { DiceIcon } from "@solar-icons/vue/bold-duotone/dice";
-import { norm } from "../model";
+import { moodAspects, norm } from "../model";
+import CycleControl from "./CycleControl.vue";
 import type { Aspect, Mood } from "../model";
 
 const props = defineProps<{ moods: Mood[]; trigger?: HTMLElement }>();
 const emit = defineEmits<{ choose: [mood: Mood] }>();
 const pickerOpen = defineModel<boolean>("open", { required: true });
 const query = ref("");
-const filter = ref<Aspect | "">("");
-const aspects: Aspect[] = ["亮", "暗"];
+const filter = ref<Aspect | "all">("all");
+const filters = [
+    ...moodAspects.map((option) => ({
+        ...option,
+        attrs: { class: "mood-palette", "data-aspect": option.value },
+    })),
+    { value: "all", label: "不限" },
+] as const;
 const searchInput = ref<HTMLInputElement>();
 watch(
     pickerOpen,
     (open) => {
         if (open) {
             query.value = "";
-            filter.value = "";
+            filter.value = "all";
         }
     },
     { flush: "sync" },
@@ -32,7 +39,7 @@ watch(
 const options = computed(() =>
     props.moods.filter(
         (row) =>
-            (!filter.value || row.aspect === filter.value) &&
+            (filter.value === "all" || row.aspect === filter.value) &&
             norm(row.text + " " + row.alias).includes(norm(query.value)),
     ),
 );
@@ -62,25 +69,12 @@ function chooseRandom() {
                 <div class="picker-search-head">
                     <span>搜索心境或心境简称</span>
                     <div class="picker-actions">
-                        <div
-                            class="picker-aspects"
-                            role="group"
-                            aria-label="筛选面向"
-                        >
-                            <button
-                                v-for="aspect in aspects"
-                                :key="aspect"
-                                type="button"
-                                class="mood-palette"
-                                :data-aspect="aspect"
-                                :aria-pressed="filter === aspect"
-                                @click="
-                                    filter = filter === aspect ? '' : aspect
-                                "
-                            >
-                                {{ aspect }}面
-                            </button>
-                        </div>
+                        <CycleControl
+                            v-model="filter"
+                            label="筛选面向"
+                            :options="filters"
+                            class="picker-mood"
+                        />
                         <button
                             class="picker-random"
                             type="button"
@@ -88,7 +82,7 @@ function chooseRandom() {
                             :disabled="!options.length"
                             @click="chooseRandom"
                         >
-                            <DiceIcon aria-hidden="true" />随机
+                            <DiceIcon aria-hidden="true" />
                         </button>
                     </div>
                 </div>
@@ -138,8 +132,7 @@ function chooseRandom() {
     gap: 8px;
     justify-content: space-between;
 }
-.picker-actions,
-.picker-aspects {
+.picker-actions {
     display: flex;
     align-items: center;
     gap: 4px;
@@ -161,17 +154,12 @@ function chooseRandom() {
     margin-left: auto;
     flex-wrap: wrap;
 }
-.picker-actions button,
-.picker-close {
+.picker-random,
+.picker-close,
+.picker-mood {
     padding-inline: 6px;
     min-height: 32px;
 }
-.mood-palette[aria-pressed="true"] {
-    font-weight: 700;
-    border-color: var(--slot-ink);
-    box-shadow: inset 0 -2px var(--slot-ink);
-}
-.picker-actions .mood-palette,
 .picker-options .mood-palette {
     background: var(--slot-surface);
     color: var(--slot-ink);
