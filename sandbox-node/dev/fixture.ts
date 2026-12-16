@@ -54,14 +54,8 @@ export const fixture = {
                 ...(art
                     ? {
                           性别: name === '阿遥' ? '女' : name === '小满' ? '男' : '其他',
-                          潮汐怪诞碎片: JSON.stringify(
-                              ['玻璃里的我没有眨眼', '脚下是倒悬的海', '手表逆时针走动'].map(
-                                  (description, i) => ({
-                                      id: name + i,
-                                      description: name + ' · ' + description,
-                                      active: true,
-                                  }),
-                              ),
+                          怪诞碎片: ['玻璃里的我没有眨眼', '脚下是倒悬的海', '手表逆时针走动'].map(
+                              (描述) => ({ 描述: name + ' · ' + 描述 }),
                           ),
                           ...Object.fromEntries(moods.map((m) => [m, 0])),
                           失眠: 0,
