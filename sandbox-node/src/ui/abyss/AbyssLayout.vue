@@ -21,6 +21,7 @@ const {
     message,
     canAct,
     toggleMood,
+    clearSelection,
     action,
     actOnSelection,
     changeProgress,
@@ -170,17 +171,31 @@ watch(name, () => {
                             </template>
                         </DryingActions>
                     </div>
-                    <button
-                        class="gold"
-                        :disabled="busy || !action"
-                        @click="
-                            actOnSelection(modifier);
-                            modifier = 0;
-                        "
-                    >
-                        <Solar :icon="action?.wind ? 'wind' : 'dice'" />
-                        {{ action?.wind ? '晾干' + action.aliases[0] : '潮汐池检定' }}
-                    </button>
+                    <div class="journal-actions">
+                        <button
+                            class="secondary"
+                            title="清空选择"
+                            aria-label="清空选择"
+                            :disabled="busy || !selected.length"
+                            @click="
+                                clearSelection();
+                                modifier = 0;
+                            "
+                        >
+                            <Solar icon="eraser" />
+                        </button>
+                        <button
+                            class="gold"
+                            :disabled="busy || !action"
+                            @click="
+                                actOnSelection(modifier);
+                                modifier = 0;
+                            "
+                        >
+                            <Solar :icon="action?.wind ? 'wind' : 'dice'" />
+                            {{ action?.wind ? '晾干' + action.aliases[0] : '潮汐池检定' }}
+                        </button>
+                    </div>
                 </div>
             </template>
             <p v-else>{{ names.length ? '正在读取角色…' : '等待角色加入' }}</p>

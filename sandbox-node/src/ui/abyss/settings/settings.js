@@ -11,7 +11,6 @@ export function useSettings(view, speed, light) {
     const { gm, name, card, scopeSettings, previewCharacter, selectActor, message } = view;
     const draft = ref(null),
         saving = ref(false),
-        leaving = ref(false),
         error = ref('');
     const editing = computed(() => !!draft.value);
     const admin = computed(() => gm.value && !!draft.value?.config);
@@ -79,22 +78,25 @@ export function useSettings(view, speed, light) {
         }
     });
     watch(gm, close);
+    function reset() {
+        const actor = focus.value;
+        draft.value = copy(original);
+        if (admin.value && roster.value.includes(actor)) draft.value.actor = actor;
+        error.value = '';
+    }
+    function defaults() {
+        draft.value.speed = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1;
+        draft.value.light = 1;
+        if (row.value) Object.assign(row.value, portraitRow(focus.value));
+    }
     function close() {
         draft.value = null;
-        leaving.value = false;
+
         error.value = '';
     }
     async function toggle() {
         if (saving.value) return;
-        if (editing.value) {
-            if (dirty.value) leaving.value = true;
-            else {
-                if (admin.value && focus.value && focus.value !== name.value)
-                    await selectActor(focus.value);
-                close();
-            }
-            return;
-        }
+        if (editing.value) return save();
         saving.value = true;
         try {
             const data = { speed: speed.value, light: light.value };
@@ -158,7 +160,6 @@ export function useSettings(view, speed, light) {
             speed.value = d.speed;
             light.value = d.light;
             close();
-            message.value = '设置已保存';
         } catch (e) {
             error.value = e.message;
         } finally {
@@ -179,10 +180,11 @@ export function useSettings(view, speed, light) {
         allowed,
         changedNames,
         saving,
-        leaving,
+        dirty,
+        reset,
+        defaults,
         error,
         toggle,
-        close,
         setRoster,
         setRule,
         save,

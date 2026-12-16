@@ -1,5 +1,4 @@
 <script setup>
-import { portraitRow } from './portraits.js';
 import ActorPicker from '../settings/ActorPicker.vue';
 import Solar from '../components/Solar.vue';
 const props = defineProps({ settings: Object });
@@ -14,17 +13,48 @@ const {
     mode,
     setRule,
     save,
-    close,
+    defaults,
+    reset,
     saving,
-    leaving,
+    dirty,
     error,
 } = props.settings;
 </script>
 <template>
     <aside class="settings" aria-label="设置">
-        <h2>通用设置</h2>
+        <h2>{{ focus }}</h2>
         <fieldset :disabled="saving">
-            <h3>本机画面</h3>
+            <template v-if="admin">
+                <label class="link">
+                    默认立绘
+                    <input v-model.trim="draft.image" placeholder="填写链接" />
+                </label>
+                <template v-if="focus && row">
+                    <label class="link">
+                        {{ focus }}的立绘
+                        <input v-model.trim="row.图片" placeholder="填写链接，留空使用默认立绘" />
+                    </label>
+                    <label
+                        v-for="[key, min, max, step] in [
+                            ['缩放', 0.2, 3, 0.05],
+                            ['横向偏移', -360, 360, 1],
+                            ['纵向偏移', -270, 270, 1],
+                        ]"
+                        :key="key"
+                    >
+                        {{ key === '缩放' ? '立绘缩放' : key }}
+                        <input
+                            type="range"
+                            :min="min"
+                            :max="max"
+                            :step="step"
+                            v-model.number="row[key]"
+                        />
+                        <output>{{ row[key] }}</output>
+                    </label>
+                </template>
+                <p v-else>点击左侧 ＋ 添加角色</p>
+            </template>
             <label>
                 游动速度
                 <input type="range" min="0" max="2" step=".1" v-model.number="draft.speed" />
@@ -35,69 +65,46 @@ const {
                 <input type="range" min="0" max="2" step=".1" v-model.number="draft.light" />
                 <output>{{ draft.light.toFixed(1) }}</output>
             </label>
-            <template v-if="admin">
-                <label class="link">
-                    默认立绘
-                    <input v-model.trim="draft.image" placeholder="echois-文件名" />
-                </label>
-                <template v-if="focus && row">
-                    <h2 :key="focus">
-                        {{ focus }}
-                        <small>{{ isPC ? 'PC' : 'NPC' }}</small>
-                    </h2>
-                    <template v-if="isPC">
-                        <ActorPicker
-                            :key="focus"
-                            :self="focus"
-                            :overview="draft.overview.includes(focus)"
-                            :options="roster"
-                            :selected="allowed"
-                            :pcs="draft.pcs"
-                            :mode="mode"
-                            label="可见角色"
-                            @change="(names, kind) => setRule(kind, names)"
-                        />
-                    </template>
-                    <label class="link">
-                        立绘链接
-                        <input v-model.trim="row.图片" placeholder="留空使用默认立绘" />
-                    </label>
-                    <label
-                        v-for="[key, min, max, step] in [
-                            ['缩放', 0.2, 3, 0.05],
-                            ['横向偏移', -360, 360, 1],
-                            ['纵向偏移', -270, 270, 1],
-                        ]"
-                        :key="key"
-                    >
-                        {{ key }}
-                        <input
-                            type="range"
-                            :min="min"
-                            :max="max"
-                            :step="step"
-                            v-model.number="row[key]"
-                        />
-                        <output>{{ row[key] }}</output>
-                    </label>
-                    <button class="reset" @click="Object.assign(row, portraitRow(focus))">
-                        恢复默认立绘与位置
-                    </button>
-                </template>
-                <p v-else>点击左侧 ＋ 添加角色</p>
-            </template>
-            <p v-else>仅在本机本次打开期间生效。</p>
+            <div v-if="isPC">
+                <ActorPicker
+                    label="可见角色"
+                    :key="focus"
+                    :self="focus"
+                    :overview="draft.overview.includes(focus)"
+                    :options="roster"
+                    :selected="allowed"
+                    :pcs="draft.pcs"
+                    :mode="mode"
+                    @change="(names, kind) => setRule(kind, names)"
+                />
+            </div>
+            <p v-if="!admin">仅在本机本次打开期间生效。</p>
         </fieldset>
         <p v-if="error" role="alert">{{ error }}</p>
-        <div v-if="leaving" class="leave">
-            <p>还有未保存的修改</p>
-            <button :disabled="saving" @click="leaving = false">继续编辑</button>
-            <button :disabled="saving" @click="close">放弃修改</button>
-        </div>
-        <button class="gold" :disabled="saving" @click="save">
-            <Solar icon="settings" />
-            保存设置
+        <button
+            class="defaults"
+            :disabled="saving"
+            title="恢复当前角色的默认立绘、位置及本机画面"
+            @click="defaults"
+        >
+            <Solar icon="refresh" />
+            恢复默认
         </button>
+        <div class="journal-actions">
+            <button
+                class="secondary"
+                title="重置本次所有修改"
+                aria-label="重置本次所有修改"
+                :disabled="saving || !dirty"
+                @click="reset"
+            >
+                <Solar icon="restart" />
+            </button>
+            <button class="gold" :disabled="saving" @click="save">
+                <Solar icon="settings" />
+                保存设置
+            </button>
+        </div>
     </aside>
 </template>
 <style scoped>
@@ -118,15 +125,6 @@ fieldset {
     border-top: 1px solid var(--rule);
     margin: 0;
     padding: 0 4px 10px;
-}
-fieldset h2 {
-    margin-top: 16px;
-    padding-top: 14px;
-    border-top: 1px solid var(--rule);
-}
-h3 {
-    margin: 12px 0 6px;
-    font-size: 20px;
 }
 label {
     display: flex;
@@ -154,15 +152,13 @@ output {
     text-align: right;
     width: 100%;
 }
-.reset,
-p,
-.leave {
+.defaults {
+    font-size: 20px;
+}
+p {
     color: var(--muted);
     font-size: 16px;
     margin-top: 8px;
-}
-.leave button {
-    margin-left: 14px;
 }
 .gold {
     text-align: right;

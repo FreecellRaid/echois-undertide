@@ -3,10 +3,20 @@ import { ref, nextTick, watch } from 'vue';
 import { usePanelView } from '../../panelView.js';
 import Solar from './components/Solar.vue';
 
-const { gm, canAct, busy, card, fragment, recordFragment, updateFragment, removeFragment } =
-    usePanelView();
+const {
+    gm,
+    canAct,
+    busy,
+    card,
+    fragment,
+    recordFragment,
+    updateFragment,
+    removeFragment,
+    canUndoDelete,
+    undoDelete,
+} = usePanelView();
 const editing = ref(null);
-const deleting = ref(null);
+
 const list = ref(null);
 const entry = ref(null);
 const canEdit = (item) => gm.value && item.source !== '玩家';
@@ -16,13 +26,10 @@ watch(
     (items) => {
         if (!items?.some((item) => item.id === editing.value?.id && canEdit(item)))
             editing.value = null;
-        if (!items?.some((item) => item.id === deleting.value && canEdit(item)))
-            deleting.value = null;
     },
 );
 
 function edit(item) {
-    deleting.value = null;
     editing.value = { id: item.id, description: item.description };
     nextTick(() => list.value?.querySelector('textarea')?.focus());
 }
@@ -78,7 +85,7 @@ async function add() {
                             v-if="canEdit(item)"
                             :aria-label="'删除怪诞：' + item.description"
                             :disabled="busy || !!editing"
-                            @click="deleting = item.id"
+                            @click="removeFragment(item.id)"
                         >
                             <Solar icon="close-circle" />
                         </button>
@@ -93,10 +100,6 @@ async function add() {
                         {{ item.description }}
                     </button>
                     <div v-else class="text">{{ item.description }}</div>
-                    <div v-if="deleting === item.id" class="tools">
-                        <button :disabled="busy" @click="deleting = null">取消</button>
-                        <button :disabled="busy" @click="removeFragment(item.id)">确认删除</button>
-                    </div>
                 </template>
             </article>
         </div>
@@ -111,10 +114,22 @@ async function add() {
                 :disabled="busy"
                 @keydown.enter.exact.prevent="!$event.isComposing && add()"
             />
-            <button type="button" class="gold add" :disabled="busy" @click="add">
-                <Solar icon="stars" />
-                添加怪诞
-            </button>
+            <div class="journal-actions">
+                <button
+                    v-if="gm"
+                    class="secondary"
+                    title="撤销删除"
+                    aria-label="撤销删除"
+                    :disabled="busy || !!editing || !canUndoDelete"
+                    @click="undoDelete"
+                >
+                    <Solar icon="undo-left" />
+                </button>
+                <button type="button" class="gold add" :disabled="busy" @click="add">
+                    <Solar icon="stars" />
+                    添加怪诞
+                </button>
+            </div>
         </div>
     </section>
 </template>
@@ -186,9 +201,11 @@ textarea:focus {
     outline: none;
     border-color: var(--accent);
 }
+.journal-actions {
+    margin-top: 14px;
+}
 .add,
 .add:hover:not(:disabled) {
-    margin-top: 14px;
     text-align: right;
     background: #94d5ca;
     color: #123e40;

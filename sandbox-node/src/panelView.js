@@ -8,6 +8,7 @@ export function providePanelView(panel, EI) {
         names = ref([]),
         name = ref(''),
         card = ref(null),
+        canUndoDelete = ref(false),
         selected = ref([]);
     const progress = ref({}),
         retryNeeded = ref(false),
@@ -53,6 +54,7 @@ export function providePanelView(panel, EI) {
         progress.value = room;
         retryNeeded.value = panel.needsFragmentRetry(viewing);
         selected.value = panel.selection;
+        canUndoDelete.value = panel.canUndoDelete(viewing);
     }
     function reload() {
         refresh().catch((e) => (message.value = e.message));
@@ -144,6 +146,11 @@ export function providePanelView(panel, EI) {
         previewCharacter: panel.previewCharacter,
         setScope: panel.setScope,
         selectActor: (target) => run(() => switchTo(target)),
+        clearSelection: () =>
+            run(() => {
+                panel.clearSelection();
+                wet.value = [];
+            }),
         toggleMood: (alias) =>
             run(() => {
                 panel.toggleMood(alias);
@@ -161,6 +168,8 @@ export function providePanelView(panel, EI) {
         submitDream,
         retryDream: () => submitDream([], '', true),
         updateFragment: (record) => run(() => panel.saveFragment(name.value, record)),
+        canUndoDelete,
+        undoDelete: () => run(() => panel.undoDelete(name.value)),
         removeFragment: (id) => run(() => panel.removeFragment(name.value, id)),
         recordFragment: () => run(saveFragment, '已记录碎片'),
     });

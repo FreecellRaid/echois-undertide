@@ -11,6 +11,10 @@ export default defineConfig(({ mode, command }) => {
     const solar = createRequire(import.meta.url)('@iconify-json/solar/icons.json').icons;
     const icons = [
         'settings',
+        'restart',
+        'refresh',
+        'eraser',
+        'undo-left',
         'wind',
         'sun',
         'dice',

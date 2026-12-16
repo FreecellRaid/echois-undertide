@@ -462,3 +462,34 @@ test("范围快捷选项跟随头像栏，默认 PC 和原全览授权保持有�
     assert.deepEqual(await panel.visibleActors(), ["甲","乙","向导"]);
     panel.dispose();
 });
+
+test("清空选择不发指令，撤销按角色和删除逆序恢复原记录，失败后可重试", async () => {
+    const { ei, messages, data } = fixture();
+    ei.me = "GM";
+    const entries = ["甲", "乙", "丙"].map(id => ({id, source:"渗透", description:id, active:false}));
+    data.set("角色.甲.潮汐怪诞碎片",JSON.stringify(entries));
+    const panel=await createPanel(ei);
+    panel.selectTarget("甲");
+    panel.toggleMood("一");
+    panel.toggleMood("二");
+    panel.clearSelection();
+    assert.deepEqual(panel.selection, []);
+    await panel.removeFragment("甲","乙");
+    await panel.removeFragment("甲","甲");
+    assert.equal(panel.canUndoDelete("乙"),false);
+    assert.equal(panel.canUndoDelete("甲"),true);
+    const assign=ei.assign;
+    ei.assign=async()=>{throw Error("RATE_LIMITED")};
+    await assert.rejects(panel.undoDelete("甲"),/RATE_LIMITED/);
+    ei.assign=assign;
+    await panel.undoDelete("甲");
+    assert.deepEqual((await panel.character("甲")).fragments,[entries[0],entries[2]]);
+    ei.me="甲";
+    await assert.rejects(panel.undoDelete("甲"),/DK/);
+    ei.me="GM";
+    await panel.undoDelete("甲");
+    assert.deepEqual((await panel.character("甲")).fragments,entries);
+    assert.equal(panel.canUndoDelete("甲"),false);
+    assert.deepEqual(messages,[]);
+    panel.dispose();
+});

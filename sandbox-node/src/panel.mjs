@@ -51,12 +51,14 @@ export async function createPanel(ei = window.EI) {
     let target = null;
     let identity = ei.me;
     let selected = [];
+    const deleted = new Map();
     let busy = false;
     const listeners = new Set();
     const changed = () => {
         for (const listener of listeners) listener();
     };
     const reset = () => {
+        deleted.clear();
         identity = ei.me;
         selected = [];
         target = null;
@@ -260,6 +262,11 @@ export async function createPanel(ei = window.EI) {
             actor();
             return [...selected];
         },
+        clearSelection() {
+            actor();
+            selected = [];
+            changed();
+        },
         toggleMood(alias) {
             check(actor(), '请先选择角色');
             token(alias);
@@ -380,12 +387,31 @@ export async function createPanel(ei = window.EI) {
             });
         },
         removeFragment(name, id) {
-            return edit(async () =>
-                write(
-                    path(name, fragmentKey),
-                    (await fragments(name)).filter((r) => r.id !== id),
-                ),
-            );
+            return edit(async () => {
+                const records = await fragments(name);
+                const index = records.findIndex((item) => item.id === id);
+                check(index >= 0, '碎片已移除');
+                const [entry] = records.splice(index, 1);
+                await write(path(name, fragmentKey), records);
+                if (!deleted.has(name)) deleted.set(name, []);
+                deleted.get(name).push({ entry, index });
+            });
+        },
+        canUndoDelete(name) {
+            return ei.isGM && Boolean(deleted.get(name)?.length);
+        },
+        undoDelete(name) {
+            return edit(async () => {
+                const history = deleted.get(name);
+                check(history?.length, '没有可恢复的碎片');
+                const { entry, index } = history.at(-1);
+                const records = await fragments(name);
+                if (!records.some((item) => item.id === entry.id)) {
+                    records.splice(index, 0, entry);
+                    await write(path(name, fragmentKey), records);
+                }
+                history.pop();
+            });
         },
     };
 }
