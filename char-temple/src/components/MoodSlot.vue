@@ -52,7 +52,7 @@ function updateAlias(event: Event) {
             String(index + 1).padStart(2, "0")
         }}</span>
         <div class="slot-content">
-            <div class="slot-head">
+            <div class="slot-head" :data-state="moodState">
                 <input
                     class="slot-alias"
                     :value="slot.alias"
@@ -77,16 +77,16 @@ function updateAlias(event: Event) {
                         <Book2Icon aria-hidden="true" />
                     </button>
                     <CycleControl
-                        v-model="aspect"
-                        :class="aspect"
-                        :label="label + ' ' + (index + 1) + ' 面向'"
-                        :options="moodAspects"
-                    />
-                    <CycleControl
                         v-model="moodState"
                         :class="moodState"
                         :label="label + ' ' + (index + 1) + ' 状态'"
                         :options="stateOptions"
+                    />
+                    <CycleControl
+                        v-model="aspect"
+                        class="aspect-toggle"
+                        :label="label + ' ' + (index + 1) + ' 面向'"
+                        :options="moodAspects"
                     />
                 </div>
             </div>
@@ -127,12 +127,35 @@ function updateAlias(event: Event) {
 }
 
 .slot-head {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
     padding-bottom: 8px;
-    border-bottom: 1px solid var(--slot-rule);
+    border-bottom: 1px solid transparent;
+}
+
+.slot-head::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: -1px;
+    height: 1px;
+    background: var(--slot-rule);
+    pointer-events: none;
+}
+
+.slot-head[data-state="1"]::after,
+.slot-head[data-state="2"]::after {
+    bottom: -7px;
+    height: 14px;
+    mask: var(--wave-primary);
+    animation: var(--wave-animation);
+}
+
+.slot-head[data-state="2"]::after {
+    mask: var(--wave-primary), var(--wave-secondary);
 }
 
 .slot-alias,
@@ -161,6 +184,11 @@ function updateAlias(event: Event) {
     border-color: var(--slot-rule);
     background: var(--slot-surface);
     font-size: 12px;
+}
+
+.aspect-buttons > .aspect-toggle {
+    background: var(--slot-ink);
+    color: var(--slot-surface);
 }
 
 .aspect-buttons > button:hover {
