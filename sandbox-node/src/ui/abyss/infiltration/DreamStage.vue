@@ -2,7 +2,7 @@
 import { computed, reactive, watch } from 'vue';
 import { usePanelView } from '../../../panelView.js';
 import { 渗透 } from '../scene.config.js';
-import { fishShape, crack } from '../scene/geometry.js';
+import { fishShape, fishPaint, crack } from '../scene/geometry.js';
 const props = defineProps({ offset: String, drafts: Map });
 const { card, busy, submitDream, retryNeeded } = usePanelView();
 const key = card.value.name;
@@ -11,10 +11,18 @@ const draft = props.drafts.get(key);
 const chosen = computed(() => draft.chosen);
 const line = computed(() => (busy.value ? 渗透.结算 : 渗透.对话[chosen.value.length]));
 const fish = computed(() =>
-    card.value.wet.map((alias, i, all) => {
-        const t = (2 * Math.PI * i) / all.length - 0.5;
-        return { alias, ...fishShape(alias), x: Math.cos(t) * 414, y: Math.sin(t) * 273 };
-    }),
+    card.value.moods
+        .filter((m) => card.value.wet.includes(m.别名))
+        .map((m, i, all) => {
+            const t = (2 * Math.PI * i) / all.length - 0.5;
+            return {
+                alias: m.别名,
+                paint: fishPaint(m),
+                ...fishShape(m.原句 || m.别名),
+                x: Math.cos(t) * 414,
+                y: Math.sin(t) * 273,
+            };
+        }),
 );
 const scar = computed(() => (draft.text.trim() ? crack(draft.text, 0) : ''));
 const style = {
@@ -64,10 +72,9 @@ watch(
                 :disabled="busy || chosen.includes(f.alias)"
                 @click="pick(f.alias)"
             >
-                <svg viewBox="0 0 146 80">
+                <svg viewBox="0 0 146 80" :style="f.paint">
                     <path :d="f.tail" />
                     <path :d="f.body" />
-                    <circle cx="122" cy="38" r="2" />
                 </svg>
                 <span>{{ f.alias }}</span>
             </button>
@@ -175,14 +182,12 @@ watch(
 }
 .offering svg {
     width: 100%;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.3;
-    filter: drop-shadow(0 0 6px #ff6767);
+    stroke-width: 2;
+    filter: drop-shadow(0 1px 3px #03151b66);
     animation: float 4s ease-in-out infinite alternate;
 }
-.offering:hover:not(:disabled) {
-    color: white;
+.offering:hover:not(:disabled) svg {
+    stroke-width: 3;
 }
 .offering span {
     position: absolute;

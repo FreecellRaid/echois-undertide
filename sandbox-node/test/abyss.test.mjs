@@ -8,6 +8,7 @@ import {
     scatterCracks,
     waterEdges,
     crack,
+    fishPaint,
     fishShape,
     position,
 } from '../src/ui/abyss/scene/geometry.js';
@@ -163,4 +164,20 @@ test('海域左右斜边对称收窄，裂缝和画布共用边界', () => {
     assert.equal(top.right - bottom.right, 海水.底部单侧收窄);
     assert.equal(middle.left, (top.left + bottom.left) / 2);
     assert.equal(middle.right, (top.right + bottom.right) / 2);
+});
+
+test('心境鱼用面向确定颜色，用状态确定填充', () => {
+    for (const [面向, color] of [
+        ['亮', 心境鱼.亮面色],
+        ['暗', 心境鱼.暗面色],
+    ]) {
+        const [dry, wet, sunk, raised] = [0, 1, 2, 3].map((state) => fishPaint({ 面向, state }));
+        for (const paint of [dry, wet, sunk, raised]) assert.equal(paint.stroke, color);
+        assert.equal(dry.fill, color);
+        assert.equal(dry.fillOpacity, 1);
+        assert.equal(wet.fill, color);
+        assert.ok(wet.fillOpacity > 0 && wet.fillOpacity < 1);
+        assert.equal(sunk.fill, 'none');
+        assert.deepEqual(raised, sunk);
+    }
 });

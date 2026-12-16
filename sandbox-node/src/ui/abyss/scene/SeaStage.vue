@@ -3,6 +3,7 @@ import { 人物, 光照, 心境鱼, 成长圈, 环绕, 沉底, 碎片 } from '..
 import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import { usePanelView } from '../../../panelView.js';
 import {
+    fishPaint,
     fishShape,
     position,
     crack,
@@ -64,12 +65,7 @@ const sceneStyle = {
     '--sink-time': 人物.单程漂浮时间 + 's',
     '--sink-start': 'translateY(' + 人物.上下偏移[0] + 'px) rotate(' + 人物.旋转角度[0] + 'deg)',
     '--sink-end': 'translateY(' + 人物.上下偏移[1] + 'px) rotate(' + 人物.旋转角度[1] + 'deg)',
-    '--fish-bright': 心境鱼.亮面色,
-    '--fish-dark': 心境鱼.暗面色,
     '--fish-font': 心境鱼.字号 + 'px',
-    '--fish-dry-text': 心境鱼.干燥字色,
-    '--resurfaced': 心境鱼.沉底后湿格色,
-    '--fish-wet-text': 心境鱼.潮湿字色,
     '--bubble-color': 成长圈.颜色,
     '--bubble-font': 成长圈.字号 + 'px',
 };
@@ -264,10 +260,6 @@ function describe(m) {
                 :ref="(el) => (el ? nodes.set(m.别名, el) : nodes.delete(m.别名))"
                 class="fish"
                 :class="{
-                    dark: m.面向 === '暗',
-                    hollow: m.state,
-                    resting: m.state === 2,
-                    resurfaced: m.state === 3,
                     marked: wet.includes(m.别名),
                 }"
                 :aria-label="describe(m)"
@@ -279,10 +271,9 @@ function describe(m) {
                 @blur="hover = null"
                 @click="choose(m, $event)"
             >
-                <svg viewBox="0 0 146 80">
+                <svg viewBox="0 0 146 80" :style="fishPaint(m)">
                     <path class="tail" :d="m.tail" />
                     <path :d="m.body" />
-                    <circle cx="122" cy="38" r="2" fill="#243739" stroke="none" />
                 </svg>
                 <span v-if="!selected.includes(m.别名)">{{ m.别名 }}</span>
             </button>
@@ -371,11 +362,6 @@ canvas {
 }
 .sea .fish {
     z-index: 1;
-    --scale-gold: var(--fish-bright);
-    color: var(--scale-gold);
-}
-.sea .fish.dark {
-    --scale-gold: var(--fish-dark);
 }
 .sea .near-shoal {
     z-index: 4;
@@ -394,9 +380,7 @@ canvas {
     position: absolute;
     width: 100%;
     height: 100%;
-    fill: currentColor;
-    stroke: currentColor;
-    stroke-width: 1.6;
+    stroke-width: 2;
     transform: scaleX(var(--dir));
     filter: drop-shadow(0 1px 3px #03151b66);
 }
@@ -412,7 +396,10 @@ canvas {
 .fish span {
     position: relative;
     left: calc(11px * var(--dir));
-    color: var(--fish-dry-text);
+    color: #fff5db;
+    -webkit-text-stroke: 3px #102028;
+    paint-order: stroke fill;
+    text-shadow: 0 1px 4px #102028;
     font-size: var(--fish-font);
     font-weight: bold;
     max-width: 78px;
@@ -420,27 +407,11 @@ canvas {
     text-overflow: ellipsis;
     overflow: hidden;
 }
-.fish.hollow svg {
-    fill: transparent;
-    stroke: var(--scale-gold);
-    stroke-width: 2;
-}
-.fish.hollow span {
-    color: var(--fish-wet-text);
-    text-shadow: 0 1px 4px #102028;
-}
-.fish.resurfaced svg {
-    stroke: var(--resurfaced);
-}
-.fish.resurfaced span {
-    color: var(--resurfaced);
-}
 .fish[aria-pressed='true'] svg,
 .fish.marked svg,
 .fish:hover svg {
-    stroke: #fffbe1;
     stroke-width: 3;
-    filter: drop-shadow(0 0 6px #f7dc72aa);
+    filter: drop-shadow(0 0 5px #fff9);
 }
 .sea .fish:is(:hover, :focus-visible) {
     z-index: 2;

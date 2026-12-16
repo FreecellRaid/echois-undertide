@@ -11,6 +11,15 @@ export function randomFor(text) {
     };
 }
 
+export function fishPaint({ 面向, state }) {
+    const stroke = 面向 === '暗' ? 心境鱼.暗面色 : 心境鱼.亮面色;
+    return {
+        stroke,
+        fill: state === 0 || state === 1 ? stroke : 'none',
+        fillOpacity: state === 1 ? 心境鱼.潮湿填充不透明度 : 1,
+    };
+}
+
 export function fishShape(text) {
     const r = randomFor(text);
     const h = 20 + r() * 16,
