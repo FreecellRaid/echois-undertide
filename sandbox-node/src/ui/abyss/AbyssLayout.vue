@@ -39,7 +39,7 @@ const speed = ref(matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1
     scale = ref(1),
     showFragments = ref(false);
 const settings = useSettings(view, speed, light);
-const { draft, editing, portraits, saving, toggle, sceneCard } = settings;
+const { draft, editing, focus, portraits, saving, toggle, sceneCard } = settings;
 const dreaming = computed(
     () => !editing.value && Boolean(card.value?.infiltrationDue && canAct.value),
 );
@@ -94,7 +94,12 @@ watch(name, () => {
             :light="draft?.light ?? light"
         />
         <TideMeter v-if="sceneCard" :count="sceneCard.wet.length" />
-        <ArtSettings v-if="editing" :settings="settings" />
+        <ArtSettings v-if="editing" :settings="settings">
+            <header>
+                <small>设置</small>
+                <h1>{{ focus || '潮汐之下' }}</h1>
+            </header>
+        </ArtSettings>
         <button
             v-if="!editing && card && canAct && retryNeeded"
             class="retry"

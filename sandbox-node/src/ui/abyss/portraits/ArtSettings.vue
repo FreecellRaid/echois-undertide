@@ -22,7 +22,7 @@ const {
 </script>
 <template>
     <aside class="settings" aria-label="设置">
-        <h2>{{ focus }}</h2>
+        <slot />
         <fieldset :disabled="saving">
             <template v-if="admin">
                 <label class="link">
@@ -108,15 +108,8 @@ const {
     </aside>
 </template>
 <style scoped>
-.settings {
-    font-size: 18px;
-}
-h2 {
-    justify-content: flex-end;
-    gap: 10px;
-    overflow-wrap: anywhere;
-}
 fieldset {
+    font-size: 18px;
     width: 100%;
     min-width: 0;
     flex: 1;
