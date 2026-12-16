@@ -66,33 +66,30 @@ function chooseRandom() {
                 /></DialogClose>
             </div>
             <div class="picker-search">
-                <div class="picker-search-head">
-                    <span>搜索心境或心境简称</span>
-                    <div class="picker-actions">
-                        <CycleControl
-                            v-model="filter"
-                            label="筛选面向"
-                            :options="filters"
-                            class="picker-mood"
-                        />
-                        <button
-                            class="picker-random"
-                            type="button"
-                            aria-label="随机选择预设"
-                            :disabled="!options.length"
-                            @click="chooseRandom"
-                        >
-                            <DiceIcon aria-hidden="true" />
-                        </button>
-                    </div>
-                </div>
                 <input
                     class="picker-query"
                     ref="searchInput"
                     v-model="query"
                     type="search"
                     aria-label="搜索心境或心境简称"
+                    placeholder="输入心境进行搜索，点击右侧按钮筛选"
                 />
+
+                <CycleControl
+                    v-model="filter"
+                    label="筛选面向"
+                    :options="filters"
+                    class="picker-mood"
+                />
+                <button
+                    class="picker-random"
+                    type="button"
+                    aria-label="随机选择预设"
+                    :disabled="!options.length"
+                    @click="chooseRandom"
+                >
+                    <DiceIcon aria-hidden="true" />
+                </button>
             </div>
             <div class="picker-options">
                 <button
@@ -138,22 +135,12 @@ function chooseRandom() {
     gap: 4px;
 }
 .picker-search {
-    display: grid;
+    display: flex;
     gap: 5px;
     margin: 9px 0;
+    height: 32px;
 }
-.picker-search-head {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 4px 8px;
-    font-size: 14px;
-    font-weight: 550;
-}
-.picker-actions {
-    margin-left: auto;
-    flex-wrap: wrap;
-}
+
 .picker-random,
 .picker-close,
 .picker-mood {
