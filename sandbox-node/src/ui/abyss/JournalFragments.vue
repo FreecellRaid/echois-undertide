@@ -80,7 +80,6 @@ async function add() {
                 </template>
                 <template v-else>
                     <div class="heading">
-                        <small>{{ item.source || '怪诞' }}</small>
                         <button
                             v-if="canEdit(item)"
                             :aria-label="'删除怪诞：' + item.description"
@@ -89,17 +88,8 @@ async function add() {
                         >
                             <Solar icon="close-circle" />
                         </button>
+                        <div class="text">{{ item.description }}</div>
                     </div>
-                    <button
-                        v-if="canEdit(item)"
-                        class="text"
-                        title="点击修改"
-                        :disabled="busy || !!editing"
-                        @click="edit(item)"
-                    >
-                        {{ item.description }}
-                    </button>
-                    <div v-else class="text">{{ item.description }}</div>
                 </template>
             </article>
         </div>
@@ -153,8 +143,8 @@ article {
 .heading,
 .tools {
     display: flex;
+    flex-direction: row-reverse;
     align-items: center;
-    justify-content: flex-end;
     gap: 10px;
 }
 .heading svg {
@@ -206,6 +196,9 @@ textarea:focus {
 }
 .add,
 .add:hover:not(:disabled) {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
     text-align: right;
     background: #94d5ca;
     color: #123e40;

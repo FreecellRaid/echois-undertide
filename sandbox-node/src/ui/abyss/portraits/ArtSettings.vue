@@ -66,8 +66,8 @@ const {
                 <output>{{ draft.light.toFixed(1) }}</output>
             </label>
             <div v-if="isPC">
+                可见角色
                 <ActorPicker
-                    label="可见角色"
                     :key="focus"
                     :self="focus"
                     :overview="draft.overview.includes(focus)"
@@ -98,7 +98,7 @@ const {
                 :disabled="saving || !dirty"
                 @click="reset"
             >
-                <Solar icon="restart" />
+                <Solar icon="undo-left" />
             </button>
             <button class="gold" :disabled="saving" @click="save">
                 <Solar icon="settings" />
@@ -154,6 +154,9 @@ p {
     margin-top: 8px;
 }
 .gold {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
     text-align: right;
     font-size: 20px;
 }

@@ -7,7 +7,6 @@ import ActorFaces from './ActorFaces.vue';
 import Solar from './components/Solar.vue';
 import ArtSettings from './portraits/ArtSettings.vue';
 import SeaStage from './scene/SeaStage.vue';
-import DryingActions from '../shared/DryingActions.vue';
 import TideMeter from './infiltration/TideMeter.vue';
 import JournalFragments from './JournalFragments.vue';
 const view = usePanelView();
@@ -21,17 +20,21 @@ const {
     message,
     canAct,
     toggleMood,
-    clearSelection,
     action,
     actOnSelection,
     changeProgress,
     progress,
     retryNeeded,
     retryDream,
+    dry,
 } = view;
 watch(message, (text) => {
     if (text) window.EI.toast(text);
 });
+
+const available = computed(() =>
+    card.value?.moods.some((m) => m.区域 === 'pool' && [1, 2, 3].includes(m.state)),
+);
 
 const speed = ref(matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1),
     light = ref(1),
@@ -144,8 +147,8 @@ watch(name, () => {
                     <p v-if="!picks.length">
                         {{
                             canAct
-                                ? '点选鱼或气泡，最多三项。首项潮湿时只处理该项。未选心境时硬撑。'
-                                : '正在查看角色心境'
+                                ? '点击鱼或气泡选择心境，未选心境时硬撑检定。'
+                                : '正在查看角色心境……'
                         }}
                     </p>
                     <TransitionGroup name="drift">
@@ -155,11 +158,13 @@ watch(name, () => {
                             class="pick"
                             @click="toggleMood(m.别名)"
                         >
-                            <small v-if="m.state === 1 || m.state === 3">潮湿　</small>
-                            <strong>{{ m.别名 }}</strong>
                             <Solar icon="close-circle" />
-                            <br />
-                            {{ m.原句 }}
+                            <div>
+                                <small v-if="m.state === 1 || m.state === 3">潮湿　</small>
+                                <strong>{{ m.别名 }}</strong>
+                                <br />
+                                {{ m.原句 }}
+                            </div>
                         </button>
                     </TransitionGroup>
                 </div>
@@ -168,26 +173,16 @@ watch(name, () => {
                         骰数修正
                         <input type="number" v-model.number="modifier" />
                     </label>
-                    <div class="drying">
-                        <DryingActions :key="name" title="整池晾干" aria-label="整池晾干">
-                            <template #sun>
-                                <Solar icon="sun" />
-                                整池
-                            </template>
-                        </DryingActions>
-                    </div>
+
                     <div class="journal-actions">
                         <button
                             class="secondary"
-                            title="清空选择"
-                            aria-label="清空选择"
-                            :disabled="busy || !selected.length"
-                            @click="
-                                clearSelection();
-                                modifier = 0;
-                            "
+                            type="button"
+                            title="晾干心境"
+                            :disabled="busy || !canAct || !available"
+                            @click="dry()"
                         >
-                            <Solar icon="eraser" />
+                            <Solar icon="sun" />
                         </button>
                         <button
                             class="gold"
@@ -257,7 +252,7 @@ aside {
 }
 aside {
     text-align: right;
-    padding: 55px 42px 36px 12px;
+    padding: 55px 42px 36px 0px;
     gap: 18px;
 }
 h1 {
@@ -308,7 +303,10 @@ h1 {
     text-align: end;
 }
 .pick {
-    display: block;
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: end;
     text-align: right;
     margin: 14px 0;
     font-size: 17px;
@@ -347,7 +345,8 @@ h1 {
 .switch {
     width: 100%;
     display: flex;
-    justify-content: space-between;
+    justify-content: end;
+    gap: 32px;
 }
 .switch button {
     padding: 0 0 6px;
@@ -369,6 +368,9 @@ h1 {
 .checks .gold {
     text-align: right;
     overflow-wrap: anywhere;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
 }
 header {
     max-width: 100%;
