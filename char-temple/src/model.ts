@@ -35,8 +35,8 @@ export function restoreMoodState(zone: Zone, value: unknown): MoodState {
 export type Keyword = { aspect: Aspect; keyword: string };
 export type ProfileKey = keyof typeof profileFields;
 export const anchorStatuses = [
-    { value: 1, label: "有效" },
-    { value: 0, label: "失效" },
+    { value: 0, label: "有效" },
+    { value: 1, label: "失效" },
     { value: 2, label: "已献出" },
 ] as const;
 export type AnchorStatus = (typeof anchorStatuses)[number]["value"];

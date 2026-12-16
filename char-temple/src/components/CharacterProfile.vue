@@ -154,7 +154,7 @@ const anchor = field("anchor");
 
 .anchor-fields {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0 12px;
 }
 .anchor-status-field {
