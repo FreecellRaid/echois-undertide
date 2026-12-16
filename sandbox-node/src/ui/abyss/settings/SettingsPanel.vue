@@ -5,7 +5,7 @@ import type { Settings } from '../../../composables/useSettings.ts';
 import ActionBar from '../components/ActionBar.vue';
 import PortraitSettings from './PortraitSettings.vue';
 import JournalHeader from '../journal/JournalHeader.vue';
-import ActorPicker from './ActorPicker.vue';
+import ActorPicker from '../../shared/ActorPicker.vue';
 import Solar from '../components/Solar.vue';
 const props = defineProps<{ settings: Settings }>();
 const {
@@ -45,6 +45,7 @@ const {
                 <ActorPicker
                     :label="labels.visibleActors"
                     :key="focus"
+                    :disabled="saving"
                     :self="focus"
                     :overview="draft.overview.includes(focus)"
                     :options="roster"
