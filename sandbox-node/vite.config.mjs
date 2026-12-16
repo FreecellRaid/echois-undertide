@@ -48,8 +48,12 @@ export default defineConfig(({ mode, command }) => {
                     const styles = Object.values(bundle).filter((file) =>
                         file.fileName.endsWith('.css'),
                     );
-                    const links = styles
-                        .map((file) => `<link rel="stylesheet" href="./${file.fileName}">`)
+                    // CLI 会重新打包外链样式并展开空白，直接内联 Vite 已压缩的 CSS。
+                    const inlineStyles = styles
+                        .map((file) => {
+                            const css = Buffer.from(file.source).toString('utf8');
+                            return `<style>${css.replace(/<\/style/gi, '<\\/style')}</style>`;
+                        })
                         .join('\n');
                     const template = await readFile(
                         new URL('./index.html', import.meta.url),
@@ -59,13 +63,14 @@ export default defineConfig(({ mode, command }) => {
                     if (!template.includes(marker)) this.error('index.html 缺少 src/main.ts 入口');
                     const source = template
                         .replace('1152x648', abyss ? '1600x900' : '1152x648')
-                        .replace('</head>', () => links + '</head>')
+                        .replace('</head>', () => inlineStyles + '</head>')
                         .replace(marker, () => `<script src="./${entry.fileName}"></script>`);
                     await writeFile(options.dir + '/index.html', source);
                 },
             },
         ],
         build: {
+            cssMinify: true,
             outDir: abyss ? 'abyss/build' : 'build',
             lib: {
                 entry: 'src/main.ts',

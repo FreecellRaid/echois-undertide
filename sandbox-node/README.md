@@ -31,7 +31,7 @@ pnpm run dev:abyss
 | [简版](echois.json)           | `pnpm run lint`        | `build/index.html`       | `dist/index.html`       | `pnpm run push`       |
 | [深海手记](abyss/echois.json) | `pnpm run build:abyss` | `abyss/build/index.html` | `abyss/dist/index.html` | `pnpm run push:abyss` |
 
-项目脚本会先检查类型，再由 Vite 生成入口、JS 和 CSS，最后由官方 CLI 内联资源并检查产物。直接调用 CLI 会读取上次生成的入口。源码修改后请使用表中的项目脚本，避免发布旧构建。两版绑定独立，发布作品不会迁移已有沙盒的局部变量。
+项目脚本会先检查类型，再由 Vite 将压缩后的 CSS 内联到入口 HTML，最后由官方 CLI 内联 JS 并检查产物。直接调用 CLI 会读取上次生成的入口。源码修改后请使用表中的项目脚本，避免发布旧构建。两版绑定独立，发布作品不会迁移已有沙盒的局部变量。
 
 ### 官方 CLI
 

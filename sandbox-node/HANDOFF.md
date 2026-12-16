@@ -61,7 +61,7 @@ pnpm run dev:abyss
 | 简版     | pnpm run lint        | build/       | dist/index.html       | echois.json       | pnpm run push       |
 | 深海手记 | pnpm run build:abyss | abyss/build/ | abyss/dist/index.html | abyss/echois.json | pnpm run push:abyss |
 
-Vite 生成入口和 JS、CSS，官方 CLI 再内联成单文件。不要直接修改生成目录。发布脚本会重新构建。仅发布需要更新的一版，保留原作品绑定，版本历史用本地 Git 管理。发布后检查 CLI 返回的作品、revision 和绑定文件差异。令牌沿用环境配置，不写入仓库。
+Vite 把压缩后的 CSS 直接写进入口 HTML，官方 CLI 再内联 JS。保留这种顺序，避免 CLI 重新打包外链样式时展开 CSS。不要直接修改生成目录。发布脚本会重新构建。仅发布需要更新的一版，保留原作品绑定，版本历史用本地 Git 管理。发布后检查 CLI 返回的作品、revision 和绑定文件差异。令牌沿用环境配置，不写入仓库。
 
 真实房间验收会产生聊天记录或修改角色数据。使用测试角色，先记录初始状态，依次核对以下行为。
 
