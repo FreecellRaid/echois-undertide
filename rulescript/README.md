@@ -1,6 +1,6 @@
 # 回声岛自定义指令
 
-在仓库根运行 `node rulescript/build.mjs`。将 `rulescript/dist/` 下对应的 JS 全文粘贴到回声岛指令编辑器，并关联《潮汐之下》规则。
+在仓库根运行 `node rulescript/build.mjs`。构建会为每条指令拼入 [mood-state.js](mood-state.js)，检查语法和 10 KB 大小上限。将 `rulescript/dist/` 下对应的 JS 全文粘贴到回声岛指令编辑器，并关联《潮汐之下》规则。
 
 ## 沉底后的晾干规则
 

@@ -1,6 +1,6 @@
 # 潮汐之下 · 沙盒节点
 
-本目录包含共用的无头面板、简版和深海手记。首次接手可对照[开发交接文档](HANDOFF.md)查找功能实现、数据流和异常恢复步骤。
+本目录包含共用的无头面板、简版和深海手记。两版共用面板逻辑，各自绑定独立作品。
 
 ## 快速开始
 
@@ -15,7 +15,7 @@ pnpm run dev:abyss
 
 ## 运行环境与开发约束
 
-[入口页面](index.html) 在回声岛房间的隔离 iframe 中运行，通过全局 `EI` 与房间通信。[src/main.ts](src/main.ts) 创建面板，[App.vue](src/App.vue) 注入共享状态并挂载 Vite 选定的布局。界面改动位置见[更换界面](#更换界面)。
+[入口页面](index.html) 在回声岛房间的隔离 iframe 中运行，通过全局 `EI` 与房间通信。[src/main.ts](src/main.ts) 创建面板，[App.vue](src/App.vue) 注入共享状态并挂载 Vite 选定的布局。界面改动位置见[源码导航](#源码导航)。
 
 - **接口依据**以仓库内的 [ei.d.ts](ei.d.ts) 为准。可对照[官方类型声明](https://echois.fun/doc/ei.d.ts)和[代码节点开发说明](https://echois.fun/doc/code-frame-ai-prompt.md)。
 - **多人同步**时，每个客户端各运行一份代码。定时器或订阅回调自动写入共享数据前，必须用 `if (EI.me === 'GM')` 限定主持人执行，避免重复结算。EI 就绪后，`EI.isGM` 与该条件等价。
@@ -33,22 +33,9 @@ pnpm run dev:abyss
 
 项目脚本会先检查类型，再由 Vite 将压缩后的 CSS 内联到入口 HTML，最后由官方 CLI 内联 JS 并检查产物。直接调用 CLI 会读取上次生成的入口。源码修改后请使用表中的项目脚本，避免发布旧构建。两版绑定独立，发布作品不会迁移已有沙盒的局部变量。
 
-### 官方 CLI
+### 作品与凭据
 
-以下命令默认针对当前目录的作品，均支持 `--json`。
-
-| 命令                                   | 用途                                                                     |
-| -------------------------------------- | ------------------------------------------------------------------------ |
-| `pnpm exec echois frame lint`          | 静态检查。按 EI001 等稳定规则编号定位问题，出现 error 级问题时退出码为 1 |
-| `pnpm exec echois frame build`         | 将已生成的入口打包为 `dist/index.html`                                   |
-| `pnpm exec echois frame push`          | 发布到作者本人的作品，新作品默认为私密                                   |
-| `pnpm exec echois frame pull <作品ID>` | 将云端作品拉到当前目录                                                   |
-
-### 模板与凭据
-
-本工程基于 [echois-frame-template](https://github.com/FreecellRaid/echois-frame-template/tree/7ba4b54317cc7750b55719ca0a663689626547ff)。创建独立新作品时，在 GitHub 选择 **Use this template**，保留模板仓库的空白入口和无绑定配置。作品代码和 CLI 写回的绑定放在派生仓库中。维护现有作品时沿用各版的 `echois.json`。
-
-复用当前用户环境中的 `ECHOIS_TOKEN`，仅用于回声岛作者接口。不要将令牌写入仓库、命令示例、日志或聊天。
+维护现有作品时沿用各版的 `echois.json`。发布后核对作品、revision 和绑定文件差异。复用当前用户环境中的 `ECHOIS_TOKEN`，仅用于回声岛作者接口。不要将令牌写入仓库、命令示例、日志或聊天。
 
 ## 面板用法
 
@@ -61,13 +48,13 @@ panel.roll({ modifier: 1 });
 
 PL 可登记自己的碎片。本人或 DK 可直接结算渗透。玩家需要沙盒操作权限。梦境深度和梦的指针对全桌展示，只有 DK 能手动修改。
 
-沉底后经晾干变为湿格的心境（状态 3）可以风干，不能检定。只有状态 1 的潮汐池心境计入渗透和卡片的 `wet` 列表。晾干先将状态 1 和 3 变为 0，再将 2 变为 3。旧卡上限及指令升级见[规则脚本说明](../rulescript/README.md#沉底后的晾干规则)。
+心境的 `wet` 列表仅含潮汐池状态 1 的别名。旧卡上限及指令升级见[规则脚本说明](../rulescript/README.md#沉底后的晾干规则)。
 
 风干与检定共用一个按钮。未选时硬撑，首项潮湿时仅风干首项，首项干燥时仅检定选中的干燥心境。发出指令后保留未处理的选择。晾干仍为独立操作。
 
 ## 美术版「深海手记」
 
-预览数据覆盖 12 格潮汐池、6 格成长圈和三条碎片。鼠标停在鱼上可暂停游动并查看原句。点击干燥心境加入检定，在右侧手记中点选可撤回。正常心境为实心鱼，普通湿格为轮廓加半透明填充，沉底和沉底后晾干的湿格仅显示轮廓。颜色只区分亮面和暗面。本人或 DK 查看潮汐池已有三个湿格的角色时会直接进入渗透场景。当前样例从普通海底开始。要在本地开发预览中测试渗透，可以在浏览器控制台执行 `await EI.st('阿遥', '认路=1,门外=1,回信=1')`。仅在本地模拟器中执行，刷新页面即可重置。
+预览数据覆盖 12 格潮汐池、6 格成长圈和三条碎片。鼠标停在鱼上可暂停游动并查看原句。点击干燥心境加入检定，在右侧手记中点选可撤回。正常心境为实心鱼，普通湿格为轮廓加半透明填充，沉底和沉底后晾干的湿格仅显示轮廓。颜色只区分亮面和暗面。当前样例从普通海底开始。要在本地开发预览中测试渗透，可以在浏览器控制台执行 `await EI.st('阿遥', '认路=1,门外=1,回信=1')`。仅在本地模拟器中执行，刷新页面即可重置。
 
 右侧手记可在「怪诞」和「检定」之间切换。本人和 DK 都能添加怪诞。DK 可点击任一条文字修改，点击关闭图标立即删除。添加按钮左侧可按角色逐条撤销删除，刷新后清空撤销记录。选中鱼或气泡自动切回检定。检定按钮左侧的太阳图标处理整池晾干。
 
@@ -116,9 +103,23 @@ PL 可登记自己的碎片。本人或 DK 可直接结算渗透。玩家需要�
 | 扩大照射角度       | `lightConfig`          | `maxTilt` 改为 55，`sourceOffsetX` 保持 0               |
 | 渗透对话位置       | `dreamConfig`          | `offsetY` 调整纵向位置，`fontSize` 调整字号             |
 
-## 更换界面
+## 源码导航
 
-`vite.config.mjs` 通过 `@layout` 选择 [简版](src/ui/card/CardLayout.vue) 或 [深海版](src/ui/abyss/AbyssLayout.vue)。根组件挂载时创建一次 [共享视图](src/composables/panel.ts)，两版通过 `usePanelView()` 访问角色、检定、碎片和渗透草稿。检定选择在本地更新，平台数据变化由 [订阅模块](src/platform/subscriptions.ts) 通知会话刷新。组件入口见[交接文档](HANDOFF.md)。
+`vite.config.mjs` 通过 `@layout` 选择 [简版](src/ui/card/CardLayout.vue) 或 [深海版](src/ui/abyss/AbyssLayout.vue)。根组件挂载时创建一次 [共享视图](src/composables/panel.ts)，两版通过 `usePanelView()` 访问角色、检定、碎片和渗透草稿。检定选择在本地更新，平台数据变化由 [订阅模块](src/platform/subscriptions.ts) 通知会话刷新。
+
+| 改动目标 | 文件 |
+| --- | --- |
+| 入口、操作权限和选择列表 | [panel.ts](src/panel.ts) 组装两版共用的无头面板 |
+| 平台 I/O | [platform](src/platform/) 中 storage 处理房间字段和心境表，settings 管理设置与立绘，subscriptions 管理订阅，commands 负责聊天、属性和晾干指令 |
+| 数据模型 | [models.ts](src/types/models.ts) 定义角色快照、心境、碎片、权限与立绘 |
+| 规则和操作 | [domain](src/domain/) 下 character、scope、mood、infiltration、fragments、progress 分别负责角色读取、权限、检定、渗透、碎片和进度 |
+| 会话与表单 | [composables](src/composables/) 中 useSession 管切角和刷新，useCheck 管本地选择，useInfiltration 管按角色隔离的草稿，useFragments 管编辑动作，useSettings 和 usePortraits 管预览和保存 |
+| 文案与宿主协议 | [resources](src/resources/) 中 labels.json 是界面文案，messages.json 是操作反馈，fields.json 是平台和角色卡约定。修改文案时保留协议值 |
+| 深海版共享交互 | [shared](src/ui/shared/) 封装 Reka UI。ActorPicker 用 Combobox 选择房间角色和可见角色，AnchoredPopover 定位添加浮层，PanelTabs 切换怪诞与检定 |
+| 头像与渗透标记 | [roster](src/ui/abyss/roster/) 中 ActorList、ActorAvatar、ActorAdd 与 useInfiltrationFlags |
+| 手记与设置 | [journal](src/ui/abyss/journal/) 下的 Check、Fragments、Progress，以及 [settings](src/ui/abyss/settings/) 下的 SettingsPanel、PortraitSettings。共用 JournalHeader 和 [ActionBar](src/ui/abyss/components/ActionBar.vue) |
+| 画面和动画 | [config.ts](src/ui/abyss/config.ts) 配置参数。[scene](src/ui/abyss/scene/) 中 SeaStage 组合立绘、裂痕、气泡和鱼群，useOcean 管帧循环，geometry 管几何，ocean 负责绘制，useLight 处理输入 |
+| 渗透与底部进度 | [infiltration](src/ui/abyss/infiltration/) 中 DreamStage 和 TideMeter |
 
 ## 房间配置
 
@@ -149,4 +150,23 @@ DK 打开面板时仅补缺失变量，PL 不执行初始化。沙盒自管的�
 - `setMoods(name, aliases, state)` 手动修改心境（正常 0、湿格 1、沉底 2、不计入渗透的潮汐池湿格 3）。DK 可改玩家角色，PL 可改自己的心境。别名受平台指令解析限制，特殊别名可在角色卡手动调整。
 - 本人或 DK 用 `saveFragment(name, {description})` 新增。DK 用 `saveFragment(name, {index, original, description})` 修改，`removeFragment(name, {index, description})` 删除，`undoDelete(name)` 撤销。index 是快照内从 0 开始的行号，original 是修改前的描述。允许同名碎片。
 
-运行 `pnpm test` 检查模拟 EI 流程。真实多人权限、消息解析和 EI.st 的属性同步时序需要在房间中联调。
+## 联调与异常恢复
+
+- 角色加载停滞时，先检查头像范围和具体字段。房间没有 PC 也可能已选 NPC，不要默认开放全部角色。PL 切换头像只改变查看对象，操作身份以 `EI.me` 为准。
+- [storage.ts](src/platform/storage.ts) 将未知变量和 `??` 视为缺值，保留 0。角色字段缺失时尝试单字段 `EI.parse`。其他 JSON 解析错误应保留，防止把损坏的记录当作空表覆盖。
+- 心境表支持数组和 JSON 数组。`[object Object]` 串按对象数逐行读，无法获知行数时从第 1 行探测至空行，最多 18 行。扩容时同时检查订阅上限。其他角色的头像扫描只刷新提示。
+- 晾干超时先核对聊天和属性。进入沉底阶段后只用 `.dry sunk` 续跑。渗透时 `EI.st` 先沉底，`EI.assign` 再批量写碎片和指针。补记前核对三格、碎片行号、描述和指针。`EI.msg` 没有送达回执，缺公告时不要直接重新结算。
+
+## 房间验收
+
+本地模拟页相互独立，无法验证多人同步。真实房间验收会产生聊天记录或修改角色数据。使用测试角色，先记录初始状态，依次核对以下行为。
+
+- 缩放深海版画布，检查添加浮层贴近加号、可见角色菜单与输入栏等宽。两处都要验证方向键选择、回车确认、一次输入多个名字和 Esc 关闭。切换怪诞与检定应保留未提交的碎片文本，点选心境应回到检定。
+- DK 从渗透场景进入设置，验证左侧增删、右侧下拉快捷项与角色名单、切角保留立绘草稿、返回自动保存、撤回修改和恢复默认。NPC 不显示可见范围。未设置权限的 PL 沿用原有 PC 范围，查看他人时无法代骰或结算，调整本机画面不写房间变量。
+- 普通场景混选干湿心境，核对首项动作、保留项和发言身份。
+- 核对三条指令已更新，潮汐池属性上限为 3。三格沉底后晾干应全部变为湿格，进度为 0/3（无其他湿格时）。刷新后仍可风干，恢复正常并再次检定后重新计数。
+- 第三个潮汐池湿格触发反色头像和渗透，成长圈湿格不计入。
+- 深海版在未授予 `allow-forms` 的沙盒 iframe 内分别用 DK、PL 点击「添加怪诞」。空白时提示填写细节，输入后点击或回车均应只新增一条并清空输入。
+- 深海版从普通场景新增第三个湿格，渗透未结算时切到未触发的角色，确认右侧手记恢复、能在怪诞与检定间切换。检查点击怪诞文字原位编辑、关闭图标直接删除、撤销恢复和添加怪诞。来回切换两次复查。
+- 无需 DK 在线时 PL 可独立提交。另测 DK 提交，核对每次只发一次公告、三个心境沉底、一条碎片、指针加一。刷新后检查持久化。
+- 简版的本人和 DK 均能直接结算渗透。两版使用各自的沙盒进度，角色变量可能共享。
