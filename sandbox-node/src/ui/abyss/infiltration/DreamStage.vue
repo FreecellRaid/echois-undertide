@@ -1,7 +1,7 @@
 <script setup>
 import { computed, reactive, watch } from 'vue';
 import { usePanelView } from '../../../panelView.js';
-import { 渗透 } from '../scene.config.js';
+import { dreamConfig } from '../config.ts';
 import { fishShape, fishPaint, crack } from '../scene/geometry.js';
 const props = defineProps({ offset: String, drafts: Map });
 const { card, busy, submitDream, retryNeeded } = usePanelView();
@@ -9,16 +9,18 @@ const key = card.value.name;
 if (!props.drafts.has(key)) props.drafts.set(key, reactive({ chosen: [], text: '' }));
 const draft = props.drafts.get(key);
 const chosen = computed(() => draft.chosen);
-const line = computed(() => (busy.value ? 渗透.结算 : 渗透.对话[chosen.value.length]));
+const line = computed(() =>
+    busy.value ? dreamConfig.completion : dreamConfig.lines[chosen.value.length],
+);
 const fish = computed(() =>
     card.value.moods
-        .filter((m) => card.value.wet.includes(m.别名))
+        .filter((m) => card.value.wet.includes(m.alias))
         .map((m, i, all) => {
             const t = (2 * Math.PI * i) / all.length - 0.5;
             return {
-                alias: m.别名,
+                alias: m.alias,
                 paint: fishPaint(m),
-                ...fishShape(m.原句 || m.别名),
+                ...fishShape(m.text || m.alias),
                 x: Math.cos(t) * 414,
                 y: Math.sin(t) * 273,
             };
@@ -26,10 +28,10 @@ const fish = computed(() =>
 );
 const scar = computed(() => (draft.text.trim() ? crack(draft.text, 0) : ''));
 const style = {
-    '--size': 渗透.字号 + 'px',
-    '--split': 渗透.色散 + 'px',
-    '--blur': 渗透.模糊 + 'px',
-    '--period': 渗透.周期 + 's',
+    '--size': dreamConfig.fontSize + 'px',
+    '--split': dreamConfig.dispersion + 'px',
+    '--blur': dreamConfig.blur + 'px',
+    '--period': dreamConfig.period + 's',
 };
 function pick(alias) {
     if (busy.value || chosen.value.length >= 3 || draft.chosen.includes(alias)) return;
@@ -56,7 +58,7 @@ watch(
         <svg v-if="scar" class="scar" viewBox="-250 -200 500 400"><path :d="scar" /></svg>
         <div
             class="voice"
-            :style="{ transform: offset, marginTop: 渗透.纵移 + 'px' }"
+            :style="{ transform: offset, marginTop: dreamConfig.offsetY + 'px' }"
             aria-live="polite"
         >
             <p :key="line">{{ line }}</p>

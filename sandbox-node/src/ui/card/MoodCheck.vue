@@ -1,5 +1,5 @@
 <script setup>
-import DryingActions from '../shared/DryingActions.vue';
+import DryingActions from './DryingActions.vue';
 import { usePanelView } from '../../panelView.js';
 const { action, actionLabel, name, card, busy, selected, canAct, toggleMood, actOnSelection } =
     usePanelView();
@@ -18,22 +18,24 @@ const { action, actionLabel, name, card, busy, selected, canAct, toggleMood, act
                 ]"
                 :key="region"
             >
-                <h3 v-if="card.moods.some((m) => m.区域 === region)">{{ title }}</h3>
+                <h3 v-if="card.moods.some((m) => m.region === region)">{{ title }}</h3>
                 <div class="grid">
                     <button
-                        v-for="m in card.moods.filter((m) => m.区域 === region)"
-                        :key="m.别名"
+                        v-for="m in card.moods.filter((m) => m.region === region)"
+                        :key="m.alias"
                         class="mood"
-                        :disabled="busy || (m.state === 2 && !selected.includes(m.别名)) || !canAct"
-                        :aria-pressed="selected.includes(m.别名)"
-                        @click="toggleMood(m.别名)"
+                        :disabled="
+                            busy || (m.state === 2 && !selected.includes(m.alias)) || !canAct
+                        "
+                        :aria-pressed="selected.includes(m.alias)"
+                        @click="toggleMood(m.alias)"
                     >
-                        <b>{{ m.别名 }}</b>
-                        <small v-if="selected.includes(m.别名)">
-                            〔{{ selected.indexOf(m.别名) + 1 }}〕
+                        <b>{{ m.alias }}</b>
+                        <small v-if="selected.includes(m.alias)">
+                            〔{{ selected.indexOf(m.alias) + 1 }}〕
                         </small>
                         <small>{{ ['正常', '湿格', '沉底', '湿格（不计入渗透）'][m.state] }}</small>
-                        <span>{{ m.原句 }}</span>
+                        <span>{{ m.text }}</span>
                     </button>
                 </div>
             </div>

@@ -1,8 +1,8 @@
 <script setup>
-import { 海水 } from './scene.config.js';
+import { waterConfig } from './config.ts';
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { usePanelView } from '../../panelView.js';
-import { useSettings } from './settings/settings.js';
+import { useSettings } from '../../composables/useSettings.js';
 import ActorFaces from './ActorFaces.vue';
 import Solar from './components/Solar.vue';
 import ArtSettings from './portraits/ArtSettings.vue';
@@ -33,7 +33,7 @@ watch(message, (text) => {
 });
 
 const available = computed(() =>
-    card.value?.moods.some((m) => m.区域 === 'pool' && [1, 2, 3].includes(m.state)),
+    card.value?.moods.some((m) => m.region === 'pool' && [1, 2, 3].includes(m.state)),
 );
 
 const speed = ref(matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1),
@@ -47,7 +47,7 @@ const dreaming = computed(
     () => !editing.value && Boolean(card.value?.infiltrationDue && canAct.value),
 );
 const picks = computed(() =>
-    selected.value.map((a) => card.value?.moods.find((m) => m.别名 === a)).filter(Boolean),
+    selected.value.map((a) => card.value?.moods.find((m) => m.alias === a)).filter(Boolean),
 );
 watch(
     () => selected.value.length,
@@ -60,8 +60,8 @@ function fit() {
 }
 fit();
 const root = document.documentElement;
-root.style.setProperty('--light-paper', 海水.纸色);
-root.style.setProperty('--dark-paper', 海水.深色纸色);
+root.style.setProperty('--light-paper', waterConfig.paper);
+root.style.setProperty('--dark-paper', waterConfig.darkPaper);
 // EI exposes a live theme getter without a change event.
 function syncTheme() {
     const theme = window.EI.theme === 'dark' ? 'dark' : 'light';
@@ -117,9 +117,9 @@ watch(name, () => {
                 <h1>{{ name || '潮汐之下' }}</h1>
             </header>
             <div class="gauges">
-                <label v-for="key in ['梦境深度', '梦的指针']" :key="key">
-                    <Solar :icon="key === '梦境深度' ? 'water' : 'compass'" />
-                    {{ key }}
+                <label v-for="key in ['dreamDepth', 'dreamPointer']" :key="key">
+                    <Solar :icon="key === 'dreamDepth' ? 'water' : 'compass'" />
+                    {{ key === 'dreamDepth' ? '梦境深度' : '梦的指针' }}
                     <input
                         v-if="gm"
                         type="number"
@@ -154,16 +154,16 @@ watch(name, () => {
                     <TransitionGroup name="drift">
                         <button
                             v-for="m in picks"
-                            :key="m.别名"
+                            :key="m.alias"
                             class="pick"
-                            @click="toggleMood(m.别名)"
+                            @click="toggleMood(m.alias)"
                         >
                             <Solar icon="close-circle" />
                             <div>
                                 <small v-if="m.state === 1 || m.state === 3">潮湿　</small>
-                                <strong>{{ m.别名 }}</strong>
+                                <strong>{{ m.alias }}</strong>
                                 <br />
-                                {{ m.原句 }}
+                                {{ m.text }}
                             </div>
                         </button>
                     </TransitionGroup>

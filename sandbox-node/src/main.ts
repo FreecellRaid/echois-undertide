@@ -1,7 +1,7 @@
 import { createApp } from 'vue';
 import App from './App.vue';
 
-import { createPanel } from './panel.mjs';
+import { createPanel } from './panel.ts';
 
 declare global {
     interface Window {

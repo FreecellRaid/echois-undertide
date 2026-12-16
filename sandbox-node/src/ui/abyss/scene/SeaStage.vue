@@ -1,5 +1,13 @@
 <script setup>
-import { 人物, 光照, 心境鱼, 成长圈, 环绕, 沉底, 碎片 } from '../scene.config.js';
+import {
+    portraitConfig,
+    lightConfig,
+    fishConfig,
+    growthConfig,
+    orbit,
+    bottomTrack,
+    crackConfig,
+} from '../config.ts';
 import { computed, toRef, ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import { usePanelView } from '../../../panelView.js';
 import {
@@ -37,7 +45,11 @@ const sea = ref(),
     hover = ref(null),
     pinned = ref(null);
 const sourceX = computed(
-    () => 710 + 人物.横移 + (Number(current.value.横向偏移) || 0) + 光照.光源偏移X,
+    () =>
+        710 +
+        portraitConfig.offsetX +
+        (Number(current.value.offsetX) || 0) +
+        lightConfig.sourceOffsetX,
 );
 const { available, tilt, toggle, failed, step } = useLight(sea, sourceX);
 const crackHover = ref(null);
@@ -47,13 +59,13 @@ const activeCrack = computed(() =>
 const hint = computed(() => hover.value || activeCrack.value?.description);
 const fish = computed(() =>
     (card.value?.moods ?? [])
-        .filter((m) => m.区域 === 'pool')
-        .map((m) => ({ ...m, ...fishShape(m.原句 || m.别名) })),
+        .filter((m) => m.region === 'pool')
+        .map((m) => ({ ...m, ...fishShape(m.text || m.alias) })),
 );
 const bubbles = computed(() =>
-    scatterBubbles((card.value?.moods ?? []).filter((m) => m.区域 === 'growth')).map((m) => ({
+    scatterBubbles((card.value?.moods ?? []).filter((m) => m.region === 'growth')).map((m) => ({
         ...m,
-        drift: bubbleStyle(m.原句 || m.别名),
+        drift: bubbleStyle(m.text || m.alias),
     })),
 );
 const cracks = computed(() =>
@@ -71,19 +83,29 @@ watch(
     },
 );
 const sceneStyle = {
-    '--diver-color': 人物.剪影色,
-    '--sink-time': 人物.单程漂浮时间 + 's',
-    '--sink-start': 'translateY(' + 人物.上下偏移[0] + 'px) rotate(' + 人物.旋转角度[0] + 'deg)',
-    '--sink-end': 'translateY(' + 人物.上下偏移[1] + 'px) rotate(' + 人物.旋转角度[1] + 'deg)',
-    '--fish-font': 心境鱼.字号 + 'px',
-    '--bubble-color': 成长圈.颜色,
-    '--bubble-font': 成长圈.字号 + 'px',
+    '--diver-color': portraitConfig.silhouetteColor,
+    '--sink-time': portraitConfig.floatDuration + 's',
+    '--sink-start':
+        'translateY(' +
+        portraitConfig.floatRange[0] +
+        'px) rotate(' +
+        portraitConfig.rotation[0] +
+        'deg)',
+    '--sink-end':
+        'translateY(' +
+        portraitConfig.floatRange[1] +
+        'px) rotate(' +
+        portraitConfig.rotation[1] +
+        'deg)',
+    '--fish-font': fishConfig.fontSize + 'px',
+    '--bubble-color': growthConfig.color,
+    '--bubble-font': growthConfig.fontSize + 'px',
 };
 const portraitStyle = computed(() => {
     const row = current.value;
-    const x = 人物.横移 + (Number(row.横向偏移) || 0);
-    const y = 人物.纵移 + (Number(row.纵向偏移) || 0);
-    const scale = 人物.缩放 * (Number(row.缩放) || 1);
+    const x = portraitConfig.offsetX + (Number(row.offsetX) || 0);
+    const y = portraitConfig.offsetY + (Number(row.offsetY) || 0);
+    const scale = portraitConfig.scale * (Number(row.scale) || 1);
     return { transform: 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')' };
 });
 let frame,
@@ -99,29 +121,29 @@ function tick(now) {
     last = now;
     time += dt;
     if (!hover.value) {
-        phase += (dt * props.speed) / 环绕.周期;
+        phase += (dt * props.speed) / orbit.period;
         floorTime += dt * props.speed;
     }
 
     const resting = fish.value.filter((m) => m.state === 2);
     let floor = 0;
     fish.value.forEach((m, i) => {
-        const node = nodes.get(m.别名);
+        const node = nodes.get(m.alias);
         if (!node) return;
         const sinking = m.state === 2;
         const point = sinking
             ? bottomPoint(
-                  0.13 + floorTime / 沉底.周期 + floor++ / resting.length,
+                  0.13 + floorTime / bottomTrack.period + floor++ / resting.length,
                   floorTime,
                   m.speed,
               )
             : position(phase + i / fish.value.length, fish.value.length);
-        const previous = locations.get(m.别名) ?? point;
+        const previous = locations.get(m.alias) ?? point;
         const ease = 1 - Math.exp(-dt * 3);
         const x = previous.x + (point.x - previous.x) * ease,
             y = previous.y + (point.y - previous.y) * ease;
-        locations.set(m.别名, { x, y });
-        const bob = sinking ? 0 : Math.sin(time * m.speed * 0.56 + i) * 心境鱼.起伏幅度;
+        locations.set(m.alias, { x, y });
+        const bob = sinking ? 0 : Math.sin(time * m.speed * 0.56 + i) * fishConfig.bob;
         node.style.transform =
             'translate(' + (x - 73) + 'px,' + (y - 40 + bob) + 'px) scale(' + m.size + ')';
         node.style.setProperty('--dir', point.direction);
@@ -134,17 +156,17 @@ function tick(now) {
         props.dreaming ? 0 : step(dt),
         time,
         props.light,
-        Number(progress.value.梦的指针) || 0,
+        Number(progress.value.dreamPointer) || 0,
     );
     if (!props.dreaming)
         swim(ctx, foreground.value.getContext('2d'), phase, fish.value.length, time);
     frame = requestAnimationFrame(tick);
 }
 function repaint() {
-    paintSea(sea.value, Number(progress.value.梦境深度) || 0);
+    paintSea(sea.value, Number(progress.value.dreamDepth) || 0);
 }
 watch(
-    () => progress.value.梦境深度,
+    () => progress.value.dreamDepth,
     () => {
         if (sea.value) repaint();
     },
@@ -171,13 +193,13 @@ onBeforeUnmount(() => {
 });
 async function choose(m, click) {
     if (props.settings || !canAct.value || busy.value) return;
-    if (m.state !== 2 || selected.value.includes(m.别名)) {
+    if (m.state !== 2 || selected.value.includes(m.alias)) {
         const start = click.currentTarget.getBoundingClientRect();
-        const adding = !selected.value.includes(m.别名);
-        await toggleMood(m.别名);
+        const adding = !selected.value.includes(m.alias);
+        await toggleMood(m.alias);
         if (
             !adding ||
-            !selected.value.includes(m.别名) ||
+            !selected.value.includes(m.alias) ||
             matchMedia('(prefers-reduced-motion: reduce)').matches
         )
             return;
@@ -208,13 +230,13 @@ async function choose(m, click) {
 }
 function describe(m) {
     return (
-        m.别名 +
+        m.alias +
         ' · ' +
-        m.面向 +
+        m.aspect +
         '面 · ' +
         ['干燥', '潮湿', '沉底', '潮湿 · 不计入渗透'][m.state] +
         '　' +
-        m.原句
+        m.text
     );
 }
 </script>
@@ -250,7 +272,7 @@ function describe(m) {
                 :style="{
                     left: f.x + 'px',
                     top: f.y + 'px',
-                    transform: 'rotate(' + f.angle + 'deg) scale(' + 碎片.缩放 + ')',
+                    transform: 'rotate(' + f.angle + 'deg) scale(' + crackConfig.scale + ')',
                 }"
                 :aria-label="f.description"
                 @mouseenter="crackHover = f.index"
@@ -266,14 +288,14 @@ function describe(m) {
             </button>
             <button
                 v-for="m in fish"
-                :key="m.别名"
-                :ref="(el) => (el ? nodes.set(m.别名, el) : nodes.delete(m.别名))"
+                :key="m.alias"
+                :ref="(el) => (el ? nodes.set(m.alias, el) : nodes.delete(m.alias))"
                 class="fish"
                 :class="{
-                    marked: wet.includes(m.别名),
+                    marked: wet.includes(m.alias),
                 }"
                 :aria-label="describe(m)"
-                :aria-pressed="selected.includes(m.别名)"
+                :aria-pressed="selected.includes(m.alias)"
                 :style="{ '--pulse': m.speed + 's' }"
                 @mouseenter="hover = describe(m)"
                 @mouseleave="hover = null"
@@ -285,14 +307,14 @@ function describe(m) {
                     <path class="tail" :d="m.tail" />
                     <path :d="m.body" />
                 </svg>
-                <span v-if="!selected.includes(m.别名)">{{ m.别名 }}</span>
+                <span v-if="!selected.includes(m.alias)">{{ m.alias }}</span>
             </button>
             <button
                 v-for="m in bubbles"
-                :key="m.别名"
+                :key="m.alias"
                 class="bubble"
                 :aria-label="describe(m)"
-                :aria-pressed="selected.includes(m.别名)"
+                :aria-pressed="selected.includes(m.alias)"
                 :class="{ hollow: m.state }"
                 :style="{ left: m.x + 'px', top: m.y + 'px', ...m.drift }"
                 @mouseenter="hover = describe(m)"
@@ -302,7 +324,7 @@ function describe(m) {
                 @click="choose(m, $event)"
             >
                 <WaveRing :wet="m.state === 1" />
-                {{ selected.includes(m.别名) ? '' : m.别名 }}
+                {{ selected.includes(m.alias) ? '' : m.alias }}
             </button>
             <SceneHint v-if="hint" :inverse="!!activeCrack && !hover">{{ hint }}</SceneHint>
         </template>

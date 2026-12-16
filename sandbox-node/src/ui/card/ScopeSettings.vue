@@ -6,7 +6,7 @@ const { scopeSettings, setScope } = usePanelView();
 const dialog = ref(null),
     settings = ref(null),
     viewer = ref(''),
-    automatic = ref(true);
+    mode = ref('default');
 const checked = ref([]),
     error = ref(''),
     saving = ref(false);
@@ -18,7 +18,8 @@ function loadSelection() {
     const saved = viewer.value
         ? config.viewers.find((r) => r.viewer === viewer.value)?.names
         : config.room;
-    automatic.value = saved == null;
+    const rule = config.viewers.find((r) => r.viewer === viewer.value);
+    mode.value = rule?.mode ?? (saved == null ? 'default' : 'custom');
     checked.value = [...(saved ?? pcs)];
     error.value = '';
 }
@@ -37,7 +38,8 @@ async function save() {
     try {
         await setScope(
             viewer.value || null,
-            automatic.value ? null : checked.value.filter((n) => options.value.includes(n)),
+            mode.value === 'custom' ? checked.value.filter((n) => options.value.includes(n)) : null,
+            mode.value,
         );
         dialog.value.close();
     } catch (e) {
@@ -63,10 +65,15 @@ async function save() {
                     </select>
                 </label>
                 <label>
-                    <input type="checkbox" v-model="automatic" />
-                    自动包含全部 PC
+                    显示范围
+                    <select v-model="mode">
+                        <option value="default">{{ viewer ? '默认' : '自动包含全部 PC' }}</option>
+                        <option v-if="viewer" value="all">所有</option>
+                        <option v-if="viewer" value="pc">仅 PC</option>
+                        <option value="custom">自选角色</option>
+                    </select>
                 </label>
-                <fieldset v-if="!automatic">
+                <fieldset v-if="mode === 'custom'">
                     <legend>自选角色</legend>
                     <label v-for="n in options" :key="n">
                         <input type="checkbox" :value="n" v-model="checked" />

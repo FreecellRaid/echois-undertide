@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 
 export default defineConfig(({ mode, command }) => {
     const abyss = mode === 'abyss';
-    const layout = abyss ? './src/ui/abyss/AbyssLayout.vue' : './src/ui/index.js';
+    const layout = abyss ? './src/ui/abyss/AbyssLayout.vue' : './src/ui/card/CardLayout.vue';
     const solar = createRequire(import.meta.url)('@iconify-json/solar/icons.json').icons;
     const icons = [
         'settings',
@@ -32,7 +32,6 @@ export default defineConfig(({ mode, command }) => {
         cacheDir: abyss ? 'node_modules/.vite-abyss' : 'node_modules/.vite-card',
         resolve: { alias: { '@layout': fileURLToPath(new URL(layout, import.meta.url)) } },
         define: {
-            // Library builds otherwise retain Reka UI's development checks and documentation URL.
             ...(command === 'build'
                 ? { 'process.env.NODE_ENV': JSON.stringify('production') }
                 : {}),

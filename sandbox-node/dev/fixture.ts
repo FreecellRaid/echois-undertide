@@ -31,8 +31,8 @@ export const fixture = {
         ['阿遥', '小满', ...(art ? ['向导'] : [])].map((name) => [
             name,
             {
-                心境表: moods.map((别名, i) => ({
-                    别名,
+                心境表: moods.map((alias, i) => ({
+                    别名: alias,
                     区域: i < 12 ? 'pool' : 'growth',
                     面向: i % 2 ? '暗' : '亮',
                     原句:
@@ -49,13 +49,13 @@ export const fixture = {
                             '南风吹过旧城',
                             '没有睡着的夜晚',
                             '灯塔照亮了礁石',
-                        ][i] ?? 别名,
+                        ][i] ?? alias,
                 })),
                 ...(art
                     ? {
                           性别: name === '阿遥' ? '女' : name === '小满' ? '男' : '其他',
-                          怪诞碎片: ['玻璃里的我没有眨眼', '脚下是倒悬的海', '手表逆时针走动'].map(
-                              (描述) => ({ 描述: name + ' · ' + 描述 }),
+                          fragments: ['玻璃里的我没有眨眼', '脚下是倒悬的海', '手表逆时针走动'].map(
+                              (description) => ({ description: name + ' · ' + description }),
                           ),
                           ...Object.fromEntries(moods.map((m) => [m, 0])),
                           失眠: 0,
@@ -74,5 +74,5 @@ export const fixture = {
     npcs: ['向导'],
     speaker: '调查员',
     global: {} as Record<string, EIJson>,
-    local: { 梦境深度: 4, 梦的指针: 0 } as Record<string, EIJson>,
+    local: { dreamDepth: 4, dreamPointer: 0 } as Record<string, EIJson>,
 };

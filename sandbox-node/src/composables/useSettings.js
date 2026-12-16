@@ -1,7 +1,7 @@
 import { ref, computed, watch } from 'vue';
-import { scopeKey } from '../../../core/storage.mjs';
-import { visibleNames, changeRule } from '../../../core/scope.mjs';
-import { portraitRow, usePortraits, table, fallback, readRows } from '../portraits/portraits.js';
+import { portraitRow } from '../platform/settings.ts';
+import { visibleNames, changeRule } from '../domain/scope.ts';
+import { usePortraits } from './usePortraits.js';
 
 const copy = (value) => JSON.parse(JSON.stringify(value));
 const differs = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
@@ -15,11 +15,11 @@ export function useSettings(view, speed, light) {
     const editing = computed(() => !!draft.value);
     const admin = computed(() => gm.value && !!draft.value?.config);
     const focus = computed(() => (admin.value ? draft.value.actor : name.value));
-    const row = computed(() => draft.value?.rows?.find((r) => r.角色 === focus.value));
+    const row = computed(() => draft.value?.rows?.find((r) => r.actor === focus.value));
     const preview = computed(() =>
         admin.value ? { row: row.value, fallback: draft.value.image } : null,
     );
-    const portraits = usePortraits(window.EI, focus, message, preview);
+    const portraits = usePortraits(view.host, focus, message, preview);
     const previewCard = ref(null);
     const sceneCard = computed(() =>
         admin.value && focus.value !== name.value ? previewCard.value : card.value,
@@ -49,10 +49,10 @@ export function useSettings(view, speed, light) {
             .filter(
                 (r, i) =>
                     differs(r, original.rows[i]) ||
-                    differs(ruleFor(d.config, r.角色), ruleFor(original.config, r.角色)) ||
-                    (!original.rendered.includes(r.角色) && roster.value.includes(r.角色)),
+                    differs(ruleFor(d.config, r.actor), ruleFor(original.config, r.actor)) ||
+                    (!original.rendered.includes(r.actor) && roster.value.includes(r.actor)),
             )
-            .map((r) => r.角色);
+            .map((r) => r.actor);
     });
     const dirty = computed(() => {
         const d = draft.value;
@@ -102,11 +102,11 @@ export function useSettings(view, speed, light) {
             const data = { speed: speed.value, light: light.value };
             if (gm.value) {
                 const [scope] = await Promise.all([scopeSettings(), portraits.refresh()]);
-                if (!window.EI.isGM) return;
+                if (!view.host.isGM) return;
                 const available = [...new Set([...scope.pcs, ...scope.npcs])];
                 const rows = available.map((n) => ({
                     ...portraitRow(n),
-                    ...portraits.rows.value.find((r) => r.角色 === n),
+                    ...portraits.rows.value.find((r) => r.actor === n),
                 }));
                 Object.assign(data, scope, {
                     available,
@@ -139,23 +139,15 @@ export function useSettings(view, speed, light) {
         error.value = '';
         try {
             if (d.config) {
-                const patch = {};
-                if (differs(d.config, original.config)) patch[scopeKey] = JSON.stringify(d.config);
-                if (d.image !== original.image) patch[fallback] = d.image;
-                const changes = d.rows.filter((r, i) => differs(r, original.rows[i]));
-                if (changes.length) {
-                    const rows = copy(await readRows(window.EI));
-                    for (const r of changes) {
-                        const i = rows.findIndex((x) => x.角色 === r.角色);
-                        if (i < 0) rows.push(copy(r));
-                        else rows[i] = copy(r);
-                    }
-                    patch[table] = rows;
-                }
-                if (!window.EI.isGM || draft.value !== d) return;
-                if (Object.keys(patch).length) await window.EI.assign(patch, 'scope');
-                if (patch[table] || fallback in patch) await portraits.refresh();
-                if (d.actor && d.actor !== name.value && window.EI.isGM) await selectActor(d.actor);
+                const changes = {};
+                if (differs(d.config, original.config)) changes.config = copy(d.config);
+                if (d.image !== original.image) changes.image = d.image;
+                const rows = d.rows.filter((r, i) => differs(r, original.rows[i]));
+                if (rows.length) changes.rows = copy(rows);
+                if (!gm.value || draft.value !== d) return;
+                if (Object.keys(changes).length) await view.saveSettings(changes);
+                if (changes.rows || 'image' in changes) await portraits.refresh();
+                if (d.actor && d.actor !== name.value && view.host.isGM) await selectActor(d.actor);
             }
             speed.value = d.speed;
             light.value = d.light;

@@ -1,4 +1,11 @@
-import { 海水, 心境鱼, 环绕, 沉底, 成长圈, 碎片 } from '../scene.config.js';
+import {
+    waterConfig,
+    fishConfig,
+    orbit,
+    bottomTrack,
+    growthConfig,
+    crackConfig,
+} from '../config.ts';
 
 export const sampleRange = (r, [min, max]) => min + r() * (max - min);
 
@@ -11,12 +18,12 @@ export function randomFor(text) {
     };
 }
 
-export function fishPaint({ 面向, state }) {
-    const stroke = 面向 === '暗' ? 心境鱼.暗面色 : 心境鱼.亮面色;
+export function fishPaint({ aspect, state }) {
+    const stroke = aspect === '暗' ? fishConfig.darkColor : fishConfig.lightColor;
     return {
         stroke,
         fill: state === 0 || state === 1 ? stroke : 'none',
-        fillOpacity: state === 1 ? 心境鱼.潮湿填充不透明度 : 1,
+        fillOpacity: state === 1 ? fishConfig.wetOpacity : 1,
     };
 }
 
@@ -34,7 +41,7 @@ export function fishShape(text) {
         M70 54 L92 54 Q85 69 ${43 + r() * 28} ${62 + r() * 16} Z`,
         tail: `M38 39 Q18 34 3 ${42 - tail} L${10 + r() * 13} 42 L3 ${42 + tail} Q19 51 38 46Z`,
         speed: 2 + r() * 2,
-        size: sampleRange(r, 心境鱼.缩放),
+        size: sampleRange(r, fishConfig.scale),
     };
 }
 
@@ -60,19 +67,19 @@ function scatter(items, distance, candidate) {
 }
 
 export function scatterBubbles(moods) {
-    const seeds = moods.map((m) => randomFor('growth:' + m.别名 + m.原句));
-    return scatter(moods, 成长圈.最小间距, (_, i) => ({
-        x: sampleRange(seeds[i], 成长圈.横向范围),
-        y: sampleRange(seeds[i], 成长圈.纵向范围),
+    const seeds = moods.map((m) => randomFor('growth:' + m.alias + m.text));
+    return scatter(moods, growthConfig.spacing, (_, i) => ({
+        x: sampleRange(seeds[i], growthConfig.rangeX),
+        y: sampleRange(seeds[i], growthConfig.rangeY),
     }));
 }
 
 // Main fault runs along local +X. Each segment has a different width and chipped edges.
 export function crack(text, extraLength = 0) {
     const r = randomFor('fault:' + text);
-    const length = sampleRange(r, 碎片.长度) + extraLength;
-    const width = sampleRange(r, 碎片.宽度);
-    const count = Math.max(2, Math.round(sampleRange(r, 碎片.段数)));
+    const length = sampleRange(r, crackConfig.length) + extraLength;
+    const width = sampleRange(r, crackConfig.width);
+    const count = Math.max(2, Math.round(sampleRange(r, crackConfig.segments)));
     const strands = [];
     function strand(x, y, span, thickness, steps, slope, branch) {
         const start = x;
@@ -87,7 +94,7 @@ export function crack(text, extraLength = 0) {
             strands.push(
                 `M${x} ${y - w * 0.5} L${mid} ${my - w * (0.25 + r() * 0.75)} L${nx} ${ny - nw * 0.5} L${nx} ${ny + nw * 0.5} L${x + (nx - x) * 0.33} ${y + (ny - y) * 0.33 + w * (0.15 + r() * 0.5)} L${x} ${y + w * 0.5} Z`,
             );
-            if (!branch && i < steps && r() < 碎片.分叉概率)
+            if (!branch && i < steps && r() < crackConfig.branchChance)
                 strand(
                     nx,
                     ny,
@@ -108,28 +115,28 @@ export function crack(text, extraLength = 0) {
 
 // Shared by the wash, the floating particles and the edge cracks. Coordinates are page-relative.
 export function waterEdges(y) {
-    const taper = (海水.底部单侧收窄 * y) / 900;
-    return { left: 海水.左留白 + taper, right: 1600 - 海水.右留白 - taper };
+    const taper = (waterConfig.taper * y) / 900;
+    return { left: waterConfig.marginLeft + taper, right: 1600 - waterConfig.marginRight - taper };
 }
 
 export function scatterCracks(records) {
     const seeds = records.map((f) => randomFor('edge:' + f.description));
-    return scatter(records, 碎片.最小间距, (_, i) => {
+    return scatter(records, crackConfig.spacing, (_, i) => {
         const r = seeds[i],
             edge = Math.floor(r() * 4),
-            inset = sampleRange(r, 碎片.边缘偏移);
-        const angle = edge * 90 + (2 * r() - 1) * 碎片.最大倾角;
+            inset = sampleRange(r, crackConfig.edgeInset);
+        const angle = edge * 90 + (2 * r() - 1) * crackConfig.maxAngle;
         const along = 0.13 + r() * 0.74;
         const y = 900 * along;
         const { left, right } = waterEdges(y);
-        const side = { y, angle, edge, extraLength: 90 + 碎片.两侧外移 };
+        const side = { y, angle, edge, extraLength: 90 + crackConfig.sideExtension };
         switch (edge) {
             case 0:
-                return { ...side, x: left - 150 - 碎片.两侧外移 + inset };
+                return { ...side, x: left - 150 - crackConfig.sideExtension + inset };
             case 1:
                 return { edge, x: 1120 * along, y: inset, angle };
             case 2:
-                return { ...side, x: right - 150 + 碎片.两侧外移 - inset };
+                return { ...side, x: right - 150 + crackConfig.sideExtension - inset };
             default:
                 return { edge, x: 1120 * along, y: 900 - inset, angle };
         }
@@ -137,11 +144,11 @@ export function scatterCracks(records) {
 }
 
 // Sample by distance so the shoal keeps its spacing near the turns.
-const track = [{ x: 环绕.中心X, y: 环绕.中心Y, d: 0 }];
+const track = [{ x: orbit.centerX, y: orbit.centerY, d: 0 }];
 for (let i = 1; i <= 480; i++) {
     const t = (i * Math.PI) / 240;
-    const x = 环绕.中心X + 环绕.半宽 * Math.sin(t),
-        y = 环绕.中心Y + 环绕.半高 * (1 + (28 / 27) * Math.cos(t) ** 16) * Math.sin(2 * t);
+    const x = orbit.centerX + orbit.radiusX * Math.sin(t),
+        y = orbit.centerY + orbit.radiusY * (1 + (28 / 27) * Math.cos(t) ** 16) * Math.sin(2 * t);
     const last = track[i - 1];
     track.push({ x, y, d: last.d + Math.hypot(x - last.x, y - last.y) });
 }
@@ -175,8 +182,8 @@ export function waveRing(amplitude, frequency) {
 
 // Two parallel runs joined by semicircles keep opposite swimmers apart.
 export function bottomPoint(phase, time, seed) {
-    const radius = 沉底.转弯半径,
-        run = 沉底.直线长度,
+    const radius = bottomTrack.turnRadius,
+        run = bottomTrack.straightLength,
         half = run + Math.PI * radius;
     const distance = (phase % 1) * half * 2;
     const sign = distance < half ? 1 : -1;
@@ -184,11 +191,11 @@ export function bottomPoint(phase, time, seed) {
     const turn = Math.max(0, along - run) / radius;
     const offset = Math.min(run, along) - run / 2 + radius * Math.sin(turn);
     const drift =
-        (沉底.起伏幅度 / 3) *
+        (bottomTrack.bob / 3) *
         (2 * Math.sin(time * 0.84 + seed * 19) + Math.sin(time * 0.43 * seed + seed));
     return {
-        x: 沉底.中心X + sign * offset,
-        y: 沉底.中心Y - sign * radius * Math.cos(turn) + drift,
+        x: bottomTrack.centerX + sign * offset,
+        y: bottomTrack.centerY - sign * radius * Math.cos(turn) + drift,
         direction: sign * (turn < Math.PI / 2 ? 1 : -1),
     };
 }
@@ -197,14 +204,14 @@ export function bubbleStyle(text) {
     const r = randomFor('bubble:' + text);
     const px = (range) => ((r() - 0.5) * 2 * range).toFixed(1) + 'px';
     return {
-        '--diameter': sampleRange(r, 成长圈.尺寸).toFixed(1) + 'px',
+        '--diameter': sampleRange(r, growthConfig.size).toFixed(1) + 'px',
         '--lag': -r() * 18 + 's',
-        '--period': sampleRange(r, 成长圈.漂移周期) + 's',
-        '--x1': px(成长圈.横漂),
-        '--x2': px(成长圈.横漂),
-        '--x3': px(成长圈.横漂),
-        '--y1': px(成长圈.纵漂),
-        '--y2': px(成长圈.纵漂),
-        '--y3': px(成长圈.纵漂),
+        '--period': sampleRange(r, growthConfig.driftPeriod) + 's',
+        '--x1': px(growthConfig.driftX),
+        '--x2': px(growthConfig.driftX),
+        '--x3': px(growthConfig.driftX),
+        '--y1': px(growthConfig.driftY),
+        '--y2': px(growthConfig.driftY),
+        '--y3': px(growthConfig.driftY),
     };
 }

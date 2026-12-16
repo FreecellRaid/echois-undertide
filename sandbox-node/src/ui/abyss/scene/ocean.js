@@ -1,4 +1,4 @@
-import { 海水, 光照, 小鱼 } from '../scene.config.js';
+import { waterConfig, lightConfig, minnowConfig } from '../config.ts';
 import { waterEdges, position, randomFor, sampleRange } from './geometry.js';
 
 const width = 1600,
@@ -25,8 +25,8 @@ export function paintSea(canvas, depth) {
     const r = randomFor('undertide'),
         noise = noiseField(r);
     const image = ctx.createImageData(width, height);
-    const [red, green, blue] = 海水.深水色;
-    const [dr, dg, db] = 海水.水面色.map((v, i) => v - 海水.深水色[i]);
+    const [red, green, blue] = waterConfig.deep;
+    const [dr, dg, db] = waterConfig.surface.map((v, i) => v - waterConfig.deep[i]);
     const dark = clamp((depth - 1) / 9);
     for (let y = 0; y < height; y++) {
         const v = y / height;
@@ -38,15 +38,18 @@ export function paintSea(canvas, depth) {
                 noise(x / 43, y / 21) * 0.3 +
                 noise(x / 11, y / 6) * 0.15;
             // The wash bleeds off the top and bottom, fading to paper under both columns.
-            const edge = Math.min((x - left) / 海水.左渐变宽度, (right - x) / 海水.右渐变宽度);
+            const edge = Math.min(
+                (x - left) / waterConfig.fadeLeft,
+                (right - x) / waterConfig.fadeRight,
+            );
             const opacity = clamp(edge + waves * 0.52 + grain * 0.1);
             const alpha = opacity * opacity * (3 - 2 * opacity) * clamp((right + 14 - x) / 160);
             const ray = noise((x + y * 0.2) / 110, 1) * (1 - v);
             const light = clamp(
-                (1 - v) ** 海水.明暗衰减 * (0.92 - dark * 0.38) +
+                (1 - v) ** waterConfig.falloff * (0.92 - dark * 0.38) +
                     waves * 0.11 +
                     ray * 0.095 +
-                    grain * 海水.颗粒强度,
+                    grain * waterConfig.grain,
             );
             const i = 4 * (y * width + x);
             image.data[i] = red + dr * light;
@@ -57,7 +60,7 @@ export function paintSea(canvas, depth) {
     }
     ctx.putImageData(image, 0, 0);
     ctx.globalCompositeOperation = 'source-atop';
-    for (let i = 0; i < 海水.水面波纹数; i++) {
+    for (let i = 0; i < waterConfig.rippleCount; i++) {
         const x = r() * width,
             y = Math.pow(r(), 2) * 100;
         ctx.strokeStyle = 'rgba(255,251,215,' + r() * 0.24 + ')';
@@ -70,16 +73,16 @@ export function paintSea(canvas, depth) {
 }
 
 const random = randomFor('plankton');
-const dust = Array.from({ length: 海水.浮尘数 }, () => ({
+const dust = Array.from({ length: waterConfig.dustCount }, () => ({
     x: random() * 1130,
     y: random() * height,
     size: 0.35 + random() * 1.8,
 }));
 
 // All shafts pivot around the same point above the portrait.
-const shafts = Array.from({ length: 光照.光束数 }, () => ({
+const shafts = Array.from({ length: lightConfig.beamCount }, () => ({
     phase: random() * Math.PI * 2,
-    slope: ((random() * 2 - 1) * 光照.扩散角 * Math.PI) / 180,
+    slope: ((random() * 2 - 1) * lightConfig.spread * Math.PI) / 180,
     spread: 18 + random() * 54,
     length: 410 + random() * 460,
     fade: 0.037 + random() * 0.09,
@@ -89,15 +92,15 @@ export function lightWater(ctx, origin, angle, time, intensity, pointer) {
     ctx.globalCompositeOperation = 'lighter';
     for (const shaft of shafts) {
         ctx.save();
-        ctx.translate(origin, 光照.光源Y);
+        ctx.translate(origin, lightConfig.sourceY);
         ctx.rotate(angle + shaft.slope + Math.sin(time * 0.18 + shaft.phase) * 0.025);
         ctx.scale(shaft.spread, shaft.length);
         const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-        glow.addColorStop(0, 光照.光源色);
+        glow.addColorStop(0, lightConfig.sourceColor);
         glow.addColorStop(0.5, 'rgba(209,249,240,.42)');
         glow.addColorStop(1, 'rgba(176,235,244,0)');
         ctx.fillStyle = glow;
-        ctx.globalAlpha = clamp(shaft.fade * intensity * 光照.强度);
+        ctx.globalAlpha = clamp(shaft.fade * intensity * lightConfig.intensity);
         ctx.fillRect(-1, 0, 2, 1);
         ctx.restore();
     }
@@ -108,7 +111,7 @@ export function lightWater(ctx, origin, angle, time, intensity, pointer) {
         const x = 151 + p.x + Math.sin(p.y + time * 0.3) * 12;
         ctx.globalAlpha =
             (0.26 + 0.19 * Math.sin(time + p.x)) *
-            clamp(Math.min((x - left) / 海水.左渐变宽度, (right - x) / 海水.右渐变宽度));
+            clamp(Math.min((x - left) / waterConfig.fadeLeft, (right - x) / waterConfig.fadeRight));
         ctx.beginPath();
         ctx.arc(x, y, p.size, 0, Math.PI * 2);
         ctx.fill();
@@ -119,16 +122,16 @@ export function lightWater(ctx, origin, angle, time, intensity, pointer) {
 
 const minnows = Array.from({ length: 48 }, () => ({
     dx: (random() - 0.5) * 0.24,
-    dy: (random() * 2 - 1) * 小鱼.上下散布,
-    size: sampleRange(random, 小鱼.缩放),
+    dy: (random() * 2 - 1) * minnowConfig.spreadY,
+    size: sampleRange(random, minnowConfig.scale),
 }));
 export function swim(back, front, phase, count, time) {
     front.clearRect(0, 0, width, height);
     if (!count) return;
-    front.fillStyle = back.fillStyle = 小鱼.颜色;
-    for (let i = 0; i < count * 小鱼.每组数量; i++) {
+    front.fillStyle = back.fillStyle = minnowConfig.color;
+    for (let i = 0; i < count * minnowConfig.countPerGroup; i++) {
         const m = minnows[i % minnows.length];
-        const t = phase + (Math.floor(i / 小鱼.每组数量) + 0.5 + m.dx) / count;
+        const t = phase + (Math.floor(i / minnowConfig.countPerGroup) + 0.5 + m.dx) / count;
         const point = position(t, count);
         const next = position(t + 0.002, count);
         const ctx = point.front ? front : back;

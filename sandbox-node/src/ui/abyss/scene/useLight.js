@@ -1,10 +1,10 @@
-import { 光照 } from '../scene.config.js';
+import { lightConfig } from '../config.ts';
 import { ref, onMounted, onBeforeUnmount } from 'vue';
 
 export function lightAngle(x, origin, width) {
     const extent = x < origin ? origin : width - origin;
     const ratio = Math.max(-1, Math.min(1, (x - origin) / Math.max(1, extent)));
-    return (-ratio * 光照.最大偏角 * Math.PI) / 180;
+    return (-ratio * lightConfig.maxTilt * Math.PI) / 180;
 }
 
 export function useLight(canvas, origin) {
@@ -82,7 +82,7 @@ export function useLight(canvas, origin) {
         toggle,
         failed,
         step(dt) {
-            angle += (target - angle) * (1 - Math.exp(-dt * 光照.跟随速度));
+            angle += (target - angle) * (1 - Math.exp(-dt * lightConfig.response));
             return angle;
         },
     };

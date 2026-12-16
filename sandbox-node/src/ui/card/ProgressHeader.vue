@@ -9,8 +9,8 @@ const { gm, progress, busy, changeProgress } = usePanelView();
             <h1>{{ gm ? '守梦人手记' : '游离者手记' }}</h1>
         </div>
         <div class="progress">
-            <label v-for="key in ['梦境深度', '梦的指针']" :key="key">
-                {{ key }}
+            <label v-for="key in ['dreamDepth', 'dreamPointer']" :key="key">
+                {{ key === 'dreamDepth' ? '梦境深度' : '梦的指针' }}
                 <input
                     v-if="gm"
                     type="number"

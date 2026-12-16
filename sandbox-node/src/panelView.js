@@ -1,4 +1,4 @@
-import { moodAction } from './panel.mjs';
+import { moodAction } from './domain/mood.ts';
 import { computed, inject, onBeforeUnmount, onMounted, provide, ref } from 'vue';
 
 const viewKey = Symbol('undertide panel view');
@@ -124,6 +124,8 @@ export function providePanelView(panel, EI) {
         return selected.value.length ? (gm.value ? '代骰' : '检定') : '硬撑';
     });
     provide(viewKey, {
+        host: EI,
+        saveSettings: panel.saveSettings,
         action,
         actionLabel,
         gm,

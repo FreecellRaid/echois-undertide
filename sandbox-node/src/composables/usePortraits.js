@@ -1,35 +1,13 @@
 import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue';
-export const table = '潮汐角色立绘',
-    fallback = '潮汐默认立绘';
+import {
+    table,
+    fallback,
+    portraitRow,
+    readRows,
+    empty,
+    initializePortraits,
+} from '../platform/settings.ts';
 const imageWarning = '立绘加载失败，已使用备用形象';
-const fields = ['角色', '图片', '缩放', '横向偏移', '纵向偏移'];
-const empty = (value) => value == null || value === '未知变量' || value === '??';
-export function portraitRow(name) {
-    return { 角色: name, 图片: '', 缩放: 1, 横向偏移: 0, 纵向偏移: 0 };
-}
-export async function readRows(ei) {
-    const raw = await ei.read(table);
-    if (empty(raw) || raw === '') return [];
-    if (Array.isArray(raw)) return [...raw];
-    if (raw.startsWith('[object Object]')) {
-        return Promise.all(
-            raw
-                .split('[object Object]')
-                .slice(1)
-                .map(async (_, i) => {
-                    const row = portraitRow('');
-                    for (const key of fields) {
-                        const value = await ei.read(table + '.' + (i + 1) + '.' + key);
-                        if (!empty(value)) row[key] = value;
-                    }
-                    return row;
-                }),
-        );
-    }
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) throw Error('请检查潮汐角色立绘表格');
-    return parsed;
-}
 export function usePortraits(ei, name, message, preview) {
     const rows = ref([]),
         defaultImage = ref(''),
@@ -37,7 +15,7 @@ export function usePortraits(ei, name, message, preview) {
     const current = computed(
         () =>
             preview.value?.row ??
-            rows.value.find((r) => r.角色 === name.value) ??
+            rows.value.find((r) => r.actor === name.value) ??
             portraitRow(name.value),
     );
     const source = ref('');
@@ -70,7 +48,7 @@ export function usePortraits(ei, name, message, preview) {
         { immediate: true },
     );
     watch(
-        [() => current.value.图片, () => preview.value?.fallback ?? defaultImage.value],
+        [() => current.value.image, () => preview.value?.fallback ?? defaultImage.value],
         async (urls) => {
             const id = ++imageRevision;
             if (message.value === imageWarning) message.value = '';
@@ -107,13 +85,7 @@ export function usePortraits(ei, name, message, preview) {
     onMounted(async () => {
         offs.push(ei.subscribe(table, refresh), ei.subscribe(fallback, refresh));
         await refresh();
-        if (!ei.isGM || ei.me !== 'GM') return;
-        const missing = {};
-        if (empty(await ei.read(fallback))) missing[fallback] = '';
-        if (empty(await ei.read(table)))
-            missing[table] = [...ei.now.players, ...(ei.now.npcs ?? [])].map(portraitRow);
-        if (Object.keys(missing).length)
-            await ei.assign(missing).catch((e) => (message.value = e.message));
+        await initializePortraits(ei).catch((e) => (message.value = e.message));
     });
     onBeforeUnmount(() => {
         revision++;

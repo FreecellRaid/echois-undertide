@@ -32,17 +32,17 @@ const {
                 <template v-if="focus && row">
                     <label class="link">
                         {{ focus }}的立绘
-                        <input v-model.trim="row.图片" placeholder="填写链接，留空使用默认立绘" />
+                        <input v-model.trim="row.image" placeholder="填写链接，留空使用默认立绘" />
                     </label>
                     <label
                         v-for="[key, min, max, step] in [
-                            ['缩放', 0.2, 3, 0.05],
-                            ['横向偏移', -360, 360, 1],
-                            ['纵向偏移', -270, 270, 1],
+                            ['scale', 0.2, 3, 0.05],
+                            ['offsetX', -360, 360, 1],
+                            ['offsetY', -270, 270, 1],
                         ]"
                         :key="key"
                     >
-                        {{ key === '缩放' ? '立绘缩放' : key }}
+                        {{ { scale: '立绘缩放', offsetX: '横向偏移', offsetY: '纵向偏移' }[key] }}
                         <input
                             type="range"
                             :min="min"
