@@ -198,7 +198,7 @@ watch(name, () => {
                             "
                         >
                             <Solar :icon="action?.wind ? 'wind' : 'dice'" />
-                            {{ action?.wind ? '晾干' + action.aliases[0] : '潮汐池检定' }}
+                            {{ action?.wind ? '晾干心境' : '潮汐池检定' }}
                         </button>
                     </div>
                 </div>

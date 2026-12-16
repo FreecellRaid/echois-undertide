@@ -160,6 +160,11 @@ function submit() {
             </p>
             <CharacterProfile
                 :profile="state"
+                @anchor-status="
+                    (value) => {
+                        if (state) state.anchorStatus = value;
+                    }
+                "
                 @edit="
                     (key, value) => {
                         if (state) state[key] = value;

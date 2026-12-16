@@ -46,6 +46,24 @@ body {
     color: var(--ink);
     background: var(--paper);
 }
+.mood-palette {
+    --slot-surface: #f1eacf;
+    --slot-ink: #31291e;
+    --slot-rule: #a79566;
+    --slot-muted: #63553a;
+    --slot-accent: #352c1e;
+    --slot-accent-ink: #fff4d3;
+}
+.mood-palette[data-aspect="暗"] {
+    color-scheme: dark;
+    --slot-surface: #332f36;
+    --slot-ink: #f4edf4;
+    --slot-rule: #8c7d8e;
+    --slot-muted: #ded0df;
+    --slot-accent: #ead9e9;
+    --slot-accent-ink: #322634;
+}
+
 section {
     padding-block: 26px 10px;
     scroll-margin-top: 58px;
@@ -114,7 +132,8 @@ button {
 }
 input,
 textarea,
-select {
+select,
+.anchor-status-trigger {
     width: 100%;
     min-width: 0;
     background: var(--sheet);
@@ -123,6 +142,17 @@ select {
     padding: 8px 10px;
     font-weight: 400;
 }
+:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+}
+:is(input, textarea, select, .anchor-status-trigger) {
+    outline: 0 solid var(--field-outline, var(--ink));
+    outline-offset: -2px;
+}
+:is(input, textarea, select, .anchor-status-trigger):focus {
+    outline-width: 2px;
+}
 ::placeholder {
     color: var(--muted);
     opacity: 0.95;
@@ -130,11 +160,7 @@ select {
 textarea {
     resize: vertical;
 }
-:focus-visible {
-    outline: 2px solid var(--ink);
-    outline-offset: 2px;
-}
-button {
+button:where(:not(.anchor-status-trigger)) {
     display: inline-flex;
     gap: 7px;
     align-items: center;
@@ -154,11 +180,11 @@ button svg {
     height: 17px;
     flex: none;
 }
-button:hover {
+button:where(:not(.anchor-status-trigger)):hover {
     border-color: var(--ink);
     box-shadow: 1px 1px 0 var(--ink);
 }
-button:active {
+button:where(:not(.anchor-status-trigger)):active {
     transform: translateY(1px);
 }
 .error {

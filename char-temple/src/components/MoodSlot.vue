@@ -28,7 +28,7 @@ function updateAlias(event: Event) {
 </script>
 
 <template>
-    <div class="slot" :data-aspect="slot.aspect">
+    <div class="slot mood-palette" :data-aspect="slot.aspect">
         <span class="slot-number" aria-hidden="true">{{
             String(index + 1).padStart(2, "0")
         }}</span>
@@ -88,12 +88,7 @@ function updateAlias(event: Event) {
 
 <style scoped>
 .slot {
-    --slot-surface: #f1eacf;
-    --slot-ink: #31291e;
-    --slot-rule: #a79566;
-    --slot-muted: #63553a;
-    --slot-accent: #352c1e;
-    --slot-accent-ink: #fff4d3;
+    --field-outline: var(--slot-ink);
     position: relative;
     isolation: isolate;
     overflow: hidden;
@@ -102,16 +97,6 @@ function updateAlias(event: Event) {
     border: 1px solid var(--slot-rule);
     background: var(--slot-surface);
     color: var(--slot-ink);
-}
-
-.slot[data-aspect="暗"] {
-    color-scheme: dark;
-    --slot-surface: #332f36;
-    --slot-ink: #f4edf4;
-    --slot-rule: #8c7d8e;
-    --slot-muted: #ded0df;
-    --slot-accent: #ead9e9;
-    --slot-accent-ink: #322634;
 }
 
 .slot-number {
@@ -139,15 +124,7 @@ function updateAlias(event: Event) {
     min-width: 0;
     padding: 5px 7px;
     border: 1px solid transparent;
-    outline: none;
     background: transparent;
-}
-
-.slot-alias:focus,
-.slot-text:focus {
-    border-color: var(--slot-rule);
-    outline: 1px solid var(--slot-ink);
-    outline-offset: 0;
 }
 
 .slot-alias {

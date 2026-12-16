@@ -8,14 +8,16 @@ import {
     DialogClose,
 } from "reka-ui";
 import { CloseCircleIcon } from "@solar-icons/vue/bold-duotone/close-circle";
+import { DiceIcon } from "@solar-icons/vue/bold-duotone/dice";
 import { norm } from "../model";
-import type { Mood } from "../model";
+import type { Aspect, Mood } from "../model";
 
 const props = defineProps<{ moods: Mood[]; trigger?: HTMLElement }>();
 const emit = defineEmits<{ choose: [mood: Mood] }>();
 const pickerOpen = defineModel<boolean>("open", { required: true });
 const query = ref("");
-const filter = ref("");
+const filter = ref<Aspect | "">("");
+const aspects: Aspect[] = ["亮", "暗"];
 const searchInput = ref<HTMLInputElement>();
 watch(
     pickerOpen,
@@ -34,6 +36,11 @@ const options = computed(() =>
             norm(row.text + " " + row.alias).includes(norm(query.value)),
     ),
 );
+function chooseRandom() {
+    const matches = options.value;
+    if (matches.length)
+        emit("choose", matches[Math.floor(Math.random() * matches.length)]);
+}
 </script>
 
 <template>
@@ -51,24 +58,54 @@ const options = computed(() =>
                     ><CloseCircleIcon aria-hidden="true"
                 /></DialogClose>
             </div>
-            <label
-                >搜索心境或心境简称<input
+            <div class="picker-search">
+                <div class="picker-search-head">
+                    <span>搜索心境或心境简称</span>
+                    <div class="picker-actions">
+                        <div
+                            class="picker-aspects"
+                            role="group"
+                            aria-label="筛选面向"
+                        >
+                            <button
+                                v-for="aspect in aspects"
+                                :key="aspect"
+                                type="button"
+                                class="mood-palette"
+                                :data-aspect="aspect"
+                                :aria-pressed="filter === aspect"
+                                @click="
+                                    filter = filter === aspect ? '' : aspect
+                                "
+                            >
+                                {{ aspect }}面
+                            </button>
+                        </div>
+                        <button
+                            class="picker-random"
+                            type="button"
+                            aria-label="随机选择预设"
+                            :disabled="!options.length"
+                            @click="chooseRandom"
+                        >
+                            <DiceIcon aria-hidden="true" />随机
+                        </button>
+                    </div>
+                </div>
+                <input
                     class="picker-query"
                     ref="searchInput"
                     v-model="query"
                     type="search"
-            /></label>
-            <label
-                >面向<select class="picker-filter" v-model="filter">
-                    <option value="">全部</option>
-                    <option>亮</option>
-                    <option>暗</option>
-                </select></label
-            >
+                    aria-label="搜索心境或心境简称"
+                />
+            </div>
             <div class="picker-options">
                 <button
                     v-for="(row, i) in options"
                     :key="row.id || i"
+                    class="mood-palette"
+                    :data-aspect="row.aspect"
                     @click="emit('choose', row)"
                 >
                     {{ row.aspect }} · {{ row.text }}　({{ row.alias }})
@@ -100,6 +137,48 @@ const options = computed(() =>
     align-items: center;
     gap: 8px;
     justify-content: space-between;
+}
+.picker-actions,
+.picker-aspects {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+.picker-search {
+    display: grid;
+    gap: 5px;
+    margin: 9px 0;
+}
+.picker-search-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    font-size: 14px;
+    font-weight: 550;
+}
+.picker-actions {
+    margin-left: auto;
+    flex-wrap: wrap;
+}
+.picker-actions button,
+.picker-close {
+    padding-inline: 6px;
+    min-height: 32px;
+}
+.mood-palette[aria-pressed="true"] {
+    font-weight: 700;
+    border-color: var(--slot-ink);
+    box-shadow: inset 0 -2px var(--slot-ink);
+}
+.picker-actions .mood-palette,
+.picker-options .mood-palette {
+    background: var(--slot-surface);
+    color: var(--slot-ink);
+    border-color: var(--slot-rule);
+}
+.mood-palette:focus-visible {
+    outline-color: var(--slot-ink);
 }
 .picker-options {
     overflow: auto;

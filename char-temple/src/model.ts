@@ -19,14 +19,23 @@ export type Slot = { aspect: Aspect; text: string; alias: string };
 export type Mood = Slot & { id: string };
 export type Keyword = { aspect: Aspect; keyword: string };
 export type ProfileKey = keyof typeof profileFields;
-export type State = Record<ProfileKey, string> & Record<Zone, Slot[]>;
+export const anchorStatuses = [
+    { value: 1, label: "有效" },
+    { value: 0, label: "失效" },
+    { value: 2, label: "已献出" },
+] as const;
+export type AnchorStatus = (typeof anchorStatuses)[number]["value"];
+export function isAnchorStatus(value: unknown): value is AnchorStatus {
+    return anchorStatuses.some((status) => status.value === value);
+}
+export type State = Record<ProfileKey, string> &
+    Record<Zone, Slot[]> & { anchorStatus: AnchorStatus };
 export const profileKeys = Object.keys(profileFields) as ProfileKey[];
 export const zoneKeys = Object.keys(zones) as Zone[];
 const reserved = [
     "版本",
     "心境表",
-    "锚点有效",
-    "上次锚点重投夜次",
+    "锚点状态",
     ...Object.values(profileFields),
     "__proto__",
     "constructor",
@@ -42,6 +51,7 @@ const initial = (preset: Preset): State => ({
     appearance: "",
     background: "",
     anchor: "",
+    anchorStatus: 1,
     pool: Array.from({ length: count(preset, "pool") }, blank),
     growth: Array.from({ length: count(preset, "growth") }, blank),
 });
@@ -185,12 +195,11 @@ function payload(
             max: row.region === "growth" ? 1 : 3,
             category: "心境",
         };
-    attributes["锚点有效"] = {
-        value: state.anchor.trim() ? 1 : 0,
+    attributes["锚点状态"] = {
+        value: state.anchor.trim() ? state.anchorStatus : 0,
         min: 0,
-        max: 1,
+        max: 2,
     };
-    attributes["上次锚点重投夜次"] = { value: 0, min: 0 };
     return {
         type: "echoisland-character-result",
         version: 1,

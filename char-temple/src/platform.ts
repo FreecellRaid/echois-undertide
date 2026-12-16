@@ -2,6 +2,7 @@ import { onMounted, onUnmounted, shallowRef } from "vue";
 import {
     count,
     initial,
+    isAnchorStatus,
     profileKeys,
     zoneKeys,
     type Aspect,
@@ -51,6 +52,8 @@ export function restoreDraft(
 ): State {
     const next = initial(preset);
     for (const key of profileKeys) next[key] = String(data[key] ?? "");
+    if (isAnchorStatus(data.anchorStatus))
+        next.anchorStatus = data.anchorStatus;
     for (const zone of zoneKeys) {
         next[zone] = next[zone].map((empty, index) => {
             const slots = data[zone];
