@@ -19,19 +19,20 @@ pnpm run dev:abyss
 
 ## 按改动目标找文件
 
-| 改动目标                 | 文件                                                                                                                                                                                                                                  |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 入口、操作权限和选择列表 | [panel.ts](src/panel.ts) 组装两版共用的无头面板                                                                                                                                                                                       |
-| 平台 I/O                 | [platform](src/platform/) 中 storage 处理房间字段和心境表，settings 管理设置与立绘，subscriptions 管理订阅，commands 负责聊天、属性和晾干指令                                                                                         |
-| 数据模型                 | [models.ts](src/types/models.ts) 定义角色快照、心境、碎片、权限与立绘                                                                                                                                                                 |
-| 规则和操作               | [domain](src/domain/) 下 character、scope、mood、infiltration、fragments、progress 分别负责角色读取、权限、检定、渗透、碎片和进度                                                                                                     |
-| 会话与表单               | [composables](src/composables/) 中 useSession 管切角和刷新，useCheck 管本地选择，useInfiltration 管按角色隔离的草稿，useFragments 管编辑动作，useSettings 和 usePortraits 管预览和保存                                                |
-| 文案与宿主协议           | [resources](src/resources/) 中 labels.json 是界面文案，messages.json 是操作反馈，fields.json 是平台和角色卡约定。修改文案时保留协议值                                                                                                 |
-| 两版入口                 | [CardLayout.vue](src/ui/card/CardLayout.vue)、[AbyssLayout.vue](src/ui/abyss/AbyssLayout.vue)                                                                                                                                         |
-| 头像与渗透标记           | [roster](src/ui/abyss/roster/) 中 ActorList、ActorAvatar、ActorAdd 与 useInfiltrationFlags                                                                                                                                            |
-| 手记与设置               | [journal](src/ui/abyss/journal/) 下的 Check、Fragments、Progress，以及 [settings](src/ui/abyss/settings/) 下的 SettingsPanel、PortraitSettings、ActorPicker。共用 JournalHeader 和 [ActionBar](src/ui/abyss/components/ActionBar.vue) |
-| 画面和动画               | [config.ts](src/ui/abyss/config.ts) 配置参数。[scene](src/ui/abyss/scene/) 中 SeaStage 组合立绘、裂痕、气泡和鱼群，useOcean 管帧循环，geometry 管几何，ocean 负责绘制，useLight 处理输入                                              |
-| 渗透与底部进度           | [infiltration](src/ui/abyss/infiltration/) 中 DreamStage 和 TideMeter                                                                                                                                                                 |
+| 改动目标                 | 文件                                                                                                                                                                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 入口、操作权限和选择列表 | [panel.ts](src/panel.ts) 组装两版共用的无头面板                                                                                                                                                                          |
+| 平台 I/O                 | [platform](src/platform/) 中 storage 处理房间字段和心境表，settings 管理设置与立绘，subscriptions 管理订阅，commands 负责聊天、属性和晾干指令                                                                            |
+| 数据模型                 | [models.ts](src/types/models.ts) 定义角色快照、心境、碎片、权限与立绘                                                                                                                                                    |
+| 规则和操作               | [domain](src/domain/) 下 character、scope、mood、infiltration、fragments、progress 分别负责角色读取、权限、检定、渗透、碎片和进度                                                                                        |
+| 会话与表单               | [composables](src/composables/) 中 useSession 管切角和刷新，useCheck 管本地选择，useInfiltration 管按角色隔离的草稿，useFragments 管编辑动作，useSettings 和 usePortraits 管预览和保存                                   |
+| 文案与宿主协议           | [resources](src/resources/) 中 labels.json 是界面文案，messages.json 是操作反馈，fields.json 是平台和角色卡约定。修改文案时保留协议值                                                                                    |
+| 两版入口                 | [CardLayout.vue](src/ui/card/CardLayout.vue)、[AbyssLayout.vue](src/ui/abyss/AbyssLayout.vue)                                                                                                                            |
+| 深海版共享交互           | [shared](src/ui/shared/) 封装 Reka UI。ActorPicker 用 Combobox 选择房间角色和可见角色，AnchoredPopover 定位添加浮层，PanelTabs 切换怪诞与检定                                                                            |
+| 头像与渗透标记           | [roster](src/ui/abyss/roster/) 中 ActorList、ActorAvatar、ActorAdd 与 useInfiltrationFlags                                                                                                                               |
+| 手记与设置               | [journal](src/ui/abyss/journal/) 下的 Check、Fragments、Progress，以及 [settings](src/ui/abyss/settings/) 下的 SettingsPanel、PortraitSettings。共用 JournalHeader 和 [ActionBar](src/ui/abyss/components/ActionBar.vue) |
+| 画面和动画               | [config.ts](src/ui/abyss/config.ts) 配置参数。[scene](src/ui/abyss/scene/) 中 SeaStage 组合立绘、裂痕、气泡和鱼群，useOcean 管帧循环，geometry 管几何，ocean 负责绘制，useLight 处理输入                                 |
+| 渗透与底部进度           | [infiltration](src/ui/abyss/infiltration/) 中 DreamStage 和 TideMeter                                                                                                                                                    |
 
 [main.ts](src/main.ts) 创建一次面板并暴露 `window.undertidePanel` 这个 Promise。[App.vue](src/App.vue) 负责注入与挂载。新增界面组件时从布局组合，专属样式写入组件的 scoped CSS。保留各版全局样式表处理主题变量及基础样式。
 
@@ -64,6 +65,7 @@ Vite 生成入口和 JS、CSS，官方 CLI 再内联成单文件。不要直接�
 
 真实房间验收会产生聊天记录或修改角色数据。使用测试角色，先记录初始状态，依次核对以下行为。
 
+- 缩放深海版画布，检查添加浮层贴近加号、可见角色菜单与输入栏等宽。两处都要验证方向键选择、回车确认、一次输入多个名字和 Esc 关闭。切换怪诞与检定应保留未提交的碎片文本，点选心境应回到检定。
 - DK 从渗透场景进入设置，验证左侧增删、右侧下拉快捷项与角色名单、切角保留立绘草稿、返回自动保存、撤回修改和恢复默认。NPC 不显示可见范围。未设置权限的 PL 沿用原有 PC 范围，查看他人时无法代骰或结算，调整本机画面不写房间变量。
 - 普通场景混选干湿心境，核对首项动作、保留项和发言身份。
 - 核对三条指令已更新，潮汐池属性上限为 3。三格沉底后晾干应全部变为湿格，进度为 0/3（无其他湿格时）。刷新后仍可风干，恢复正常并再次检定后重新计数。
