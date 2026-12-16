@@ -42,7 +42,7 @@ const sourceX = computed(
 const { available, tilt, toggle, failed, step } = useLight(sea, sourceX);
 const crackHover = ref(null);
 const activeCrack = computed(() =>
-    cracks.value.find((f) => f.id === (crackHover.value ?? pinned.value)),
+    cracks.value.find((f) => f.index === (crackHover.value ?? pinned.value)),
 );
 const hint = computed(() => hover.value || activeCrack.value?.description);
 const fish = computed(() =>
@@ -57,7 +57,7 @@ const bubbles = computed(() =>
     })),
 );
 const cracks = computed(() =>
-    scatterCracks((card.value?.fragments ?? []).filter((f) => f.active !== false)).map((f) => ({
+    scatterCracks(card.value?.fragments ?? []).map((f) => ({
         ...f,
         d: crack(f.description, f.extraLength),
     })),
@@ -245,7 +245,7 @@ function describe(m) {
         <template v-else>
             <button
                 v-for="f in cracks"
-                :key="f.id"
+                :key="f.index"
                 class="crack"
                 :style="{
                     left: f.x + 'px',
@@ -253,12 +253,12 @@ function describe(m) {
                     transform: 'rotate(' + f.angle + 'deg) scale(' + 碎片.缩放 + ')',
                 }"
                 :aria-label="f.description"
-                @mouseenter="crackHover = f.id"
+                @mouseenter="crackHover = f.index"
                 @mouseleave="crackHover = null"
-                @focus="crackHover = f.id"
+                @focus="crackHover = f.index"
                 @blur="crackHover = null"
-                :aria-pressed="pinned === f.id"
-                @click="pinned = pinned === f.id ? null : f.id"
+                :aria-pressed="pinned === f.index"
+                @click="pinned = pinned === f.index ? null : f.index"
             >
                 <svg aria-hidden="true">
                     <path :d="f.d" fill="currentColor" stroke="transparent" stroke-width="15" />

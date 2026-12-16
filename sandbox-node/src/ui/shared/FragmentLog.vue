@@ -7,9 +7,8 @@ const { card, canAct, fragment, busy, recordFragment } = usePanelView();
         <h2>怪诞碎片</h2>
         <div class="scroll">
             <ul v-if="card.fragments.length">
-                <li v-for="f in card.fragments" :key="f.id">
+                <li v-for="f in card.fragments" :key="f.index">
                     {{ f.description }}
-                    <small>{{ f.source }}</small>
                     <slot name="actions" :fragment="f" />
                 </li>
             </ul>

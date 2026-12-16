@@ -19,28 +19,28 @@ const editing = ref(null);
 
 const list = ref(null);
 const entry = ref(null);
-const canEdit = (item) => gm.value && item.source !== '玩家';
 
 watch(
     () => card.value?.fragments,
     (items) => {
-        if (!items?.some((item) => item.id === editing.value?.id && canEdit(item)))
+        const draft = editing.value;
+        if (draft && (!gm.value || items?.[draft.index]?.description !== draft.original))
             editing.value = null;
     },
 );
 
 function edit(item) {
-    editing.value = { id: item.id, description: item.description };
+    editing.value = { ...item, original: item.description };
     nextTick(() => list.value?.querySelector('textarea')?.focus());
 }
 async function save() {
     const draft = editing.value;
     if (busy.value || !draft?.description.trim()) return;
     const description = draft.description.trim();
-    await updateFragment({ id: draft.id, description });
+    await updateFragment({ ...draft, description });
     if (
         card.value?.fragments.some(
-            (item) => item.id === draft.id && item.description === description,
+            (item) => item.index === draft.index && item.description === description,
         )
     )
         editing.value = null;
@@ -61,8 +61,8 @@ async function add() {
     <section class="notes" aria-label="怪诞">
         <div class="entries" ref="list">
             <p v-if="!card.fragments.length">还没有记录怪诞。</p>
-            <article v-for="item in card.fragments" :key="item.id">
-                <template v-if="editing?.id === item.id">
+            <article v-for="item in card.fragments" :key="item.index">
+                <template v-if="editing?.index === item.index">
                     <textarea
                         v-model="editing.description"
                         rows="3"
@@ -81,14 +81,22 @@ async function add() {
                 <template v-else>
                     <div class="heading">
                         <button
-                            v-if="canEdit(item)"
+                            v-if="gm"
                             :aria-label="'删除怪诞：' + item.description"
                             :disabled="busy || !!editing"
-                            @click="removeFragment(item.id)"
+                            @click="removeFragment(item)"
                         >
                             <Solar icon="close-circle" />
                         </button>
-                        <div class="text">{{ item.description }}</div>
+                        <button
+                            v-if="gm"
+                            class="text"
+                            :disabled="busy || !!editing"
+                            @click="edit(item)"
+                        >
+                            {{ item.description }}
+                        </button>
+                        <div v-else class="text">{{ item.description }}</div>
                     </div>
                 </template>
             </article>

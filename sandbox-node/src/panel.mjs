@@ -1,3 +1,4 @@
+import { createFragments, fragmentKey } from './core/fragments.mjs';
 import { visibleNames } from './core/scope.mjs';
 import {
     createStorage,
@@ -5,14 +6,11 @@ import {
     roomKeys,
     scopeKey,
     grants,
-    fragmentKey,
-    playerFragments,
     check,
     part,
     token,
     number,
     path,
-    actorRecordKey,
     optionalValue,
     readList,
 } from './core/storage.mjs';
@@ -51,7 +49,7 @@ export async function createPanel(ei = window.EI) {
     let target = null;
     let identity = ei.me;
     let selected = [];
-    const deleted = new Map();
+    const { fragments, deleted, actions } = createFragments(ei, storage, edit, announceFragment);
     let busy = false;
     const listeners = new Set();
     const changed = () => {
@@ -110,10 +108,9 @@ export async function createPanel(ei = window.EI) {
         const viewer = ei.me;
         check((await allowed()).includes(name), '无权查看该角色');
         const privateNotes = viewer === name || (await canSeeAll());
-        const [table, records, personal] = await Promise.all([
+        const [table, records] = await Promise.all([
             moodRows(name),
             privateNotes ? fragments(name) : [],
-            privateNotes ? fragments(name, playerFragments) : [],
         ]);
         const moods = await Promise.all(
             readList(table).map(async (row) => {
@@ -132,14 +129,14 @@ export async function createPanel(ei = window.EI) {
         return {
             name,
             moods,
-            fragments: [...records, ...personal],
+            fragments: records.map(({ 描述 }, index) => ({ index, description: 描述 })),
             wet,
             infiltrationDue: wet.length >= 3,
         };
     }
     // Serialize local clicks.
-    async function edit(action) {
-        gm();
+    async function edit(action, allowSelf = false) {
+        if (!allowSelf) gm();
         check(!busy, '上一项操作仍在进行');
         busy = true;
         try {
@@ -147,12 +144,6 @@ export async function createPanel(ei = window.EI) {
         } finally {
             busy = false;
         }
-    }
-    async function fragments(name, kind = fragmentKey) {
-        const stored = await roleField(path(name, kind));
-        // Carry the previous sandbox list forward on the first role-variable write.
-        const rows = readList(stored ?? (await read(actorRecordKey(name, kind))));
-        return rows.map(({ night, ...record }) => record);
     }
     const offs = [
         ei.subscribe('角色.玩家', changed),
@@ -178,7 +169,6 @@ export async function createPanel(ei = window.EI) {
         };
         bind('心境表', refresh);
         bind(fragmentKey, changed);
-        bind(playerFragments, changed);
         const rows = await moodRows(name);
         if (generation !== generationAtStart) return;
         for (const key of new Set(rows.map((r) => r.别名))) bind(key, changed);
@@ -312,22 +302,7 @@ export async function createPanel(ei = window.EI) {
             return { 梦境深度: depth, 梦的指针: pointer };
         },
         ...createInfiltration({ ei, storage, commands, character, fragments }),
-        async addPersonalFragment(name, description) {
-            check(name === ei.me && !ei.isGM && description.trim(), '请为自己的角色填写碎片');
-            const key = path(name, playerFragments);
-            const records = await fragments(name, playerFragments);
-            check(name === ei.me, '观看角色已改变');
-            await write(key, [
-                ...records,
-                {
-                    id: crypto.randomUUID(),
-                    description: description.trim(),
-                    active: true,
-                    source: '玩家',
-                },
-            ]);
-            await announceFragment(name, description);
-        },
+        ...actions,
         async room() {
             check(await canSeeAll(), '全桌进度仅对 DK 和获授权者可见');
             return Object.fromEntries(
@@ -360,57 +335,6 @@ export async function createPanel(ei = window.EI) {
                     list.add(name);
                 } else list.delete(name);
                 await write(grants, [...list]);
-            });
-        },
-        saveFragment(name, record) {
-            return edit(async () => {
-                check(
-                    record && typeof record.description === 'string' && record.description.trim(),
-                    '请填写碎片描述',
-                );
-                const records = await fragments(name);
-                const id = record.id ?? crypto.randomUUID();
-                const previous = records.find((r) => r.id === id);
-                const entry = {
-                    ...previous,
-                    description: record.description,
-                    source: record.source ?? previous?.source ?? '手动',
-                    active: record.active ?? previous?.active ?? true,
-                    id,
-                };
-                await write(path(name, fragmentKey), [
-                    ...records.filter((r) => r.id !== id),
-                    entry,
-                ]);
-                if (!record.id) await announceFragment(name, entry.description);
-                return id;
-            });
-        },
-        removeFragment(name, id) {
-            return edit(async () => {
-                const records = await fragments(name);
-                const index = records.findIndex((item) => item.id === id);
-                check(index >= 0, '碎片已移除');
-                const [entry] = records.splice(index, 1);
-                await write(path(name, fragmentKey), records);
-                if (!deleted.has(name)) deleted.set(name, []);
-                deleted.get(name).push({ entry, index });
-            });
-        },
-        canUndoDelete(name) {
-            return ei.isGM && Boolean(deleted.get(name)?.length);
-        },
-        undoDelete(name) {
-            return edit(async () => {
-                const history = deleted.get(name);
-                check(history?.length, '没有可恢复的碎片');
-                const { entry, index } = history.at(-1);
-                const records = await fragments(name);
-                if (!records.some((item) => item.id === entry.id)) {
-                    records.splice(index, 0, entry);
-                    await write(path(name, fragmentKey), records);
-                }
-                history.pop();
             });
         },
     };

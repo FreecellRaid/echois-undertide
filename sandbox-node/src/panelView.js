@@ -110,8 +110,7 @@ export function providePanelView(panel, EI) {
         }, '渗透已结算');
     }
     async function saveFragment() {
-        if (gm.value) await panel.saveFragment(name.value, { description: fragment.value.trim() });
-        else await panel.addPersonalFragment(name.value, fragment.value);
+        await panel.saveFragment(name.value, { description: fragment.value.trim() });
         fragment.value = '';
     }
     function changeProgress(key, value) {
@@ -170,7 +169,7 @@ export function providePanelView(panel, EI) {
         updateFragment: (record) => run(() => panel.saveFragment(name.value, record)),
         canUndoDelete,
         undoDelete: () => run(() => panel.undoDelete(name.value)),
-        removeFragment: (id) => run(() => panel.removeFragment(name.value, id)),
+        removeFragment: (item) => run(() => panel.removeFragment(name.value, item)),
         recordFragment: () => run(saveFragment, '已记录碎片'),
     });
 }

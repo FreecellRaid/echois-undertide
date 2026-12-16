@@ -28,12 +28,6 @@ function number(value, min = 0) {
 function path(actor, key) {
     return '角色.' + part(actor) + '.' + part(key);
 }
-// A top-level sandbox key can be created on first write without a parent table.
-function actorRecordKey(actor, kind) {
-    return kind + '_' + part(actor);
-}
-const fragmentKey = '潮汐怪诞碎片';
-const playerFragments = '潮汐玩家碎片';
 function optionalValue(value) {
     return value === '未知变量' || value === '??' ? undefined : value;
 }
@@ -50,14 +44,11 @@ export {
     roomKeys,
     scopeKey,
     grants,
-    fragmentKey,
-    playerFragments,
     check,
     part,
     token,
     number,
     path,
-    actorRecordKey,
     optionalValue,
     readList,
 };
