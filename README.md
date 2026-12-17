@@ -9,6 +9,8 @@
 | [rulescript](rulescript/README.md)     | 配置和使用 `.tide`、`.wind`、`.dry`        |
 | [sandbox-node](sandbox-node/README.md) | 简版与深海手记的预览、房间配置及发布       |
 
+**沙盒查看权限**　简版和深海手记分别配置[角色可见范围](sandbox-node/README.md#角色可见范围)。默认情况下，PL 可以查看头像栏内所有 PC 的心境和怪诞碎片。若要限制查看范围，DK 可为每位 PL 指定名单。
+
 ## 角色卡与数据
 
 在仓库根目录运行 `pnpm --dir char-temple dev`，使用本地 JSON 预览。运行 `pnpm --dir char-temple build` 后将 `char-temple/dist/index.html` 全文粘贴到回声岛内嵌 HTML 模板。
