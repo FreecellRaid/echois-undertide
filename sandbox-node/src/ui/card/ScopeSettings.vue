@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import labels from '../../resources/labels.json' with { type: 'json' };
 
-import type { VisibilityMode } from '../../types/models.ts';
+import { ruleFor } from '../../domain/scope.ts';
 import { computed, ref } from 'vue';
 import { usePanelView } from '../../composables/panel.ts';
 
@@ -9,7 +9,7 @@ const { scopeSettings, setScope } = usePanelView();
 const dialog = ref<HTMLDialogElement | null>(null),
     settings = ref<Awaited<ReturnType<typeof scopeSettings>> | null>(null),
     viewer = ref(''),
-    mode = ref<VisibilityMode>('default');
+    automatic = ref(true);
 const checked = ref<string[]>([]),
     error = ref(''),
     saving = ref(false);
@@ -18,11 +18,14 @@ const options = computed(() =>
 );
 function loadSelection() {
     const { config, pcs } = settings.value!;
-    const rule = config.viewers.find((r) => r.viewer === viewer.value);
-    const saved = viewer.value ? rule?.names : config.room;
-    mode.value = rule?.mode ?? (saved == null ? 'default' : 'custom');
+    const saved = viewer.value ? ruleFor(config, viewer.value) : config.room;
+    automatic.value = saved == null;
     checked.value = [...(saved ?? pcs)];
     error.value = '';
+}
+function selectNames(names: string[]) {
+    automatic.value = false;
+    checked.value = [...names];
 }
 async function open() {
     dialog.value?.showModal();
@@ -39,8 +42,7 @@ async function save() {
     try {
         await setScope(
             viewer.value || null,
-            mode.value === 'custom' ? checked.value.filter((n) => options.value.includes(n)) : null,
-            mode.value,
+            automatic.value ? null : checked.value.filter((n) => options.value.includes(n)),
         );
         dialog.value?.close();
     } catch (e) {
@@ -69,16 +71,27 @@ async function save() {
                 </label>
                 <label>
                     {{ labels.visibility }}
-                    <select v-model="mode">
-                        <option value="default">
+                    <select v-model="automatic">
+                        <option :value="true">
                             {{ viewer ? labels.defaultRule : labels.automatic }}
                         </option>
-                        <option v-if="viewer" value="all">{{ labels.all }}</option>
-                        <option v-if="viewer" value="pc">{{ labels.pcOnly }}</option>
-                        <option value="custom">{{ labels.custom }}</option>
+                        <option :value="false">{{ labels.custom }}</option>
                     </select>
                 </label>
-                <fieldset v-if="mode === 'custom'">
+                <div class="shortcuts">
+                    <button type="button" @click="selectNames(options)">{{ labels.all }}</button>
+                    <button type="button" @click="selectNames(settings.pcs)">
+                        {{ labels.pcOnly }}
+                    </button>
+                    <button
+                        v-if="viewer && options.includes(viewer)"
+                        type="button"
+                        @click="selectNames([viewer])"
+                    >
+                        {{ labels.selfOnly }}
+                    </button>
+                </div>
+                <fieldset v-if="!automatic">
                     <legend>{{ labels.custom }}</legend>
                     <label v-for="n in options" :key="n">
                         <input type="checkbox" :value="n" v-model="checked" />
@@ -113,6 +126,7 @@ dialog::backdrop {
     display: grid;
     gap: 12px;
 }
+.shortcuts,
 footer {
     display: flex;
     gap: 8px;

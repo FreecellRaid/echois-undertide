@@ -38,10 +38,10 @@ test("观看者自骰、授权只读、DK 代骰", async () => {
     ei.me = "GM";
     panel.selectTarget("乙");
     panel.roll();
-    await panel.grantView("乙", true);
+    await panel.setScope("乙", ["甲", "乙"]);
     ei.me = "乙";
     assert.equal((await panel.overview()).length, 2);
-    await assert.rejects(panel.grantView("甲", true));
+    await assert.rejects(panel.setScope("甲", ["甲", "乙"]));
     assert.deepEqual(messages, [".tide 一", ".tide", "%乙%.tide"]);
     panel.dispose();
 });
@@ -72,7 +72,7 @@ test("渗透结算中断可续做，成长圈、其他角色不受影响", async
     assert.equal(data.get("dreamPointer"), 2);
     panel.dispose();
 });
-test("DK 可手动修正、撤回全览、直接结算渗透", async () => {
+test("DK 可手动修正、重置授权、直接结算渗透", async () => {
     const { ei } = fixture();
     ei.me = "GM";
     const panel = await createPanel(ei);
@@ -87,8 +87,8 @@ test("DK 可手动修正、撤回全览、直接结算渗透", async () => {
     assert.equal((await panel.room()).dreamPointer, 6);
     await panel.setMoods("甲", aliases, 0);
     assert.deepEqual((await panel.character("甲")).wet, []);
-    await panel.grantView("甲", true);
-    await panel.grantView("甲", false);
+    await panel.setScope("甲", ["甲", "乙"]);
+    await panel.setScope("甲", null);
     ei.me = "甲";
     await assert.rejects(panel.room());
     assert.equal((await panel.character("乙")).name, "乙");
@@ -147,7 +147,7 @@ test("DK 初始化只补缺项，重复打开和 PL 打开不写入", async () =
     ei.me = "GM";
     (await createPanel(ei)).dispose();
     assert.deepEqual(writes, [{ scope: "scope", patch: {
-        dreamDepth: 4, actorScope: "", overviewActors: [],
+        dreamDepth: 4, actorScope: {room: null, viewers: {}},
     }}]);
     (await createPanel(ei)).dispose();
     assert.equal(writes.length, 1);
@@ -159,7 +159,7 @@ test("真实宿主的未知变量文本和已解码的范围对象", async () =>
     const panel = await createPanel(ei);
     assert.deepEqual(await panel.visibleActors(), ["甲","乙"]);
     assert.deepEqual((await panel.character("甲")).fragments, []);
-    data.set("actorScope",{room:["乙"],viewers:[]});
+    data.set("actorScope",{room:["乙"],viewers:{}});
     assert.deepEqual(await panel.visibleActors(), ["乙"]);
     panel.dispose();
 });
@@ -211,7 +211,7 @@ test("房间 NPC 仅返回模板单元格，缺少碎片时返回双问号", asy
     ei.me="GM";
     ei.now={players:[],npcs:["测试游离者1","测试游离者2"]};
     data.set("角色.玩家",[]);
-    data.set("actorScope",{room:ei.now.npcs,viewers:[]});
+    data.set("actorScope",{room:ei.now.npcs,viewers:{}});
     ei.read=async key=>data.get(key)??"??";
     ei.parse=async template=>({
         "心境表.1.区域":"pool","心境表.1.别名":"潮","心境表.1.原句":"潮水","心境表.1.面向":"亮","潮":"0"
@@ -439,39 +439,64 @@ test("仅有状态 3时可晾干，旧版沉底回写普通湿格时停止并提
     panel.dispose();
 });
 
-test("范围快捷选项跟随头像栏，默认 PC 和原全览授权保持有效", async () => {
-    const { changeRule } = await import("../src/domain/scope.ts");
+test("明确名单固定，默认名单跟随 PC，空授权与未设置不同", async () => {
     const {ei,data} = fixture();
-    ei.now.npcs = ["向导", "路人"];
+    ei.now.npcs = ["向导"];
+    ei.me = "GM";
     const panel = await createPanel(ei);
-    const config = {room:["甲","乙","向导"], viewers:[]};
-    const sync = () => data.set("actorScope",JSON.stringify(config));
-    sync();
+    await panel.setScope(null, ["甲", "乙", "向导"]);
+    const { rendered } = await panel.scopeSettings();
+    await panel.setScope("甲", rendered);
+    assert.deepEqual(data.get("actorScope"), {room: rendered, viewers: {甲: rendered}});
+    assert.equal(data.has("overviewActors"), false);
+    data.set("角色.玩家", ["甲","乙","丙"]);
+    await panel.setScope(null, [...rendered, "丙"]);
+    ei.me = "甲";
+    assert.deepEqual(await panel.visibleActors(), rendered);
+    await assert.rejects(panel.previewCharacter("丙"), /DK/);
+    ei.me = "乙";
+    assert.deepEqual(await panel.visibleActors(), ["甲", "乙", "丙"]);
+    ei.me = "GM";
+    await panel.setScope("甲", []);
+    ei.me = "甲";
+    assert.deepEqual(await panel.visibleActors(), []);
+    ei.me = "GM";
+    await panel.setScope("甲", null);
+    assert.deepEqual(data.get("actorScope").viewers, {});
+    panel.dispose();
+});
+
+test("查看心境即可读碎片，撤回名单即失效，不能替他人操作", async () => {
+    const {ei,data} = fixture();
+    data.set("角色.乙.fragments", [{description:"雨"}]);
+    const panel = await createPanel(ei);
+    assert.equal((await panel.character("乙")).fragments[0].description, "雨");
+    const scope = {room:null,viewers:{甲:["乙"]}};
+    data.set("actorScope",scope);
+    const [card] = await panel.overview();
+    assert.equal(card.fragments[0].description, "雨");
+    await assert.rejects(panel.saveFragment("乙", {description:"门"}));
+    await assert.rejects(panel.removeFragment("乙", card.fragments[0]));
+    await assert.rejects(panel.settleInfiltration("乙", ["一","二","三"], "雨"));
+    scope.viewers.甲 = ["甲"];
+    await assert.rejects(panel.character("乙"));
+    assert.deepEqual(data.get("角色.乙.fragments"), [{description:"雨"}]);
+    panel.dispose();
+});
+
+test("旧授权只在读取旧配置时生效，保存后仅用原生名单", async () => {
+    const {ei,data} = fixture();
+    ei.now.npcs = ["向导"];
+    data.set("actorScope", JSON.stringify({room:["甲","乙","向导"],viewers:[{viewer:"甲",mode:"pc"}]}));
+    data.set("overviewActors", ["甲","乙"]);
+    ei.me = "GM";
+    const panel = await createPanel(ei);
+    const {config} = await panel.scopeSettings();
+    assert.deepEqual(config.viewers, {甲:["甲","乙"],乙:["甲","乙","向导"]});
+    await panel.setScope("乙", null);
+    assert.deepEqual(data.get("actorScope").viewers, {甲:["甲","乙"]});
+    ei.me = "乙";
     assert.deepEqual(await panel.visibleActors(), ["甲","乙"]);
-    await assert.rejects(panel.previewCharacter("向导"), /DK/);
-    ei.me="GM";
-    await panel.grantView("甲",true);
-    ei.me="甲";
-    assert.deepEqual(await panel.visibleActors(), ["甲","乙","向导"]);
-    changeRule(config,"甲","pc");
-    sync();
-    assert.deepEqual(await panel.visibleActors(), ["甲","乙"]);
-    changeRule(config,"甲","all");
-    config.room.push("路人");
-    sync();
-    assert.deepEqual(await panel.visibleActors(), ["甲","乙","向导","路人"]);
-    changeRule(config,"甲","custom",["向导"]);
-    sync();
-    assert.deepEqual(await panel.visibleActors(), ["甲","向导"]);
-    config.room = ["甲","乙"];
-    sync();
-    assert.deepEqual(await panel.visibleActors(), ["甲"]);
-    config.room.push("向导");
-    sync();
-    assert.deepEqual(await panel.visibleActors(), ["甲","向导"]);
-    changeRule(config,"甲","default");
-    sync();
-    assert.deepEqual(await panel.visibleActors(), ["甲","乙","向导"]);
     panel.dispose();
 });
 
@@ -515,19 +540,19 @@ test("两版范围快捷项可往返保存，立绘只合并修改的行", async
     const untouched = { ...portraitRow("乙"), scale: 0.9 };
     data.set("portraits", [untouched]);
     await panel.saveSettings({
-        config: { room: ["甲", "向导"], viewers: [{ viewer: "甲", mode: "all" }] },
+        config: { room: ["甲", "向导"], viewers: {甲: ["甲", "向导"]} },
         image: "echois-image",
         rows: [portraitRow("甲")],
     });
     const { config } = await panel.scopeSettings();
     assert.deepEqual(data.get("portraits"), [untouched, portraitRow("甲")]);
     assert.equal(data.get("defaultPortrait"), "echois-image");
-    await panel.setScope("甲", null, config.viewers[0].mode);
+    await panel.setScope("甲", config.viewers.甲);
     ei.me = "甲";
     assert.deepEqual(await panel.visibleActors(), ["甲", "向导"]);
     await assert.rejects(panel.saveSettings({image:""}), /DK/);
     ei.me = "GM";
-    await panel.setScope("甲", null, "pc");
+    await panel.setScope("甲", ["甲"]);
     ei.me = "甲";
     assert.deepEqual(await panel.visibleActors(), ["甲"]);
     panel.dispose();

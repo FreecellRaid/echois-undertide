@@ -31,7 +31,7 @@
     "retryFirst": "请先补记上一次渗透",
     "fragmentRequired": "请填写怪诞碎片",
     "selectWet": "请重新选择三个潮汐池湿格",
-    "progressDenied": "全桌进度仅对 DK 和获授权者可见",
+    "invalidScope": "角色可见范围格式有误，请检查房间设置",
     "unknownProgress": "未知房间字段",
     "integerDelta": "指针调整须为整数",
     "viewerChanged": "观看角色已切换",

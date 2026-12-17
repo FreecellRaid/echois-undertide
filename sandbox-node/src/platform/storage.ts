@@ -7,7 +7,6 @@ const progressDefaults = { dreamDepth: 4, dreamPointer: 0 };
 const roomKeys = Object.keys(progressDefaults);
 const scopeKey = 'actorScope';
 export const fragmentKey = 'fragments';
-const grants = 'overviewActors';
 
 function check(value: unknown, message: string): asserts value {
     if (!value) throw new Error(message);
@@ -38,10 +37,10 @@ const readList = (value: unknown) => {
     return value;
 };
 
-export { roomKeys, scopeKey, grants, check, part, token, number, path, readList };
+export { roomKeys, scopeKey, check, part, token, number, path, readList };
 export async function initializeSandbox(ei: EIApi) {
     if (ei.isGM) {
-        const defaults = { ...progressDefaults, [scopeKey]: '', [grants]: [] };
+        const defaults = { ...progressDefaults, [scopeKey]: { room: null, viewers: {} } };
         const missing: Record<string, EIJson> = {};
         for (const [key, value] of Object.entries(defaults)) {
             // A declared variable may intentionally contain null or an empty string.

@@ -1,11 +1,11 @@
 import { ref, computed, watch } from 'vue';
 import { portraitRow } from '../platform/settings.ts';
-import { visibleNames, changeRule } from '../domain/scope.ts';
+import { visibleNames, changeRule, ruleFor } from '../domain/scope.ts';
 import { usePortraits } from './usePortraits.ts';
 
 import type { Ref } from 'vue';
 import type { PanelView } from './panel.ts';
-import type { Card, Portrait, Scope, SettingsPatch, VisibilityMode } from '../types/models.ts';
+import type { Card, Portrait, Scope, SettingsPatch } from '../types/models.ts';
 export type Draft = {
     speed: number;
     light: number;
@@ -14,7 +14,6 @@ export type Draft = {
     image: string;
     config: Scope;
     pcs: string[];
-    overview: string[];
     rendered: string[];
     available: string[];
     rows: Portrait[];
@@ -22,8 +21,6 @@ export type Draft = {
 export type Settings = ReturnType<typeof useSettings>;
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 const differs = (a: unknown, b: unknown) => JSON.stringify(a) !== JSON.stringify(b);
-const ruleFor = (config: Scope, viewer: string) => config.viewers.find((r) => r.viewer === viewer);
-
 export function useSettings(view: PanelView, speed: Ref<number>, light: Ref<number>) {
     const { gm, name, card, scopeSettings, previewCharacter, selectActor, message } = view;
     const draft = ref<Draft | null>(null),
@@ -55,13 +52,9 @@ export function useSettings(view: PanelView, speed: Ref<number>, light: Ref<numb
     const allowed = computed(() => {
         const d = adminDraft.value;
         if (!d || !isPC.value) return [];
-        return visibleNames(
-            { pcs: d.pcs, rendered: roster.value },
-            rule.value,
-            d.overview.includes(focus.value),
-        );
+        return visibleNames(roster.value, d.pcs, rule.value);
     });
-    const mode = computed(() => rule.value?.mode ?? (rule.value ? 'custom' : 'default'));
+    const automatic = computed(() => rule.value === undefined);
     const changedNames = computed(() => {
         const d = adminDraft.value;
         if (!d) return [];
@@ -124,9 +117,8 @@ export function useSettings(view: PanelView, speed: Ref<number>, light: Ref<numb
                 light: light.value,
                 actor: name.value,
                 image: '',
-                config: { room: null, viewers: [] },
+                config: { room: null, viewers: {} },
                 pcs: [],
-                overview: [],
                 rendered: [],
                 available: [],
                 rows: [],
@@ -155,15 +147,18 @@ export function useSettings(view: PanelView, speed: Ref<number>, light: Ref<numb
             saving.value = false;
         }
     }
-    function setRoster(names: string[], automatic = false) {
+    function setRoster(selection: string[] | null) {
         const d = adminDraft.value;
         if (!d) return;
+        const names = selection ?? d.pcs;
         const added = names.find((n) => !roster.value.includes(n));
-        d.config.room = automatic ? null : names;
+        d.config.room = selection;
         if (added || !names.includes(d.actor)) d.actor = added ?? names[0] ?? '';
     }
-    function setRule(mode: VisibilityMode, names: string[]) {
-        if (adminDraft.value) changeRule(adminDraft.value.config, focus.value, mode, names);
+    function setRule(names: string[] | null) {
+        const d = adminDraft.value;
+        if (d && isPC.value)
+            changeRule(d.config, focus.value, names === null ? null : [focus.value, ...names]);
     }
     async function save() {
         const d = draft.value;
@@ -201,7 +196,7 @@ export function useSettings(view: PanelView, speed: Ref<number>, light: Ref<numb
         sceneCard,
         roster,
         isPC,
-        mode,
+        automatic,
         allowed,
         changedNames,
         saving,

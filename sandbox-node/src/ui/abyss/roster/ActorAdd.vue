@@ -25,8 +25,8 @@ const adding = ref(false);
             :options="draft.available"
             :pcs="draft.pcs"
             :selected="roster"
-            :mode="draft.config.room === null ? 'pc' : 'custom'"
-            @change="(names, mode) => setRoster(names, mode === 'pc')"
+            :automatic="draft.config.room === null"
+            @change="setRoster"
             @escape="adding = false"
         >
             <template #header>

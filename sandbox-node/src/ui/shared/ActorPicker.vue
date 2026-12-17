@@ -12,49 +12,38 @@ import {
     ComboboxItem,
     ComboboxItemIndicator,
 } from 'reka-ui';
-import type { VisibilityMode } from '../../types/models.ts';
-type Option = { label: string; checked: boolean; locked?: boolean; role?: string } & (
+type Option = { label: string; checked?: boolean; locked?: boolean; role?: string } & (
     | { kind: 'actor' }
-    | { kind: VisibilityMode; names: string[] }
+    | { kind: 'shortcut'; names: string[] | null }
 );
 const props = defineProps<{
     embedded?: boolean;
     disabled?: boolean;
-    overview?: boolean;
+    automatic: boolean;
     options: string[];
     pcs: string[];
     selected: string[];
     self?: string;
-    mode: VisibilityMode;
     label: string;
 }>();
-const emit = defineEmits<{ change: [names: string[], mode: VisibilityMode]; escape: [] }>();
+const emit = defineEmits<{ change: [names: string[] | null]; escape: [] }>();
 const query = ref('');
 const expanded = ref(false);
 function keyOf(item: Option) {
     return item.kind + ':' + item.label;
 }
 const choices = computed(() => {
-    const { options, pcs, selected, self, mode } = props;
+    const { options, pcs, selected, self } = props;
     const list: Option[] = [
-        { kind: 'all', label: labels.all, checked: mode === 'all', names: options },
-        {
-            kind: 'pc',
-            label: labels.pcOnly,
-            checked: mode === 'pc',
-            names: options.filter((n) => pcs.includes(n)),
-        },
+        { kind: 'shortcut', label: labels.all, names: options },
+        { kind: 'shortcut', label: labels.pcOnly, names: options.filter((n) => pcs.includes(n)) },
     ];
-    if (self)
-        list.push(
-            {
-                kind: 'custom',
-                label: labels.selfOnly,
-                checked: mode === 'custom' && selected.length === 1 && selected.includes(self),
-                names: [self],
-            },
-            { kind: 'default', label: labels.defaultRule, checked: mode === 'default', names: [] },
-        );
+    if (self) list.push({ kind: 'shortcut', label: labels.selfOnly, names: [self] });
+    list.push({
+        kind: 'shortcut',
+        label: self ? labels.defaultRule : labels.automatic,
+        names: null,
+    });
     for (const name of options)
         list.push({
             kind: 'actor',
@@ -72,13 +61,13 @@ const entries = computed(() => {
         item.label.toLowerCase().replace(/\s/g, '').includes(search),
     );
 });
-function choose(names: string[], mode: VisibilityMode = 'custom') {
-    emit('change', names, mode);
+function choose(names: string[] | null) {
+    emit('change', names);
     query.value = '';
 }
 function pick(item: Option, typed = false) {
     if (item.locked) return;
-    if (item.kind !== 'actor') choose([...item.names], item.kind);
+    if (item.kind === 'shortcut') choose(item.names ? [...item.names] : null);
     else if (!typed && item.checked) choose(props.selected.filter((n) => n !== item.label));
     else if (!item.checked) choose([...props.selected, item.label]);
     else query.value = '';
@@ -113,9 +102,7 @@ function confirmTyped(event: KeyboardEvent) {
     commit();
 }
 const summary = computed(() => {
-    if (props.mode === 'default') return props.overview ? labels.defaultOverview : labels.defaultPC;
-    if (props.mode === 'pc') return labels.pcOnly;
-    if (props.mode === 'all') return labels.all;
+    if (props.automatic) return labels.defaultPC;
     if (props.selected.length === 1 && props.selected[0] === props.self) return labels.selfOnly;
     return props.selected.length > 2
         ? labels.selectedPrefix + props.selected.length + labels.peopleSuffix

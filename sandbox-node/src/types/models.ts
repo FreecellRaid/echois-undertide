@@ -12,9 +12,7 @@ export type Card = {
 };
 export type ReadCard = (name: string) => Promise<Card>;
 export type Edit = <T>(action: () => Promise<T>, allowSelf?: boolean) => Promise<T>;
-export type VisibilityMode = 'default' | 'all' | 'pc' | 'custom';
-export type Rule = { viewer: string; mode?: 'all' | 'pc'; names?: string[] };
-export type Scope = { room: string[] | null; viewers: Rule[] };
+export type Scope = { room: string[] | null; viewers: Record<string, string[]> };
 export type Portrait = {
     actor: string;
     image: string;

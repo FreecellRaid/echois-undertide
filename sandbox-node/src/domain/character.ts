@@ -5,7 +5,7 @@ import type { createScope } from './scope.ts';
 export function createCharacters(
     ei: EIApi,
     { roleField, moodRows }: Storage,
-    { visibleActors, rosterConfig, canSeeAll }: ReturnType<typeof createScope>,
+    { visibleActors, rosterConfig }: ReturnType<typeof createScope>,
     actor: () => string,
     gm: () => void,
     fragments: (name: string) => Promise<FragmentRow[]>,
@@ -23,11 +23,7 @@ export function createCharacters(
     async function readCard(name: string, allowed: () => Promise<string[]>): Promise<Card> {
         const viewer = ei.me;
         check((await allowed()).includes(name), messages.accessDenied);
-        const privateNotes = viewer === name || (await canSeeAll());
-        const [table, records] = await Promise.all([
-            moodRows(name),
-            privateNotes ? fragments(name) : [],
-        ]);
+        const [table, records] = await Promise.all([moodRows(name), fragments(name)]);
         const moods = await Promise.all(
             table.map(async (row) => {
                 const state = await roleField(path(name, row.alias));

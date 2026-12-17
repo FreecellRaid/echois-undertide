@@ -16,7 +16,7 @@ const {
     isPC,
     allowed,
     roster,
-    mode,
+    automatic,
     setRule,
     save,
     defaults,
@@ -47,12 +47,11 @@ const {
                     :key="focus"
                     :disabled="saving"
                     :self="focus"
-                    :overview="draft.overview.includes(focus)"
                     :options="roster"
                     :selected="allowed"
                     :pcs="draft.pcs"
-                    :mode="mode"
-                    @change="(names, kind) => setRule(kind, names)"
+                    :automatic="automatic"
+                    @change="setRule"
                 />
             </div>
             <p v-if="!admin">{{ labels.localOnly }}</p>

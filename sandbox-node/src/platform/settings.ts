@@ -43,7 +43,7 @@ export async function initializePortraits(ei: EIApi) {
 }
 export async function writeSettings(ei: EIApi, changes: SettingsPatch) {
     const patch: Record<string, EIJson> = {};
-    if (changes.config) patch[scopeKey] = JSON.stringify(changes.config);
+    if (changes.config) patch[scopeKey] = changes.config;
     if (changes.image !== undefined) patch[fallback] = changes.image;
     if (changes.rows?.length) {
         const rows = await readRows(ei);

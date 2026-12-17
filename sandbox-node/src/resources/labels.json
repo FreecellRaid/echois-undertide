@@ -57,7 +57,6 @@
     "pcOnly": "仅 PC",
     "selfOnly": "仅自己",
     "defaultRule": "默认",
-    "defaultOverview": "默认 · 全览",
     "defaultPC": "默认 · 全部 PC",
     "selectedPrefix": "已选 ",
     "peopleSuffix": " 人",
@@ -105,5 +104,5 @@
     "visibility": "显示范围",
     "automatic": "自动包含全部 PC",
     "custom": "自选角色",
-    "scopeHelp": "可授权的角色来自房间头像栏。要开放 NPC，请先将其加入头像栏。"
+    "scopeHelp": "可查看所选角色的心境和怪诞碎片。要开放 NPC，请先将其加入头像栏。"
 }

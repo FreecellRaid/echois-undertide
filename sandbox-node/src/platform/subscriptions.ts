@@ -1,6 +1,6 @@
 import fields from '../resources/fields.json' with { type: 'json' };
 
-import { fragmentKey, roomKeys, scopeKey, grants, path, type Storage } from './storage.ts';
+import { fragmentKey, roomKeys, scopeKey, path, type Storage } from './storage.ts';
 export function subscribePanel(
     ei: EIApi,
     { moodRows }: Storage,
@@ -46,14 +46,6 @@ export function subscribePanel(
             reset();
             follow();
         }),
-        ei.subscribe(
-            grants,
-            () => {
-                follow();
-                changed();
-            },
-            'scope',
-        ),
     );
     return {
         follow,

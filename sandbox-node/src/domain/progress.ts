@@ -1,18 +1,14 @@
 import messages from '../resources/messages.json' with { type: 'json' };
 import { check, number, roomKeys, type Storage } from '../platform/storage.ts';
 import type { Edit } from '../types/models.ts';
-export function createProgress(
-    { read, write }: Storage,
-    edit: Edit,
-    canSeeAll: () => Promise<boolean>,
-) {
+export function createProgress({ read, write }: Storage, edit: Edit, gm: () => void) {
     return {
         async progress() {
             const [depth, pointer] = await Promise.all([read('dreamDepth'), read('dreamPointer')]);
             return { dreamDepth: depth, dreamPointer: pointer };
         },
         async room() {
-            check(await canSeeAll(), messages.progressDenied);
+            gm();
             return Object.fromEntries(
                 await Promise.all(roomKeys.map(async (k) => [k, await read(k)])),
             );

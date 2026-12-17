@@ -19,7 +19,7 @@ export async function createPanel(ei = window.EI) {
         for (const listener of listeners) listener();
     };
     const scope = createScope(ei, storage, edit, gm, changed);
-    const { visibleActors, canSeeAll } = scope;
+    const { visibleActors } = scope;
     const { roleField } = storage;
     const commands = createCommands(ei, actor, (name) => cards.character(name), roleField);
     const { send, sendRoll, setMoods, announceFragment } = commands;
@@ -64,9 +64,8 @@ export async function createPanel(ei = window.EI) {
         visibleActors,
         scopeSettings: scope.scopeSettings,
         setScope: scope.setScope,
-        grantView: scope.grantView,
         saveSettings: scope.saveSettings,
-        ...createProgress(storage, edit, canSeeAll),
+        ...createProgress(storage, edit, gm),
         watchCharacter,
         onChange(fn: () => void) {
             listeners.add(fn);
