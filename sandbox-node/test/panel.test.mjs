@@ -448,7 +448,6 @@ test("明确名单固定，默认名单跟随 PC，空授权与未设置不同",
     const { rendered } = await panel.scopeSettings();
     await panel.setScope("甲", rendered);
     assert.deepEqual(data.get("actorScope"), {room: rendered, viewers: {甲: rendered}});
-    assert.equal(data.has("overviewActors"), false);
     data.set("角色.玩家", ["甲","乙","丙"]);
     await panel.setScope(null, [...rendered, "丙"]);
     ei.me = "甲";
@@ -484,19 +483,18 @@ test("查看心境即可读碎片，撤回名单即失效，不能替他人操�
     panel.dispose();
 });
 
-test("旧授权只在读取旧配置时生效，保存后仅用原生名单", async () => {
+test("范围只接受原生名单对象，格式错误不放宽权限或覆盖原值", async () => {
     const {ei,data} = fixture();
-    ei.now.npcs = ["向导"];
-    data.set("actorScope", JSON.stringify({room:["甲","乙","向导"],viewers:[{viewer:"甲",mode:"pc"}]}));
-    data.set("overviewActors", ["甲","乙"]);
     ei.me = "GM";
     const panel = await createPanel(ei);
-    const {config} = await panel.scopeSettings();
-    assert.deepEqual(config.viewers, {甲:["甲","乙"],乙:["甲","乙","向导"]});
-    await panel.setScope("乙", null);
-    assert.deepEqual(data.get("actorScope").viewers, {甲:["甲","乙"]});
-    ei.me = "乙";
-    assert.deepEqual(await panel.visibleActors(), ["甲","乙"]);
+    const initial = data.get("actorScope");
+    for (const invalid of ["", JSON.stringify(initial), {room:null,viewers:[]}, {room:null,viewers:{甲:"乙"}}]) {
+        await assert.rejects(panel.saveSettings({config:invalid}), /角色可见范围格式有误/);
+        assert.deepEqual(data.get("actorScope"), initial);
+        data.set("actorScope", invalid);
+        await assert.rejects(panel.visibleActors(), /角色可见范围格式有误/);
+        data.set("actorScope", initial);
+    }
     panel.dispose();
 });
 

@@ -1,7 +1,7 @@
 import fields from '../resources/fields.json' with { type: 'json' };
 import messages from '../resources/messages.json' with { type: 'json' };
 import { writeSettings } from '../platform/settings.ts';
-import { check, readList, scopeKey, type Storage } from '../platform/storage.ts';
+import { check, scopeKey, type Storage } from '../platform/storage.ts';
 import type { Scope, SettingsPatch, Edit } from '../types/models.ts';
 
 export function ruleFor(config: Scope, viewer: string) {
@@ -20,40 +20,19 @@ export function visibleNames(rendered: string[], pcs: string[], names?: string[]
 const isNames = (value: unknown): value is string[] =>
     Array.isArray(value) && value.every((name) => typeof name === 'string');
 
-// 旧版的动态快捷项按当前名单展开。新配置不再读取独立的全览名单。
-async function readScope(
-    read: Storage['read'],
-    pcs: string[],
-    available: string[],
-): Promise<Scope> {
-    const raw = await read(scopeKey);
-    if (raw == null) return { room: null, viewers: {} };
-    const stored =
-        raw === '' ? { room: null, viewers: [] } : typeof raw === 'string' ? JSON.parse(raw) : raw;
-    check(stored && (stored.room === null || isNames(stored.room)), messages.invalidScope);
-    const { room, viewers } = stored;
-    if (!Array.isArray(viewers)) {
-        check(
-            viewers && typeof viewers === 'object' && Object.values(viewers).every(isNames),
-            messages.invalidScope,
-        );
-        return { room, viewers: { ...viewers } };
-    }
-    const rendered = available.filter((name) => (room ?? pcs).includes(name));
-    const config: Scope = { room, viewers: {} };
-    for (const viewer of readList(await read('overviewActors')))
-        changeRule(config, viewer, rendered);
-    for (const rule of viewers) {
-        const names =
-            rule.mode === 'all'
-                ? rendered
-                : rule.mode === 'pc'
-                  ? visibleNames(rendered, pcs)
-                  : rule.names;
-        check(typeof rule.viewer === 'string' && isNames(names), messages.invalidScope);
-        changeRule(config, rule.viewer, names);
-    }
-    return config;
+function validateScope(value: unknown): asserts value is Scope {
+    check(
+        value !== null &&
+            typeof value === 'object' &&
+            'room' in value &&
+            (value.room === null || isNames(value.room)) &&
+            'viewers' in value &&
+            value.viewers !== null &&
+            typeof value.viewers === 'object' &&
+            !Array.isArray(value.viewers) &&
+            Object.values(value.viewers).every(isNames),
+        messages.invalidScope,
+    );
 }
 
 export function createScope(
@@ -64,11 +43,12 @@ export function createScope(
     changed: () => void,
 ) {
     async function rosterConfig() {
-        const roster = await roleField(fields.players);
+        const [roster, stored] = await Promise.all([roleField(fields.players), read(scopeKey)]);
+        const config = stored ?? { room: null, viewers: {} };
+        validateScope(config);
         const pcs: string[] = Array.isArray(roster) ? roster : ei.now.players;
         const npcs = ei.now.npcs ?? [];
         const available = [...new Set([...pcs, ...npcs])];
-        const config = await readScope(read, pcs, available);
         const rendered = available.filter((n) => (config.room ?? pcs).includes(n));
         return { pcs, npcs, config, rendered };
     }
@@ -79,6 +59,7 @@ export function createScope(
         return ei.isGM ? rendered : visibleNames(rendered, pcs, ruleFor(config, viewer));
     }
     async function save(changes: SettingsPatch) {
+        if (changes.config !== undefined) validateScope(changes.config);
         await writeSettings(ei, changes);
         changed();
     }
