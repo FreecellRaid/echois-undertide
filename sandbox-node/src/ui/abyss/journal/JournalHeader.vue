@@ -5,7 +5,7 @@ defineProps({ title: String, name: String });
 </script>
 <template>
     <header>
-        <small>{{ title }}</small>
+        <div class="title">{{ title }}</div>
         <h1>{{ name || labels.title }}</h1>
     </header>
 </template>
@@ -22,7 +22,7 @@ header {
     max-width: 100%;
 }
 h1,
-header small {
+.title {
     margin-right: -0.08em;
 }
 </style>
