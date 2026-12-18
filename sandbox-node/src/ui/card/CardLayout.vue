@@ -24,7 +24,7 @@ watch(message, (text) => {
 });
 </script>
 <template>
-    <main class="card-layout" id="book">
+    <main class="card-layout">
         <div id="layers" style="display: contents"></div>
         <nav :aria-label="labels.actors">
             <button class="toggle" v-if="gm" :disabled="busy || saving" @click="toggle">

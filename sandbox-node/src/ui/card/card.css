@@ -34,13 +34,7 @@
 }
 body {
     margin: 0;
-    background:
-        radial-gradient(
-            ellipse 65% 24% at 54% 0%,
-            color-mix(in srgb, var(--gold) 11%, transparent),
-            transparent
-        ),
-        var(--paper);
+    background: var(--paper);
     color: var(--ink);
     font:
         15px/1.5 system-ui,
@@ -107,7 +101,6 @@ small {
     grid-template-columns: 92px minmax(0, 1fr) clamp(284px, 29vw, 380px);
     grid-template-rows: minmax(0, 1fr);
     gap: clamp(12px, 2vw, 32px);
-    padding: clamp(12px, 2vw, 32px);
     padding-left: 8px;
 }
 .card-layout nav,
@@ -128,10 +121,6 @@ nav h2,
     line-height: 34px;
 }
 .toggle {
-    background: var(--sheet);
-    border: 1px solid var(--rule);
-    border-radius: 2px;
-    padding: 0 6px;
     font-size: 14px;
 }
 .card-layout .solar {
@@ -367,7 +356,6 @@ nav h2,
 .mood:hover:enabled {
     color: var(--slot-ink);
     border-color: var(--slot-ink);
-    box-shadow: inset 0 0 0 1px var(--slot-ink);
 }
 .mood[aria-pressed='true']::after {
     content: '';
@@ -384,9 +372,7 @@ nav h2,
 }
 .card-layout aside {
     background: var(--sheet);
-    border: 1px solid var(--rule);
-    border-radius: 2px;
-    box-shadow: 3px 3px 0 color-mix(in srgb, var(--rule) 30%, transparent);
+    border-left: 1px solid var(--rule);
     padding: clamp(14px, 1.7vw, 28px);
     text-align: right;
     align-items: end;
@@ -469,10 +455,7 @@ nav h2,
     color: var(--sheet);
     border: 1px solid var(--ink);
 }
-.card-layout :is(.toggle, .secondary, .gold):hover:enabled {
-    box-shadow: 1px 1px 0 var(--ink);
-    border-color: var(--ink);
-}
+
 .card-layout .popover {
     max-height: min(480px, 85vh);
 }

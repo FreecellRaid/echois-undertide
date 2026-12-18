@@ -50,8 +50,8 @@ defineEmits(['select', 'remove']);
 character {
     display: grid;
     place-items: center;
-    width: 76px;
-    height: 84px;
+    width: 60px;
+    height: 60px;
     background: #ccd3c5;
     color: #242b28;
     overflow: hidden;
@@ -74,7 +74,7 @@ character {
         3px 0 7px #00eaff88;
 }
 .face button:hover span {
-    transform: rotate(4deg) translateY(-3px);
+    outline: 4px solid var(--gold);
 }
 .face [aria-pressed='true'] span {
     outline: 4px solid var(--gold);
