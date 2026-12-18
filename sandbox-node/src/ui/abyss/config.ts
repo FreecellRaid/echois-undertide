@@ -92,13 +92,13 @@ export const waterConfig = {
 
 export const lightConfig = {
     intensity: 1, // 与本机光照强度相乘，0 关闭光束
-    beamCount: 15,
+    beamCount: 20,
     sourceColor: '#fff4bc',
-    sourceOffsetX: 0, // 相对人物横向中心，鼠标不会改变光源位置
-    sourceY: -55, // 相对海域顶部
-    maxTilt: 42, // 照射方向相对竖直向下的最大角度
-    spread: 36, // 各束光在主方向两侧散开的半角
-    response: 3, // 越大越快
+    sourceOffsetX: -20, // 相对人物横向中心，鼠标不会改变光源位置
+    sourceY: -200, // 相对海域顶部
+    maxTilt: 60, // 照射方向相对竖直向下的最大角度
+    spread: 40, // 各束光在主方向两侧散开的半角
+    response: 1, // 越大越快
 };
 
 export const dreamConfig = {
