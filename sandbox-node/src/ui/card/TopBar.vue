@@ -1,14 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue';
 import type { Settings } from './settings/useSettings.ts';
 import labels from '../../resources/labels.json' with { type: 'json' };
 
 import { usePanelView } from '../../composables/panel.ts';
 import NumberInput from '../shared/NumberInput.vue';
 import Solar from './components/Solar.vue';
-const props = defineProps<{ settings: Settings; dreaming: boolean }>();
-const { editing, saving, toggle, sceneCard } = props.settings;
-const wetCount = computed(() => sceneCard.value?.wet.length ?? 0);
+const props = defineProps<{ settings: Settings }>();
+const { editing, saving, toggle } = props.settings;
 const { gm, progress, busy, changeProgress } = usePanelView();
 </script>
 <template>
@@ -18,12 +16,6 @@ const { gm, progress, busy, changeProgress } = usePanelView();
             {{ editing ? labels.back : labels.settings }}
         </button>
         <h1 v-else>{{ labels.title }}</h1>
-        <div class="meter" :class="{ dreaming }" :title="labels.wetCount + wetCount">
-            <Solar icon="water" />
-            {{ labels.infiltration }}
-            <b>{{ Math.min(3, wetCount) }} / 3</b>
-            <i v-for="n in 3" :key="n" :class="{ filled: n <= wetCount }"></i>
-        </div>
         <div class="gauges">
             <div class="gauge" v-for="key in ['dreamPointer', 'dreamDepth'] as const" :key="key">
                 <label :for="gm ? key : undefined">
@@ -47,7 +39,7 @@ const { gm, progress, busy, changeProgress } = usePanelView();
 .topbar {
     grid-column: 1/-1;
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: auto 1fr;
     align-items: center;
     padding: 8px 16px 8px 0;
     border-bottom: 1px solid var(--ink);
@@ -65,7 +57,6 @@ h1 {
 }
 .gauges,
 .gauge,
-.meter,
 .toggle {
     display: flex;
     align-items: center;
@@ -87,28 +78,6 @@ h1 {
 .gauges b {
     color: var(--accent);
 }
-.meter {
-    color: var(--accent);
-    font-size: 14px;
-    gap: 4px;
-}
-.meter b {
-    margin: 0 6px;
-}
-.meter i {
-    width: 14px;
-    height: 6px;
-    border: 1px solid var(--rule);
-    background: var(--sheet);
-}
-.meter .filled {
-    background: var(--gold);
-    border-color: currentColor;
-}
-.meter.dreaming {
-    color: var(--alert);
-}
-
 @media (max-width: 960px) {
     .topbar {
         font-size: 13px;
@@ -134,31 +103,10 @@ h1 {
         gap: 2px;
         align-items: flex-end;
     }
-    .meter {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        justify-items: center;
-    }
-    .meter .solar {
-        display: none;
-    }
-    .meter b {
-        grid-column: 2/4;
-    }
-    .meter i {
-        width: 100%;
-    }
 }
 @media (max-width: 430px) {
     .topbar {
-        grid-template-columns: 1fr auto 1fr;
         font-size: 12px;
-    }
-    .meter {
-        font-size: 12px;
-    }
-    .meter b {
-        margin: 0;
     }
     .toggle,
     h1 {

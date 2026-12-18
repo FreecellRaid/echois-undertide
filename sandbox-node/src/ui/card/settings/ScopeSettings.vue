@@ -9,6 +9,7 @@ const props = defineProps<{ settings: Settings }>();
 const {
     draft,
     focus,
+    sceneCard,
     isPC,
     automatic,
     roster,
@@ -23,7 +24,7 @@ const {
 </script>
 <template>
     <aside v-if="draft" class="settings">
-        <JournalHeader :title="labels.settings" :name="focus" />
+        <JournalHeader :title="labels.settings" :name="focus" :wet-count="sceneCard?.wet.length" />
         <div class="fields">
             <label>
                 {{ labels.cardSelect }}

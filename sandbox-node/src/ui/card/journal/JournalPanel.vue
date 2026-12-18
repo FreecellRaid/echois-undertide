@@ -19,7 +19,7 @@ watch(
 </script>
 <template>
     <aside>
-        <JournalHeader :name="name" />
+        <JournalHeader :name="name" :wet-count="card?.wet.length" />
         <PanelTabs
             v-if="card"
             v-model="active"

@@ -4,14 +4,27 @@ import labels from '../../resources/labels.json' with { type: 'json' };
 import { usePanelView } from '../../composables/panel.ts';
 import JournalHeader from './journal/JournalHeader.vue';
 import Solar from './components/Solar.vue';
-const { name, busy, dreamDraft: draft, submitDream, retryNeeded, retryDream } = usePanelView();
+const {
+    name,
+    card,
+    busy,
+    dreamDraft: draft,
+    submitDream,
+    retryNeeded,
+    retryDream,
+} = usePanelView();
 const ready = computed(
     () => draft.value.chosen.length === 3 && !!draft.value.text.trim() && !busy.value,
 );
 </script>
 <template>
     <aside class="dream">
-        <JournalHeader :title="labels.infiltration" :name="name" />
+        <JournalHeader
+            :title="labels.infiltration"
+            :name="name"
+            :wet-count="card?.wet.length"
+            :dreaming="card?.infiltrationDue"
+        />
         <button class="gold" v-if="retryNeeded" :disabled="busy" @click="retryDream()">
             {{ labels.supplement }}
         </button>

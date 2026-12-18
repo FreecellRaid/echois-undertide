@@ -26,7 +26,7 @@ watch(message, (text) => {
 <template>
     <main class="card-layout">
         <div id="layers" style="display: contents"></div>
-        <TopBar :settings="settings" :dreaming="dreaming" />
+        <TopBar :settings="settings" />
         <nav :aria-label="labels.actors">
             <ActorList :settings="settings" />
         </nav>
