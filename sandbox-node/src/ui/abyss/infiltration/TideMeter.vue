@@ -30,7 +30,8 @@ defineProps<{ count: number }>();
 <style scoped>
 .meter {
     position: absolute;
-    bottom: 32px;
+    bottom: var(--footer-bottom);
+    height: var(--footer-height);
     left: calc(var(--extra-left) + var(--scene-left) + 500px);
     transform: translateX(-50%);
     width: 740px;
@@ -46,6 +47,7 @@ defineProps<{ count: number }>();
 }
 svg {
     flex: 1;
+    min-width: 0;
     overflow: visible;
     color: #ffedbf80;
 }

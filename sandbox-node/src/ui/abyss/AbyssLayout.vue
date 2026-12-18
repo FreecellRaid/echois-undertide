@@ -78,6 +78,9 @@ const dreaming = computed(
     border: 1px solid var(--rule);
 }
 #book {
+    /* 设置和渗透共用底部行，避免字号和图标基线影响对齐。 */
+    --footer-bottom: 30px;
+    --footer-height: 32px;
     --scene-left: v-bind("sceneLeft + 'px'");
     position: absolute;
     left: 50%;
@@ -104,7 +107,7 @@ aside {
     z-index: 12;
     right: v-bind("viewport.railShift + 'px'");
     /* 保留原设置区的 56px，头像起点不随按钮移位。 */
-    padding: 86px 0 30px;
+    padding: 86px 0 var(--footer-bottom);
     align-items: center;
 }
 .tools {
@@ -115,6 +118,9 @@ aside {
     color: #fff0c7;
 }
 .tools button {
+    display: flex;
+    align-items: center;
+    height: var(--footer-height);
     text-shadow: 0 1px 4px #102332;
     filter: drop-shadow(0 1px 2px #102332);
 }

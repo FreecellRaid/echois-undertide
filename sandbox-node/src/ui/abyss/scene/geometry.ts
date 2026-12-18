@@ -74,7 +74,7 @@ export function scatterBubbles(moods: Mood[]) {
 }
 
 // Main fault runs along local +X. Each segment has a different width and chipped edges.
-export function crack(text: string, extraLength = 0) {
+export function crack(text: string, extraLength = 0, extendRoot = false) {
     const r = randomFor('fault:' + text);
     const length = sampleRange(r, crackConfig.length) + extraLength;
     const width = sampleRange(r, crackConfig.width);
@@ -116,6 +116,8 @@ export function crack(text: string, extraLength = 0) {
             w = nw;
         }
     }
+    // 左侧裂痕绕屏幕边缘旋转。向外补足根部，保留原有路径和分叉位置。
+    if (extendRoot) strands.push(`M0 ${-width / 2} v${width} h${-width} v${-width} Z`);
     strand(0, 0, length, width, count, 0, false);
     return strands.join(' ');
 }

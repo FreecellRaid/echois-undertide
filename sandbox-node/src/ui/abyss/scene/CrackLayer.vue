@@ -25,7 +25,7 @@ const cracks = computed(() =>
                 : f.edge === 3
                   ? `calc(100% + ${f.y - 900}px)`
                   : (f.y / 900) * 100 + '%',
-        d: crack(f.description, 'extraLength' in f ? f.extraLength : 0),
+        d: crack(f.description, 'extraLength' in f ? f.extraLength : 0, f.edge === 0),
     })),
 );
 watch(
@@ -84,6 +84,7 @@ button {
     width: 1px;
     height: 1px;
     overflow: visible;
+    transform-origin: 0 0;
     animation: split 0.7s ease-out;
 }
 .crack path {
