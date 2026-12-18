@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import fields from '../../resources/fields.json' with { type: 'json' };
 import labels from '../../resources/labels.json' with { type: 'json' };
 import type { Card } from '../../types/models.ts';
 import { usePanelView } from '../../composables/panel.ts';
@@ -54,9 +55,11 @@ function pick(alias: string) {
                 </h2>
                 <div class="grid" :class="group.region">
                     <button
-                        v-for="m in group.items"
+                        v-for="(m, index) in group.items"
                         :key="m.alias"
                         class="mood"
+                        :class="{ shade: m.aspect === fields.dark }"
+                        :data-number="String(index + 1).padStart(2, '0')"
                         :data-state="m.state"
                         :aria-pressed="picked.includes(m.alias)"
                         :disabled="disabled(m.alias, m.state)"
@@ -67,12 +70,14 @@ function pick(alias: string) {
                             <em v-if="picked.includes(m.alias)">
                                 {{ picked.indexOf(m.alias) + 1 }}
                             </em>
+                            <small>
+                                {{
+                                    [labels.normal, labels.damp, labels.sunk, labels.exemptWet][
+                                        m.state
+                                    ]
+                                }}
+                            </small>
                         </span>
-                        <small>
-                            {{
-                                [labels.normal, labels.damp, labels.sunk, labels.exemptWet][m.state]
-                            }}
-                        </small>
                         <p v-if="m.text && m.text !== m.alias">{{ m.text }}</p>
                     </button>
                 </div>
