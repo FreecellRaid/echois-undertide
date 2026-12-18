@@ -56,7 +56,7 @@
     "aspectSuffix": "面 · ",
     "dry": "干燥",
     "sunk": "沉底",
-    "exemptWet": "潮湿 · 不计入渗透",
+    "exemptWet": "*潮湿",
     "all": "所有",
     "pcOnly": "仅 PC",
     "selfOnly": "仅自己",

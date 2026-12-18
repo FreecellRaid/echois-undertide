@@ -50,6 +50,10 @@ const {
             <p v-if="error" role="alert">{{ error }}</p>
         </div>
         <ActionBar>
+            <button class="gold" :disabled="saving" @click="save">
+                <Solar icon="settings" />
+                {{ labels.saveSettings }}
+            </button>
             <button
                 class="secondary"
                 :disabled="saving || !dirty"
@@ -58,10 +62,6 @@ const {
                 @click="reset"
             >
                 <Solar icon="undo-left" />
-            </button>
-            <button class="gold" :disabled="saving" @click="save">
-                <Solar icon="settings" />
-                {{ labels.saveSettings }}
             </button>
         </ActionBar>
     </aside>

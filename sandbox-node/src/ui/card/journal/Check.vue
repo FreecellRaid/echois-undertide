@@ -42,15 +42,6 @@ const picks = computed(() =>
 
         <ActionBar>
             <button
-                class="secondary"
-                type="button"
-                :title="labels.dryMood"
-                :disabled="busy || !canAct || !available"
-                @click="dry()"
-            >
-                <Solar icon="sun" />
-            </button>
-            <button
                 class="gold"
                 :disabled="busy || !action"
                 @click="
@@ -60,6 +51,15 @@ const picks = computed(() =>
             >
                 <Solar :icon="action?.wind ? 'wind' : 'dice'" />
                 {{ action?.wind ? labels.dryMood : labels.poolCheck }}
+            </button>
+            <button
+                class="secondary"
+                type="button"
+                :title="labels.dryMood"
+                :disabled="busy || !canAct || !available"
+                @click="dry()"
+            >
+                <Solar icon="sun" />
             </button>
         </ActionBar>
     </div>

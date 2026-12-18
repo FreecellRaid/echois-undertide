@@ -17,7 +17,6 @@ const icons = __SOLAR__;
 .solar {
     display: inline-block;
     vertical-align: middle;
-    margin-right: 9px;
     flex: none;
 }
 </style>

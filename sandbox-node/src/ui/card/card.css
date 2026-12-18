@@ -26,7 +26,6 @@
     --rule: #87806f;
     --gold: #dfbc56;
     --alert: #ffab97;
-
     --accent: #efce7a;
 }
 * {
@@ -117,7 +116,6 @@ small {
 .card-layout .solar {
     width: 20px;
     height: 20px;
-    margin-right: 6px;
 }
 .card-layout .faces {
     align-content: start;
@@ -328,7 +326,6 @@ small {
     opacity: 1;
 }
 .card-layout aside {
-    background: var(--sheet);
     border-left: 1px solid var(--rule);
     padding: clamp(14px, 1.7vw, 28px);
     text-align: left;
@@ -374,28 +371,39 @@ small {
     border-bottom: 1px solid var(--rule);
     padding: 8px 0;
 }
-.card-layout aside button:not(.secondary) {
-    text-align: left;
-}
+
 .card-layout .gold {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     width: 100%;
     padding: 10px 14px;
     font-weight: bold;
-    border-radius: 2px;
+    border-radius: 4px;
 }
 .card-layout .gold:not(.add) {
     background: var(--gold);
     color: var(--accent-ink);
     border: 1px solid var(--accent-ink);
 }
-.card-layout .secondary {
-    border-radius: 2px;
-}
+
 .card-layout .switch button[data-state='active'] {
     border-color: var(--gold);
 }
+
+.secondary {
+    border-radius: 4px;
+    background-color: var(--accent);
+    width: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--paper);
+}
+.secondary:hover {
+    background-color: var(--accent-ink);
+}
+
 .card-layout .notes textarea,
 .card-layout .dream textarea {
     padding: 7px 9px;

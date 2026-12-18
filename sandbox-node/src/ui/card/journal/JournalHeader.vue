@@ -5,13 +5,13 @@ defineProps({ title: String, name: String });
 </script>
 <template>
     <header>
-        <div class="title">{{ title }}</div>
-        <h1>{{ name || labels.title }}</h1>
+        <div>{{ title }}</div>
+        <h2>{{ name || labels.title }}</h2>
     </header>
 </template>
 <style scoped>
-h1 {
-    font-size: 44px;
+h2 {
+    font-size: 2em;
     line-height: 1.25;
     letter-spacing: 0.09em;
     white-space: nowrap;

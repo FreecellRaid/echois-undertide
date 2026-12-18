@@ -120,8 +120,11 @@ async function add() {
                 @keydown.enter.exact.prevent="!$event.isComposing && add()"
             />
             <ActionBar>
+                <button type="button" class="gold add" :disabled="busy" @click="add">
+                    <Solar icon="stars" />
+                    {{ labels.addFragment }}
+                </button>
                 <button
-                    v-if="gm"
                     class="secondary"
                     :title="labels.undoDelete"
                     :aria-label="labels.undoDelete"
@@ -129,10 +132,6 @@ async function add() {
                     @click="undoDelete"
                 >
                     <Solar icon="undo-left" />
-                </button>
-                <button type="button" class="gold add" :disabled="busy" @click="add">
-                    <Solar icon="stars" />
-                    {{ labels.addFragment }}
                 </button>
             </ActionBar>
         </div>
