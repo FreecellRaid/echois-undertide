@@ -1,5 +1,5 @@
 import { randomFor } from '../../shared/random.ts';
-import { waterConfig, lightConfig, minnowConfig } from '../config.ts';
+import { sceneLeft, waterConfig, lightConfig, minnowConfig } from '../config.ts';
 import { waterEdges, position, sampleRange } from './geometry.ts';
 
 const width = 1600,
@@ -31,18 +31,15 @@ export function paintSea(canvas: HTMLCanvasElement, depth: number) {
     const dark = clamp((depth - 1) / 9);
     for (let y = 0; y < height; y++) {
         const v = y / height;
-        const { left, right } = waterEdges(y);
+        const { right } = waterEdges(y);
         for (let x = 0; x < width; x++) {
             const grain = r() - 0.5;
             const waves =
                 noise(x / 110, y / 54) * 0.55 +
                 noise(x / 43, y / 21) * 0.3 +
                 noise(x / 11, y / 6) * 0.15;
-            // The wash bleeds off the top and bottom, fading to paper under both columns.
-            const edge = Math.min(
-                (x - left) / waterConfig.fadeLeft,
-                (right - x) / waterConfig.fadeRight,
-            );
+            // Only the journal side fades into paper.
+            const edge = (right - x) / waterConfig.fadeRight;
             const opacity = clamp(edge + waves * 0.52 + grain * 0.1);
             const alpha = opacity * opacity * (3 - 2 * opacity) * clamp((right + 14 - x) / 160);
             const ray = noise((x + y * 0.2) / 110, 1) * (1 - v);
@@ -115,11 +112,10 @@ export function lightWater(
     ctx.fillStyle = '#fff5bd';
     for (const p of dust) {
         const y = height - ((p.y + time * p.size * (3 + pointer * 0.25)) % height);
-        const { left, right } = waterEdges(y);
+        const { right } = waterEdges(y);
         const x = 151 + p.x + Math.sin(p.y + time * 0.3) * 12;
         ctx.globalAlpha =
-            (0.26 + 0.19 * Math.sin(time + p.x)) *
-            clamp(Math.min((x - left) / waterConfig.fadeLeft, (right - x) / waterConfig.fadeRight));
+            (0.26 + 0.19 * Math.sin(time + p.x)) * clamp((right - x) / waterConfig.fadeRight);
         ctx.beginPath();
         ctx.arc(x, y, p.size, 0, Math.PI * 2);
         ctx.fill();
@@ -150,7 +146,7 @@ export function swim(
         const next = position(t + 0.002, count);
         const ctx = point.front ? front : back;
         ctx.save();
-        ctx.translate(150 + point.x, point.y + m.dy + Math.sin(time * 1.6 + i) * 5);
+        ctx.translate(sceneLeft + point.x, point.y + m.dy + Math.sin(time * 1.6 + i) * 5);
         ctx.rotate(Math.atan2(next.y - point.y, next.x - point.x));
         ctx.scale(m.size, m.size);
         ctx.globalAlpha = clamp(0.75 * m.size);

@@ -6,6 +6,7 @@ import {
     fishConfig,
     lightConfig,
     crackConfig,
+    sceneLeft,
     waterConfig,
 } from '../src/ui/abyss/config.ts';
 import assert from 'node:assert/strict';
@@ -21,7 +22,7 @@ import {
     position,
 } from '../src/ui/abyss/scene/geometry.ts';
 import { lightAngle } from '../src/ui/abyss/scene/useLight.ts';
-import { lightWater } from '../src/ui/abyss/scene/ocean.ts';
+import { lightWater, paintSea } from '../src/ui/abyss/scene/ocean.ts';
 import { portraitRow } from '../src/platform/settings.ts';
 
 test('同一句心境或碎片保持图形，不同文本能改变轮廓', () => {
@@ -58,14 +59,10 @@ test('裂缝从边缘伸入海中，分段轮廓稳定且有变化', () => {
     const points = scatterCracks(list);
     assert.deepEqual(scatterCracks(list), points);
     for (const { x, y, description, edge } of points) {
-        const { left, right } = waterEdges(y);
-        const offset = [
-            x + 150 - left + crackConfig.sideExtension,
-            y,
-            right - 150 + crackConfig.sideExtension - x,
-            900 - y,
-        ][edge];
-        assert.ok(offset >= crackConfig.edgeInset[0] && offset <= crackConfig.edgeInset[1]);
+        const { right } = waterEdges(y);
+        const offset = [0, y, right - sceneLeft + crackConfig.sideExtension - x, 900 - y][edge];
+        if (edge === 0) assert.equal(x + sceneLeft, 0);
+        else assert.ok(offset >= crackConfig.edgeInset[0] && offset <= crackConfig.edgeInset[1]);
         assert.ok(crack(description).split(' Z').length > crackConfig.segments[0]);
     }
 });
@@ -174,13 +171,38 @@ test('心境鱼和气泡的随机尺寸遵守配置', () => {
     }
 });
 
-test('海域左右斜边对称收窄，裂缝和画布共用边界', () => {
+test('海水铺满左侧头像栏，右侧仍渐隐到手记纸面', () => {
+    const data = new Uint8ClampedArray(1600 * 900 * 4);
+    const ctx = {
+        createImageData: () => ({ data }),
+        putImageData() {},
+        beginPath() {},
+        moveTo() {},
+        quadraticCurveTo() {},
+        stroke() {},
+    };
+    paintSea({ getContext: () => ctx }, 4);
+    const alpha = (x, y) => data[(1600 * y + x) * 4 + 3];
+    for (const y of [0, 450, 899]) {
+        assert.equal(alpha(0, y), 255);
+        assert.equal(alpha(149, y), 255);
+        const edge = Math.floor(waterEdges(y).right);
+        assert.ok(alpha(edge - 100, y) > 0 && alpha(edge - 100, y) < 255);
+        assert.equal(alpha(edge + 14, y), 0);
+    }
+});
+
+test('左侧裂缝从画布最左端延伸，右侧仍随海域收窄', () => {
     const top = waterEdges(0),
         middle = waterEdges(450),
         bottom = waterEdges(900);
-    assert.equal(bottom.left - top.left, waterConfig.taper);
+    assert.deepEqual([top.left, middle.left, bottom.left], [0, 0, 0]);
     assert.equal(top.right - bottom.right, waterConfig.taper);
-    assert.equal(middle.left, (top.left + bottom.left) / 2);
+    assert.ok(
+        scatterCracks(Array.from({ length: 20 }, (_, i) => ({ description: String(i) }))).some(
+            (p) => p.edge === 0 && p.x === -sceneLeft,
+        ),
+    );
     assert.equal(middle.right, (top.right + bottom.right) / 2);
 });
 

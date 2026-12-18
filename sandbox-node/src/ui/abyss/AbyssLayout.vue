@@ -2,6 +2,7 @@
 import labels from '../../resources/labels.json' with { type: 'json' };
 
 import { ref, watch, computed } from 'vue';
+import { sceneLeft } from './config.ts';
 import { useViewport } from './useViewport.ts';
 import JournalPanel from './journal/JournalPanel.vue';
 import { usePanelView } from '../../composables/panel.ts';
@@ -73,6 +74,7 @@ const dreaming = computed(
     border: 1px solid var(--rule);
 }
 #book {
+    --scene-left: v-bind("sceneLeft + 'px'");
     position: absolute;
     left: 50%;
     top: 50%;
@@ -105,7 +107,15 @@ aside {
 }
 .tools {
     padding-bottom: 24px;
-    border-bottom: 1px solid var(--rule);
+    color: #fff0c7;
+    border-bottom: 1px solid #fff0c780;
+}
+.tools button {
+    text-shadow: 0 1px 4px #102332;
+    filter: drop-shadow(0 1px 2px #102332);
+}
+.tools button:hover:not(:disabled) {
+    color: white;
 }
 aside {
     text-align: right;

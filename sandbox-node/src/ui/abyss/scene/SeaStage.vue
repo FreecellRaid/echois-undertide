@@ -2,7 +2,7 @@
 import labels from '../../../resources/labels.json' with { type: 'json' };
 
 import { nextTick, computed, ref, toRef, watch } from 'vue';
-import { portraitConfig, lightConfig, fishConfig, growthConfig } from '../config.ts';
+import { sceneLeft, portraitConfig, lightConfig, fishConfig, growthConfig } from '../config.ts';
 import { usePanelView } from '../../../composables/panel.ts';
 import type { Card, Mood } from '../../../types/models.ts';
 import type { Settings } from '../settings/useSettings.ts';
@@ -31,7 +31,8 @@ const hover = ref<string | null>(null);
 const cracks = ref<InstanceType<typeof CrackLayer>>();
 const sourceX = computed(
     () =>
-        710 +
+        sceneLeft +
+        560 +
         portraitConfig.offsetX +
         (Number(current.value.offsetX) || 0) +
         lightConfig.sourceOffsetX,
@@ -172,6 +173,7 @@ canvas {
 }
 
 .sea {
+    left: calc(var(--scene-left) - 150px);
     width: 1120px;
     height: 900px;
     position: relative;
@@ -183,7 +185,7 @@ canvas {
     pointer-events: none;
 }
 .sea canvas {
-    left: -150px;
+    left: calc(0px - var(--scene-left));
 }
 .sea canvas + canvas {
     mask-image: linear-gradient(90deg, transparent 4%, black 16%, black 74%, transparent 91%);

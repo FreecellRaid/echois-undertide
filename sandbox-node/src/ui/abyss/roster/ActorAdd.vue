@@ -66,7 +66,8 @@ const adding = ref(false);
 .plus span {
     outline-style: dashed;
     background: color-mix(in srgb, var(--rule) 12%, transparent);
-    color: inherit;
+    color: #fff0c7;
+    outline-color: #fff0c780;
     font-size: 36px;
 }
 .popover {

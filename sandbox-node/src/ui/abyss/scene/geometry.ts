@@ -2,6 +2,7 @@ import { randomFor } from '../../shared/random.ts';
 import fields from '../../../resources/fields.json' with { type: 'json' };
 import type { Mood, Fragment } from '../../../types/models.ts';
 import {
+    sceneLeft,
     waterConfig,
     fishConfig,
     orbit,
@@ -122,7 +123,7 @@ export function crack(text: string, extraLength = 0) {
 // Shared by the wash, the floating particles and the edge cracks. Coordinates are page-relative.
 export function waterEdges(y: number) {
     const taper = (waterConfig.taper * y) / 900;
-    return { left: waterConfig.marginLeft + taper, right: 1600 - waterConfig.marginRight - taper };
+    return { left: 0, right: 1600 - waterConfig.marginRight - taper };
 }
 
 export function scatterCracks(records: Fragment[]) {
@@ -138,11 +139,11 @@ export function scatterCracks(records: Fragment[]) {
         const side = { y, angle, edge, extraLength: 90 + crackConfig.sideExtension };
         switch (edge) {
             case 0:
-                return { ...side, x: left - 150 - crackConfig.sideExtension + inset };
+                return { ...side, x: left - sceneLeft };
             case 1:
                 return { edge, x: 1120 * along, y: inset, angle };
             case 2:
-                return { ...side, x: right - 150 + crackConfig.sideExtension - inset };
+                return { ...side, x: right - sceneLeft + crackConfig.sideExtension - inset };
             default:
                 return { edge, x: 1120 * along, y: 900 - inset, angle };
         }

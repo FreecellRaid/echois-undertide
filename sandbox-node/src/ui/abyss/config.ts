@@ -4,6 +4,8 @@ import labels from '../../resources/labels.json' with { type: 'json' };
 // 默认单位为设计像素，右、下为正。时间单位为秒，周期越大越慢，须大于 0。
 // [最小值, 最大值] 表示随机范围，两端填同一个数即可固定。
 
+export const sceneLeft = 30; // 场景左端在整页中的横坐标，人物、鱼群和进度条一起移动
+
 export const portraitConfig = {
     scale: 1, // 原始框 265 × 375，与角色立绘表中的缩放相乘
     offsetX: 0, // 与角色立绘表中的偏移相加
@@ -51,7 +53,7 @@ export const growthConfig = {
     rangeX: [160, 960], // 气泡中心的随机范围
     rangeY: [72, 220],
     spacing: 143, // 优先保持的中心间距，区域拥挤时自动取最空的位置
-    size: [84, 120], // 波纹 SVG 外框的边长，文字独立
+    size: [90, 130], // 波纹 SVG 外框的边长，文字独立
     fontSize: 18,
     color: '#fff2c8',
     driftX: 17,
@@ -81,10 +83,8 @@ export const waterConfig = {
     deep: [4, 15, 32],
     falloff: 1.48, // 越大则越靠近水面就开始变暗
     grain: 0.074,
-    taper: 118, // 底边比顶边共窄两倍该数值
-    marginLeft: 63, // 以整页左右边缘为起点
+    taper: 118, // 右侧底边相对顶边的收窄量
     marginRight: 224,
-    fadeLeft: 158,
     fadeRight: 202,
     rippleCount: 580,
     dustCount: 220,

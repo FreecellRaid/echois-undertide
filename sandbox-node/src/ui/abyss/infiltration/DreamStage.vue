@@ -100,7 +100,8 @@ async function submit() {
 }
 .grain {
     position: absolute;
-    inset: 0 -330px 0 -150px;
+    inset: 0 auto 0 calc(0px - var(--scene-left));
+    width: 1600px;
     background:
         repeating-linear-gradient(0deg, #160d240f 0 1px, transparent 1px 4px),
         radial-gradient(ellipse at 44% 49%, #75385366 0%, #09151dd9 64%, #0b1016 100%);

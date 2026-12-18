@@ -31,7 +31,8 @@ defineProps<{ count: number }>();
 .meter {
     position: absolute;
     bottom: 22px;
-    left: 340px;
+    left: calc(var(--scene-left) + 500px);
+    transform: translateX(-50%);
     width: 740px;
     display: flex;
     align-items: center;
