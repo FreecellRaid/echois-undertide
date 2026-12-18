@@ -12,7 +12,7 @@ defineProps<{ count: number }>();
         aria-valuemax="3"
         :aria-valuenow="Math.min(count, 3)"
     >
-        <span>{{ labels.infiltration }}</span>
+        <span>{{ count }} / 3</span>
         <svg viewBox="0 0 606 16" aria-hidden="true">
             <g
                 v-for="i in 3"
@@ -24,13 +24,13 @@ defineProps<{ count: number }>();
                 <path d="M198 8l5 -6 5 6 -5 6z" fill="currentColor" />
             </g>
         </svg>
-        <span>{{ count }} / 3</span>
+        <span>{{ labels.infiltration }}</span>
     </div>
 </template>
 <style scoped>
 .meter {
     position: absolute;
-    bottom: 22px;
+    bottom: 32px;
     left: calc(var(--scene-left) + 500px);
     transform: translateX(-50%);
     width: 740px;

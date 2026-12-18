@@ -107,7 +107,6 @@ aside {
     margin-top: auto;
     padding-top: 24px;
     color: #fff0c7;
-    border-top: 1px solid #fff0c780;
 }
 .tools button {
     text-shadow: 0 1px 4px #102332;

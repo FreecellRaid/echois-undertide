@@ -4,7 +4,7 @@ import labels from '../../resources/labels.json' with { type: 'json' };
 // 默认单位为设计像素，右、下为正。时间单位为秒，周期越大越慢，须大于 0。
 // [最小值, 最大值] 表示随机范围，两端填同一个数即可固定。
 
-export const sceneLeft = 50; // 场景左端在整页中的横坐标，人物、鱼群和进度条一起移动
+export const sceneLeft = 70; // 场景左端在整页中的横坐标，人物、鱼群和进度条一起移动
 
 export const portraitConfig = {
     scale: 1, // 原始框 265 × 375，与角色立绘表中的缩放相乘
