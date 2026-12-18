@@ -1,3 +1,4 @@
+import { defaultQuality, type Quality } from '../scene/waterMotion.ts';
 import { ref, computed, watch } from 'vue';
 import { portraitRow } from '../../../platform/settings.ts';
 import { visibleNames, changeRule, ruleFor } from '../../../domain/scope.ts';
@@ -7,6 +8,7 @@ import type { Ref } from 'vue';
 import type { PanelView } from '../../../composables/panel.ts';
 import type { Card, Portrait, Scope, SettingsPatch } from '../../../types/models.ts';
 export type Draft = {
+    quality: Quality;
     speed: number;
     light: number;
     admin: boolean;
@@ -23,10 +25,20 @@ const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 const differs = (a: unknown, b: unknown) => JSON.stringify(a) !== JSON.stringify(b);
 export function useSettings(view: PanelView, display: { speed: Ref<number>; light: Ref<number> }) {
     const { speed, light } = display;
+    const quality = ref<Quality>(defaultQuality());
     const { gm, name, card, scopeSettings, previewCharacter, selectActor, message } = view;
     const draft = ref<Draft | null>(null),
         saving = ref(false),
         error = ref('');
+    // 仅限本次打开。临时降档保留用户选中的上限，手动换档后重新评估。
+    const requested = computed(() => draft.value?.quality ?? quality.value);
+    const effective = ref<Quality>(requested.value);
+    watch(requested, (value) => {
+        effective.value = value;
+    });
+    function reduceQuality() {
+        effective.value = effective.value === 'fine' ? 'standard' : 'still';
+    }
     const editing = computed(() => !!draft.value);
     const adminDraft = computed(() => (gm.value && draft.value?.admin ? draft.value : null));
     const admin = computed(() => adminDraft.value !== null);
@@ -74,6 +86,7 @@ export function useSettings(view: PanelView, display: { speed: Ref<number>; ligh
             !!d &&
             (d.speed !== original.speed ||
                 d.light !== original.light ||
+                d.quality !== original.quality ||
                 d.image !== original.image ||
                 differs(d.config, original.config) ||
                 differs(d.rows, original.rows))
@@ -102,6 +115,8 @@ export function useSettings(view: PanelView, display: { speed: Ref<number>; ligh
         if (!draft.value) return;
         draft.value.speed = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1;
         draft.value.light = 1;
+        draft.value.quality = defaultQuality();
+        effective.value = draft.value.quality;
         if (row.value) Object.assign(row.value, portraitRow(focus.value));
     }
     function close() {
@@ -114,6 +129,7 @@ export function useSettings(view: PanelView, display: { speed: Ref<number>; ligh
         saving.value = true;
         try {
             const data: Draft = {
+                quality: quality.value,
                 speed: speed.value,
                 light: light.value,
                 actor: name.value,
@@ -184,6 +200,7 @@ export function useSettings(view: PanelView, display: { speed: Ref<number>; ligh
                 )
                     await selectActor(d.actor);
             }
+            quality.value = d.quality;
             speed.value = d.speed;
             light.value = d.light;
             close();
@@ -195,6 +212,8 @@ export function useSettings(view: PanelView, display: { speed: Ref<number>; ligh
     }
     return {
         draft,
+        effective,
+        reduceQuality,
         admin,
         editing,
         focus,

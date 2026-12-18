@@ -1,3 +1,4 @@
+import { frameMonitor, paintMotion } from '../src/ui/abyss/scene/waterMotion.ts';
 import test from 'node:test';
 import { fitViewport } from '../src/ui/abyss/useViewport.ts';
 import {
@@ -23,7 +24,7 @@ import {
     position,
 } from '../src/ui/abyss/scene/geometry.ts';
 import { lightAngle } from '../src/ui/abyss/scene/useLight.ts';
-import { lightWater, paintSea } from '../src/ui/abyss/scene/ocean.ts';
+import { lightWater, washPixels } from '../src/ui/abyss/scene/ocean.ts';
 import { portraitRow } from '../src/platform/settings.ts';
 
 test('同一句心境或碎片保持图形，不同文本能改变轮廓', () => {
@@ -173,24 +174,23 @@ test('心境鱼和气泡的随机尺寸遵守配置', () => {
     }
 });
 
-test('海水铺满左侧头像栏，右侧仍渐隐到手记纸面', () => {
-    const data = new Uint8ClampedArray(1600 * 900 * 4);
-    const ctx = {
-        createImageData: () => ({ data }),
-        putImageData() {},
-        beginPath() {},
-        moveTo() {},
-        quadraticCurveTo() {},
-        stroke() {},
-    };
-    paintSea({ height: 900, getContext: () => ctx }, 4);
-    const alpha = (x, y) => data[(1600 * y + x) * 4 + 3];
-    for (const y of [0, 450, 899]) {
-        assert.equal(alpha(0, y), 255);
-        assert.equal(alpha(149, y), 255);
-        const edge = Math.floor(waterEdges(y).right);
-        assert.ok(alpha(edge - 100, y) > 0 && alpha(edge - 100, y) < 255);
-        assert.equal(alpha(edge + 14, y), 0);
+test('低分辨率底图在两端比例下均铺满左侧，右侧渐隐至纸面', () => {
+    for (const height of [225, 300]) {
+        const width = 400;
+        const data = new Uint8ClampedArray(width * height * 4);
+        const image = { width, height, data };
+        washPixels(image, 4);
+        const alpha = (x, y) => data[(y * width + x) * 4 + 3];
+        for (const y of [0, Math.floor(height / 2), height - 1]) {
+            assert.equal(alpha(0, y), 255);
+            assert.equal(alpha(37, y), 255);
+            const edge = Math.floor(waterEdges(y, height).right / 4);
+            assert.ok(alpha(edge - 25, y) > 0 && alpha(edge - 25, y) < 255);
+            assert.equal(alpha(edge + 5, y), 0);
+        }
+        const shallow = data[0];
+        washPixels(image, 10);
+        assert.ok(data[0] < shallow);
     }
 });
 
@@ -238,4 +238,26 @@ test('深海手记在 16:9 到 4:3 之间铺满，超出范围等比居中', () 
     }
     assert.deepEqual(fitViewport(2000, 900), { height: 900, scale: 1 });
     assert.deepEqual(fitViewport(800, 900), { height: 1200, scale: 0.5 });
+});
+
+test('持续掉帧才降档，恢复可见后丢弃之前的样本', () => {
+    const slow = frameMonitor();
+    for (let i = 0; i < 180; i++) assert.equal(slow(1000 / 60), false);
+    slow(0);
+    for (let i = 0; i < 59; i++) assert.equal(slow(50), false);
+    assert.equal(slow(0), false);
+    for (let i = 0; i < 59; i++) assert.equal(slow(50), false);
+    assert.equal(slow(50), true);
+    assert.equal(slow(50), false);
+});
+test('静态档清除动态水纹后不继续绘制', () => {
+    const calls = [];
+    paintMotion(
+        { canvas: { width: 400, height: 225 }, clearRect: (...a) => calls.push(a) },
+        2,
+        'still',
+        4,
+        1,
+    );
+    assert.deepEqual(calls, [[0, 0, 400, 225]]);
 });

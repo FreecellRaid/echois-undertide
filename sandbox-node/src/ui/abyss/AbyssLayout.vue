@@ -22,7 +22,7 @@ watch(message, (text) => {
 const speed = ref(matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1),
     light = ref(1);
 const settings = useSettings(view, { speed, light });
-const { draft, editing, portraits, saving, toggle, sceneCard } = settings;
+const { draft, effective, editing, portraits, saving, toggle, sceneCard } = settings;
 const dreaming = computed(
     () => !editing.value && Boolean(card.value?.infiltrationDue && canAct.value),
 );
@@ -45,6 +45,8 @@ const dreaming = computed(
             :settings="editing"
             :card="sceneCard"
             :portraits="portraits"
+            :quality="effective"
+            @slow="settings.reduceQuality"
             :speed="draft?.speed ?? speed"
             :light="draft?.light ?? light"
         />

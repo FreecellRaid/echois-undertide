@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import labels from '../../../resources/labels.json' with { type: 'json' };
 
+import { qualities } from '../scene/waterMotion.ts';
 import type { Settings } from './useSettings.ts';
 import ActionBar from '../components/ActionBar.vue';
 import PortraitSettings from './PortraitSettings.vue';
@@ -10,6 +11,7 @@ import Solar from '../components/Solar.vue';
 const props = defineProps<{ settings: Settings }>();
 const {
     draft,
+    effective,
     admin,
     focus,
     row,
@@ -41,6 +43,21 @@ const {
                 <input type="range" min="0" max="2" step=".1" v-model.number="draft.light" />
                 <output>{{ draft.light.toFixed(1) }}</output>
             </label>
+            <div class="quality" role="group" :aria-label="labels.quality">
+                <span>{{ labels.quality }}</span>
+                <button
+                    v-for="level in qualities"
+                    :key="level"
+                    type="button"
+                    :aria-pressed="draft.quality === level"
+                    @click="draft.quality = effective = level"
+                >
+                    {{ labels[level] }}
+                </button>
+            </div>
+            <p v-if="effective !== draft.quality">
+                {{ labels.autoReduced }}{{ labels[effective] }}
+            </p>
             <div v-if="isPC">
                 <ActorPicker
                     :label="labels.visibleActors"
@@ -106,6 +123,26 @@ fieldset :deep(output) {
     min-width: 38px;
     font-size: 16px;
     font-variant-numeric: tabular-nums;
+}
+.quality {
+    display: flex;
+    align-items: center;
+    margin: 10px 0;
+}
+.quality span {
+    margin-right: auto;
+}
+.quality button {
+    font-size: 16px;
+    padding: 3px 10px;
+    border: 1px solid var(--rule);
+}
+.quality button + button {
+    border-left: 0;
+}
+.quality button[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--paper);
 }
 .defaults {
     font-size: 20px;

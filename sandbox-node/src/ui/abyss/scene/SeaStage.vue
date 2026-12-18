@@ -11,6 +11,7 @@ import SceneHint from './SceneHint.vue';
 import PortraitLayer from './PortraitLayer.vue';
 import BubbleLayer from './BubbleLayer.vue';
 import CrackLayer from './CrackLayer.vue';
+import type { Quality } from './waterMotion.ts';
 import { useOcean } from './useOcean.ts';
 import { fishPaint } from './geometry.ts';
 import { animateChoice, describe } from './interaction.ts';
@@ -20,9 +21,11 @@ const props = defineProps<{
     dreaming: boolean;
     portraits: Settings['portraits'];
     height: number;
+    quality: Quality;
     speed: number;
     light: number;
 }>();
+const emit = defineEmits<{ slow: [] }>();
 const { current, gender, source } = props.portraits;
 const card = toRef(props, 'card');
 const view = usePanelView();
@@ -44,6 +47,7 @@ const { nodes, fish, available, tilt, toggle, failed } = useOcean(
     sourceX,
     hover,
     view,
+    () => emit('slow'),
 );
 watch(
     () => props.dreaming,
@@ -106,6 +110,7 @@ async function choose(m: Mood, click: MouseEvent) {
         @click.self="cracks?.clear()"
     >
         <canvas ref="sea" width="1600"></canvas>
+        <canvas ref="motion" class="motion" width="400" :height="Math.ceil(height / 4)"></canvas>
         <canvas ref="rays" width="1600" :height="height"></canvas>
         <button
             v-if="available && !dreaming"
@@ -187,7 +192,10 @@ async function choose(m: Mood, click: MouseEvent) {
     pointer-events: none;
     left: calc(0px - var(--scene-left));
 }
-.sea canvas + canvas {
+.sea .motion {
+    mask-image: linear-gradient(90deg, black 66%, transparent 81%);
+}
+.sea .motion + canvas {
     mask-image: linear-gradient(90deg, transparent 4%, black 16%, black 74%, transparent 91%);
 }
 .sea button {

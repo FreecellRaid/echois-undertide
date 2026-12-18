@@ -1,3 +1,4 @@
+import type { Quality } from './waterMotion.ts';
 import { randomFor } from '../../shared/random.ts';
 import { sceneLeft, waterConfig, lightConfig, minnowConfig } from '../config.ts';
 import { waterEdges, position, sampleRange } from './geometry.ts';
@@ -19,45 +20,74 @@ function noiseField(r: () => number) {
     };
 }
 
-// Paint the paper grain, uneven wash and the deep water once per depth change.
-export function paintSea(canvas: HTMLCanvasElement, depth: number) {
-    const height = canvas.height;
-    const ctx = canvas.getContext('2d')!;
-    const r = randomFor('undertide'),
-        noise = noiseField(r);
-    const image = ctx.createImageData(width, height);
+// 低频色块只需四分之一边长。复用噪声场，改变梦境深度时不重建纹理。
+const noise = noiseField(randomFor('undertide'));
+const washWidth = width / 4;
+export function washPixels(image: ImageData, depth: number) {
+    const { height, data } = image;
     const [red, green, blue] = waterConfig.deep;
     const [dr, dg, db] = waterConfig.surface.map((v, i) => v - waterConfig.deep[i]);
     const dark = clamp((depth - 1) / 9);
-    for (let y = 0; y < height; y++) {
-        const v = y / height;
-        const { right } = waterEdges(y, height);
-        for (let x = 0; x < width; x++) {
-            const grain = r() - 0.5;
+    for (let row = 0; row < height; row++) {
+        const v = row / height,
+            y = row * 4;
+        const { right } = waterEdges(row, height);
+        const base = (1 - v) ** waterConfig.falloff * (0.92 - dark * 0.38);
+        for (let col = 0; col < image.width; col++) {
+            const x = col * 4;
             const waves =
                 noise(x / 110, y / 54) * 0.55 +
                 noise(x / 43, y / 21) * 0.3 +
                 noise(x / 11, y / 6) * 0.15;
-            // Only the journal side fades into paper.
-            const edge = (right - x) / waterConfig.fadeRight;
-            const opacity = clamp(edge + waves * 0.52 + grain * 0.1);
+            const opacity = clamp((right - x) / waterConfig.fadeRight + waves * 0.52);
             const alpha = opacity * opacity * (3 - 2 * opacity) * clamp((right + 14 - x) / 160);
             const ray = noise((x + y * 0.2) / 110, 1) * (1 - v);
-            const light = clamp(
-                (1 - v) ** waterConfig.falloff * (0.92 - dark * 0.38) +
-                    waves * 0.11 +
-                    ray * 0.095 +
-                    grain * waterConfig.grain,
-            );
-            const i = 4 * (y * width + x);
-            image.data[i] = red + dr * light;
-            image.data[i + 1] = green + dg * light - dark * 7;
-            image.data[i + 2] = blue + db * light - dark * 10;
-            image.data[i + 3] = Math.round(alpha * 255);
+            const light = clamp(base + waves * 0.11 + ray * 0.095);
+            const i = 4 * (row * image.width + col);
+            data[i] = red + dr * light;
+            data[i + 1] = green + dg * light - dark * 7;
+            data[i + 2] = blue + db * light - dark * 10;
+            data[i + 3] = Math.round(alpha * 255);
         }
     }
-    ctx.putImageData(image, 0, 0);
+}
+
+function paperGrain(ctx: CanvasRenderingContext2D) {
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = 192;
+    const brush = tile.getContext('2d')!;
+    const image = brush.createImageData(tile.width, tile.height);
+    const r = randomFor('paper');
+    for (let i = 0; i < image.data.length; i += 4) {
+        const value = r() - 0.5;
+        image.data.fill(value > 0 ? 255 : 0, i, i + 3);
+        image.data[i + 3] = Math.abs(value) * waterConfig.grain * 255;
+    }
+    brush.putImageData(image, 0, 0);
+    return ctx.createPattern(tile, 'repeat')!;
+}
+
+let wash: HTMLCanvasElement | undefined;
+let paper: CanvasPattern | undefined;
+export function paintSea(canvas: HTMLCanvasElement, depth: number) {
+    const { height } = canvas;
+    const ctx = canvas.getContext('2d')!;
+    wash ??= document.createElement('canvas');
+    if (wash.width !== washWidth) wash.width = washWidth;
+    const rows = Math.ceil(height / 4);
+    if (wash.height !== rows) wash.height = rows;
+    const brush = wash.getContext('2d')!;
+    const pixels = brush.createImageData(washWidth, rows);
+    washPixels(pixels, depth);
+    brush.putImageData(pixels, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    ctx.drawImage(wash, 0, 0, width, height);
+    // 用原尺寸纸纹和水面细线覆盖放大的色块，右侧纸面仍透明。
     ctx.globalCompositeOperation = 'source-atop';
+    paper ??= paperGrain(ctx);
+    ctx.fillStyle = paper;
+    ctx.fillRect(0, 0, width, height);
+    const r = randomFor('ripples');
     for (let i = 0; i < waterConfig.rippleCount; i++) {
         const x = r() * width,
             y = Math.pow(r(), 2) * 100;
@@ -92,26 +122,37 @@ export function lightWater(
     time: number,
     intensity: number,
     pointer: number,
+    quality: Quality = 'standard',
 ) {
     const height = ctx.canvas.height;
     ctx.clearRect(0, 0, width, height);
     ctx.globalCompositeOperation = 'lighter';
-    for (const shaft of shafts) {
-        ctx.save();
-        ctx.translate(origin, lightConfig.sourceY);
-        ctx.rotate(angle + shaft.slope + Math.sin(time * 0.18 + shaft.phase) * 0.025);
-        ctx.scale(shaft.spread, shaft.length * (height / 900));
-        const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-        glow.addColorStop(0, lightConfig.sourceColor);
-        glow.addColorStop(0.5, 'rgba(209,249,240,.42)');
-        glow.addColorStop(1, 'rgba(176,235,244,0)');
-        ctx.fillStyle = glow;
-        ctx.globalAlpha = clamp(shaft.fade * intensity * lightConfig.intensity);
-        ctx.fillRect(-1, 0, 2, 1);
-        ctx.restore();
+    if (intensity > 0) {
+        for (const shaft of shafts) {
+            ctx.save();
+            ctx.translate(origin, lightConfig.sourceY);
+            ctx.rotate(angle + shaft.slope + Math.sin(time * 0.18 + shaft.phase) * 0.025);
+            const swell = Math.sin(shaft.phase * 2 + time * 0.73);
+            ctx.scale(shaft.spread * (1 + 0.14 * swell), shaft.length * (height / 900));
+            const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+            glow.addColorStop(0, lightConfig.sourceColor);
+            glow.addColorStop(0.5, 'rgba(209,249,240,.42)');
+            glow.addColorStop(1, 'rgba(176,235,244,0)');
+            ctx.fillStyle = glow;
+            ctx.globalAlpha = clamp(
+                shaft.fade * intensity * lightConfig.intensity * (1 + 0.32 * swell),
+            );
+            ctx.fillRect(-1, 0, 2, 1);
+            ctx.restore();
+        }
     }
     ctx.fillStyle = '#fff5bd';
-    for (const p of dust) {
+    const count =
+        quality === 'fine'
+            ? dust.length
+            : Math.floor(dust.length * (quality === 'still' ? 0.25 : 0.65));
+    for (let i = 0; i < count; i++) {
+        const p = dust[i];
         const y = height - ((p.y * height + time * p.size * (3 + pointer * 0.25)) % height);
         const { right } = waterEdges(y, height);
         const x = 151 + p.x + Math.sin(p.y * 900 + time * 0.3) * 12;

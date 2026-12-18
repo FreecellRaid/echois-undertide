@@ -4,15 +4,18 @@ import { fishShape, position, bottomPoint } from './geometry.ts';
 import { paintSea, lightWater, swim } from './ocean.ts';
 import type { Card } from '../../../types/models.ts';
 import type { PanelView } from '../../../composables/panel.ts';
+import { frameMonitor, paintMotion, type Quality } from './waterMotion.ts';
 import { useLight } from './useLight.ts';
 export function useOcean(
-    props: { height: number; speed: number; light: number; dreaming: boolean },
+    props: { quality: Quality; height: number; speed: number; light: number; dreaming: boolean },
     card: Ref<Card | null>,
     sourceX: Ref<number>,
     hover: Ref<string | null>,
     { host, progress }: PanelView,
+    onSlow: () => void,
 ) {
     const sea = useTemplateRef<HTMLCanvasElement>('sea'),
+        motion = useTemplateRef<HTMLCanvasElement>('motion'),
         rays = useTemplateRef<HTMLCanvasElement>('rays'),
         foreground = useTemplateRef<HTMLCanvasElement>('foreground');
     const { available, tilt, toggle, failed, step } = useLight(sea, sourceX);
@@ -27,11 +30,43 @@ export function useOcean(
         time = 0,
         phase = 0.009,
         floorTime = 0,
-        last = 0;
+        last = 0,
+        lastFrame = 0,
+        nextFrame = 0,
+        nextMotion = 0,
+        active = false,
+        pendingPaint = true;
+    const monitor = frameMonitor();
+    watch(
+        () => props.quality,
+        () => {
+            monitor(0);
+            nextMotion = 0;
+        },
+    );
     const nodes = new Map<string, HTMLElement>(),
         locations = new Map<string, { x: number; y: number }>();
     function tick(now: number) {
-        const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
+        frame = requestAnimationFrame(tick);
+        const quality = props.quality;
+        if (quality !== 'still' && monitor(lastFrame ? now - lastFrame : 0)) onSlow();
+        lastFrame = now;
+        // 同一条 rAF 循环分配绘制频率，不在慢帧之后补画过期帧。
+        if (now >= nextMotion) {
+            const canvas = motion.value!;
+            paintMotion(
+                canvas.getContext('2d')!,
+                time,
+                quality,
+                Number(progress.value.dreamDepth) || 0,
+                props.light,
+            );
+            nextMotion =
+                quality === 'still' ? Infinity : now + 1000 / (quality === 'fine' ? 20 : 15) - 1;
+        }
+        if (now < nextFrame) return;
+        nextFrame = now + 1000 / 30 - 1;
+        const dt = last ? Math.max(0, Math.min(0.05, (now - last) / 1000)) : 0;
         last = now;
         time += dt;
         if (!hover.value) {
@@ -74,17 +109,18 @@ export function useOcean(
             ctx,
             sourceX.value,
             props.dreaming ? 0 : step(dt),
-            time,
+            quality === 'still' ? 0 : time,
             props.light,
             Number(progress.value.dreamPointer) || 0,
+            quality,
         );
         if (!props.dreaming)
             swim(ctx, foreground.value!.getContext('2d')!, phase, fish.value.length, time);
-        frame = requestAnimationFrame(tick);
     }
     function repaint() {
-        if (!sea.value) return;
-        sea.value.height = props.height;
+        pendingPaint = !active;
+        if (!active || !sea.value) return;
+        if (sea.value.height !== props.height) sea.value.height = props.height;
         paintSea(sea.value, Number(progress.value.dreamDepth) || 0);
     }
     watch(() => progress.value.dreamDepth, repaint);
@@ -104,10 +140,14 @@ export function useOcean(
         },
     );
     onMounted(() => {
-        repaint();
         function visible(show: boolean) {
+            active = show;
             cancelAnimationFrame(frame);
-            if (show) frame = requestAnimationFrame(tick);
+            if (show) {
+                if (pendingPaint) repaint();
+                last = lastFrame = nextFrame = nextMotion = 0;
+                frame = requestAnimationFrame(tick);
+            }
         }
         off = host.onVisible(visible);
         visible(host.visible !== false);
