@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import labels from '../../../resources/labels.json' with { type: 'json' };
 
-import type { Settings } from '../../../composables/useSettings.ts';
+import type { Settings } from '../settings/useSettings.ts';
 import { ref } from 'vue';
-import { shape } from './avatar.ts';
-import ActorPicker from '../ActorPicker.vue';
-import AnchoredPopover from '../AnchoredPopover.vue';
+import { shape } from '../../shared/avatar.ts';
+import ActorPicker from '../components/ActorPicker.vue';
+import AnchoredPopover from '../components/AnchoredPopover.vue';
 const props = defineProps<{ settings: Settings }>();
 const { draft, roster, saving, setRoster } = props.settings;
 const adding = ref(false);

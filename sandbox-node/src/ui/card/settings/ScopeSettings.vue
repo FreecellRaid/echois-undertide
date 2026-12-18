@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import labels from '../../resources/labels.json' with { type: 'json' };
-import type { Settings } from '../../composables/useSettings.ts';
-import ActorPicker from '../shared/ActorPicker.vue';
-import JournalHeader from '../shared/journal/JournalHeader.vue';
-import Solar from '../shared/Solar.vue';
-import ActionBar from '../shared/ActionBar.vue';
+import labels from '../../../resources/labels.json' with { type: 'json' };
+import type { Settings } from './useSettings.ts';
+import ActorPicker from '../components/ActorPicker.vue';
+import JournalHeader from '../journal/JournalHeader.vue';
+import Solar from '../components/Solar.vue';
+import ActionBar from '../components/ActionBar.vue';
 const props = defineProps<{ settings: Settings }>();
 const {
     draft,
@@ -38,7 +38,6 @@ const {
                 v-if="isPC"
                 :key="focus"
                 :self="focus"
-                allow-remove-self
                 :label="labels.visibleActors"
                 :disabled="saving"
                 :automatic="automatic"

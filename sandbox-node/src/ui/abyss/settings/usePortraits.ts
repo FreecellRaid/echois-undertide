@@ -1,6 +1,6 @@
-import messages from '../resources/messages.json' with { type: 'json' };
+import messages from '../../../resources/messages.json' with { type: 'json' };
 import type { Ref } from 'vue';
-import type { Portrait } from '../types/models.ts';
+import type { Portrait } from '../../../types/models.ts';
 import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import {
     observePortraits,
@@ -8,14 +8,13 @@ import {
     observeGender,
     portraitRow,
     initializePortraits,
-} from '../platform/settings.ts';
+} from '../../../platform/settings.ts';
 const imageWarning = messages.imageFailed;
 export function usePortraits(
     ei: EIApi,
     name: Ref<string>,
     message: Ref<string>,
     preview: Ref<{ row?: Portrait; fallback: string } | null>,
-    enabled = true,
 ) {
     const rows = ref<Portrait[]>([]),
         defaultImage = ref(''),
@@ -43,7 +42,6 @@ export function usePortraits(
             message.value = (e as Error).message;
         }
     }
-    if (!enabled) return state;
     watch(
         name,
         async (n) => {

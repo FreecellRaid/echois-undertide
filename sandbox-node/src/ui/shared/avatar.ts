@@ -1,4 +1,4 @@
-import { randomFor } from '../random.ts';
+import { randomFor } from './random.ts';
 export function shape(n: string) {
     const r = randomFor(n);
     const four = () => Array.from({ length: 4 }, () => Math.round(36 + r() * 28) + '%').join(' ');

@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import labels from '../../../resources/labels.json' with { type: 'json' };
 
-import ActionBar from '../ActionBar.vue';
+import ActionBar from '../components/ActionBar.vue';
 import { usePanelView } from '../../../composables/panel.ts';
-import Solar from '../Solar.vue';
+import Solar from '../components/Solar.vue';
 import { ref, computed } from 'vue';
 const { card, busy, selected, canAct, toggleMood, action, actOnSelection, dry } = usePanelView();
-defineProps<{ help?: string }>();
 const modifier = ref(0);
 const available = computed(() =>
     card.value?.moods.some((m) => m.region === 'pool' && [1, 2, 3].includes(m.state)),
@@ -21,7 +20,7 @@ const picks = computed(() =>
 <template>
     <div class="journal">
         <p v-if="!picks.length">
-            {{ canAct ? (help ?? labels.checkHelp) : labels.viewing }}
+            {{ canAct ? labels.checkHelp : labels.viewing }}
         </p>
         <TransitionGroup name="drift">
             <button v-for="m in picks" :key="m.alias" class="pick" @click="toggleMood(m.alias)">

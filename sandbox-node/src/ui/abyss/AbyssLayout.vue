@@ -3,11 +3,11 @@ import labels from '../../resources/labels.json' with { type: 'json' };
 
 import { ref, watch, computed } from 'vue';
 import { useViewport } from './useViewport.ts';
-import JournalPanel from '../shared/journal/JournalPanel.vue';
+import JournalPanel from './journal/JournalPanel.vue';
 import { usePanelView } from '../../composables/panel.ts';
-import { useSettings } from '../../composables/useSettings.ts';
-import ActorList from '../shared/roster/ActorList.vue';
-import Solar from '../shared/Solar.vue';
+import { useSettings } from './settings/useSettings.ts';
+import ActorList from './roster/ActorList.vue';
+import Solar from './components/Solar.vue';
 import SettingsPanel from './settings/SettingsPanel.vue';
 import SeaStage from './scene/SeaStage.vue';
 import TideMeter from './infiltration/TideMeter.vue';

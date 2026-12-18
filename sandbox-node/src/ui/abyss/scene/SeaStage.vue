@@ -5,7 +5,7 @@ import { nextTick, computed, ref, toRef, watch } from 'vue';
 import { portraitConfig, lightConfig, fishConfig, growthConfig } from '../config.ts';
 import { usePanelView } from '../../../composables/panel.ts';
 import type { Card, Mood } from '../../../types/models.ts';
-import type { Settings } from '../../../composables/useSettings.ts';
+import type { Settings } from '../settings/useSettings.ts';
 import DreamStage from '../infiltration/DreamStage.vue';
 import SceneHint from './SceneHint.vue';
 import PortraitLayer from './PortraitLayer.vue';

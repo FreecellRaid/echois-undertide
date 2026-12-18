@@ -129,14 +129,25 @@ PL 可登记自己的碎片。本人或 DK 可直接结算渗透。玩家需要�
 | 平台 I/O                 | [platform](src/platform/) 中 storage 处理房间字段和心境表，settings 管理设置与立绘，subscriptions 管理订阅，commands 负责聊天、属性和晾干指令                                                                   |
 | 数据模型                 | [models.ts](src/types/models.ts) 定义角色快照、心境、碎片、权限与立绘                                                                                                                                           |
 | 规则和操作               | [domain](src/domain/) 下 character、scope、mood、infiltration、fragments、progress 分别负责角色读取、权限、检定、渗透、碎片和进度                                                                               |
-| 会话与表单               | [composables](src/composables/) 中 useSession 管切角和刷新，useCheck 管本地选择，useInfiltration 管按角色隔离的草稿，useFragments 管编辑动作，useSettings 和 usePortraits 管预览和保存                          |
+| 会话与表单               | [composables](src/composables/) 中 useSession 管切角和刷新，useCheck 管本地选择，useInfiltration 管按角色隔离的草稿，useFragments 管编辑动作，useInfiltrationFlags 管角色栏渗透标记                          |
 | 文案与宿主协议           | [resources](src/resources/) 中 labels.json 是界面文案，messages.json 是操作反馈，fields.json 是平台和角色卡约定。修改文案时保留协议值                                                                           |
-| 两版共享交互             | [shared](src/ui/shared/) 封装 Reka UI。ActorPicker 用 Combobox 选择房间角色和可见角色，AnchoredPopover 定位添加浮层，PanelTabs 切换怪诞与检定                                                                   |
-| 头像与渗透标记           | [roster](src/ui/shared/roster/) 中 ActorList、ActorAvatar、ActorAdd 与 useInfiltrationFlags                                                                                                                     |
-| 简版布局                 | [card](src/ui/card/) 中 MoodCheck 展示心境，InfiltrationPanel 处理渗透，ScopeSettings 编辑角色范围                                                                                                              |
-| 手记与设置               | [journal](src/ui/shared/journal/) 下的 Check、Fragments、Progress，以及 [settings](src/ui/abyss/settings/) 下的 SettingsPanel、PortraitSettings。共用 JournalHeader 和 [ActionBar](src/ui/shared/ActionBar.vue) |
+| 简版 | [card](src/ui/card/) 中 MoodCheck 展示心境，InfiltrationPanel 处理渗透，[settings](src/ui/card/settings/) 只管理角色范围与预览 |
+| 深海手记 | [abyss](src/ui/abyss/) 中 [settings](src/ui/abyss/settings/) 管理角色范围、立绘、本机画面及预览 |
 | 画面和动画               | [config.ts](src/ui/abyss/config.ts) 配置参数。[scene](src/ui/abyss/scene/) 中 SeaStage 组合立绘、裂痕、气泡和鱼群，useOcean 管帧循环，geometry 管几何，ocean 负责绘制，useLight 处理输入                        |
 | 渗透与底部进度           | [infiltration](src/ui/abyss/infiltration/) 中 DreamStage 和 TideMeter                                                                                                                                           |
+
+### 两版组件目录
+
+修改某一版的外观或交互时，先进入对应版本目录。两版各自维护 Vue 组件、样式和设置草稿，同名组件可以独立修改。
+
+| 目标 | 简版 | 深海手记 |
+| --- | --- | --- |
+| 按钮栏、图标、角色选择器、浮层与标签页 | [components](src/ui/card/components/) | [components](src/ui/abyss/components/) |
+| 角色头像、切换与增删 | [roster](src/ui/card/roster/) | [roster](src/ui/abyss/roster/) |
+| 手记标题、进度、检定与怪诞 | [journal](src/ui/card/journal/) | [journal](src/ui/abyss/journal/) |
+| 设置面板与草稿 | [settings](src/ui/card/settings/) | [settings](src/ui/abyss/settings/) |
+
+[ui/shared](src/ui/shared/) 仅保留头像形状与伪随机数工具。两版继续共用文案、会话、权限、规则和平台读写，修改这些内容时需验证两版。
 
 ## 房间配置
 

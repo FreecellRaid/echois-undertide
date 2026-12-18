@@ -2,8 +2,8 @@
 import { computed } from 'vue';
 import labels from '../../resources/labels.json' with { type: 'json' };
 import { usePanelView } from '../../composables/panel.ts';
-import JournalHeader from '../shared/journal/JournalHeader.vue';
-import Solar from '../shared/Solar.vue';
+import JournalHeader from './journal/JournalHeader.vue';
+import Solar from './components/Solar.vue';
 const { name, busy, dreamDraft: draft, submitDream, retryNeeded, retryDream } = usePanelView();
 const ready = computed(
     () => draft.value.chosen.length === 3 && !!draft.value.text.trim() && !busy.value,

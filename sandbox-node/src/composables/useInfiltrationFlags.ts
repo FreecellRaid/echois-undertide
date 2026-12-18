@@ -1,5 +1,5 @@
 import { ref, watch } from 'vue';
-import type { PanelView } from '../../../composables/panel.ts';
+import type { PanelView } from './panel.ts';
 export function useInfiltrationFlags({ host, names, card, name, needsInfiltration }: PanelView) {
     const flagged = ref(new Set<string>());
     function infiltrating(n: string) {

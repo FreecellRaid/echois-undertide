@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import labels from '../../resources/labels.json' with { type: 'json' };
+import labels from '../../../resources/labels.json' with { type: 'json' };
 
 import { computed, ref } from 'vue';
 import {
@@ -12,7 +12,7 @@ import {
     ComboboxItem,
     ComboboxItemIndicator,
 } from 'reka-ui';
-type Option = { label: string; checked?: boolean; locked?: boolean; role?: string } & (
+type Option = { label: string; checked?: boolean; role?: string } & (
     | { kind: 'actor' }
     | { kind: 'shortcut'; names: string[] | null }
 );
@@ -24,7 +24,6 @@ const props = defineProps<{
     pcs: string[];
     selected: string[];
     self?: string;
-    allowRemoveSelf?: boolean;
     label: string;
 }>();
 const emit = defineEmits<{ change: [names: string[] | null]; escape: [] }>();
@@ -51,7 +50,6 @@ const choices = computed(() => {
             kind: 'actor',
             label: name,
             checked: selected.includes(name),
-            locked: !props.allowRemoveSelf && name === self,
             role: pcs.includes(name) ? 'PC' : 'NPC',
         });
     return list;
@@ -68,7 +66,6 @@ function choose(names: string[] | null) {
     query.value = '';
 }
 function pick(item: Option, typed = false) {
-    if (item.locked) return;
     if (item.kind === 'shortcut') choose(item.names ? [...item.names] : null);
     else if (!typed && item.checked) choose(props.selected.filter((n) => n !== item.label));
     else if (!item.checked) choose([...props.selected, item.label]);
@@ -160,11 +157,10 @@ const summary = computed(() => {
                                 :value="keyOf(item)"
                                 :text-value="item.label"
                                 class="option"
-                                :disabled="item.locked"
                                 @select="pick(item)"
                             >
                                 <span>
-                                    {{ item.label }}{{ item.locked ? labels.selfMarker : '' }}
+                                    {{ item.label }}
                                 </span>
                                 <small v-if="item.role">{{ item.role }}</small>
                                 <span class="tick">

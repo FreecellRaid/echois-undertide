@@ -2,11 +2,11 @@
 import { computed, watch, onBeforeUnmount } from 'vue';
 import labels from '../../resources/labels.json' with { type: 'json' };
 import { usePanelView } from '../../composables/panel.ts';
-import { useSettings } from '../../composables/useSettings.ts';
-import ActorList from '../shared/roster/ActorList.vue';
-import JournalPanel from '../shared/journal/JournalPanel.vue';
-import Solar from '../shared/Solar.vue';
-import ScopeSettings from './ScopeSettings.vue';
+import { useSettings } from './settings/useSettings.ts';
+import ActorList from './roster/ActorList.vue';
+import JournalPanel from './journal/JournalPanel.vue';
+import Solar from './components/Solar.vue';
+import ScopeSettings from './settings/ScopeSettings.vue';
 import InfiltrationPanel from './InfiltrationPanel.vue';
 import MoodCheck from './MoodCheck.vue';
 
@@ -32,7 +32,7 @@ watch(message, (text) => {
                 {{ editing ? labels.back : labels.settings }}
             </button>
             <h2 v-else>{{ labels.actors }}</h2>
-            <ActorList :settings="settings" show-names />
+            <ActorList :settings="settings" />
         </nav>
         <MoodCheck
             v-if="sceneCard"
@@ -46,7 +46,7 @@ watch(message, (text) => {
         </p>
         <ScopeSettings v-if="editing" :settings="settings" />
         <InfiltrationPanel v-else-if="dreaming || (canAct && retryNeeded)" />
-        <JournalPanel v-else :key="`journal-${name}`" :help="labels.cardHelp" />
+        <JournalPanel v-else :key="`journal-${name}`" />
     </main>
 </template>
 <style src="./card.css"></style>

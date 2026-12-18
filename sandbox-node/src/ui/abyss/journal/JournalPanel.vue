@@ -4,13 +4,12 @@ import messages from '../../../resources/messages.json' with { type: 'json' };
 
 import { usePanelView } from '../../../composables/panel.ts';
 import { ref, watch } from 'vue';
-import PanelTabs from '../PanelTabs.vue';
+import PanelTabs from '../components/PanelTabs.vue';
 import JournalHeader from './JournalHeader.vue';
 import Progress from './Progress.vue';
 import Check from './Check.vue';
 import Fragments from './Fragments.vue';
 const { name, names, gm, card, selected } = usePanelView();
-defineProps<{ help?: string }>();
 const active = ref('check');
 watch(
     () => selected.value.length,
@@ -37,7 +36,7 @@ watch(
             ]"
         >
             <template #fragments><Fragments /></template>
-            <template #check><Check :help="help" v-if="active === 'check'" /></template>
+            <template #check><Check v-if="active === 'check'" /></template>
         </PanelTabs>
         <p v-else>{{ names.length ? labels.loading : labels.waitingActor }}</p>
     </aside>

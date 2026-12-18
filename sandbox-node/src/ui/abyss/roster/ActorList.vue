@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import type { Settings } from '../../../composables/useSettings.ts';
+import type { Settings } from '../settings/useSettings.ts';
 import { usePanelView } from '../../../composables/panel.ts';
 import ActorAvatar from './ActorAvatar.vue';
 import ActorAdd from './ActorAdd.vue';
-import { useInfiltrationFlags } from './useInfiltrationFlags.ts';
+import { useInfiltrationFlags } from '../../../composables/useInfiltrationFlags.ts';
 const view = usePanelView();
 const { name, busy, selectActor } = view;
 const infiltrating = useInfiltrationFlags(view);
-const props = defineProps<{ settings: Settings; showNames?: boolean }>();
+const props = defineProps<{ settings: Settings }>();
 const { admin, roster, draft, focus, changedNames, setRoster, saving } = props.settings;
 function select(n: string) {
     if (admin.value && draft.value) draft.value.actor = n;
@@ -28,9 +28,7 @@ function select(n: string) {
             :changed="changedNames.includes(n)"
             @select="select(n)"
             @remove="setRoster(roster.filter((x) => x !== n))"
-        >
-            <div v-if="showNames" class="actor-name">{{ n }}</div>
-        </ActorAvatar>
+        />
         <ActorAdd v-if="admin" :settings="settings" />
     </div>
 </template>

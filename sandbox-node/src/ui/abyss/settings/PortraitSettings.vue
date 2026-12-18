@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import labels from '../../../resources/labels.json' with { type: 'json' };
 
-import type { Draft } from '../../../composables/useSettings.ts';
+import type { Draft } from './useSettings.ts';
 import type { Portrait } from '../../../types/models.ts';
 defineProps<{ draft: Draft; focus: string; row?: Portrait }>();
 const sliders = [

@@ -2,7 +2,7 @@
 import labels from '../../../resources/labels.json' with { type: 'json' };
 
 import { usePanelView } from '../../../composables/panel.ts';
-import Solar from '../Solar.vue';
+import Solar from '../components/Solar.vue';
 const { gm, progress, busy, changeProgress } = usePanelView();
 </script>
 <template>

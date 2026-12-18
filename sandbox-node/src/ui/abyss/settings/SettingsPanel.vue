@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import labels from '../../../resources/labels.json' with { type: 'json' };
 
-import type { Settings } from '../../../composables/useSettings.ts';
-import ActionBar from '../../shared/ActionBar.vue';
+import type { Settings } from './useSettings.ts';
+import ActionBar from '../components/ActionBar.vue';
 import PortraitSettings from './PortraitSettings.vue';
-import JournalHeader from '../../shared/journal/JournalHeader.vue';
-import ActorPicker from '../../shared/ActorPicker.vue';
-import Solar from '../../shared/Solar.vue';
+import JournalHeader from '../journal/JournalHeader.vue';
+import ActorPicker from '../components/ActorPicker.vue';
+import Solar from '../components/Solar.vue';
 const props = defineProps<{ settings: Settings }>();
 const {
     draft,

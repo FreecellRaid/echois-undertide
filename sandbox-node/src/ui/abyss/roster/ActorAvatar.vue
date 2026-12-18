@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import labels from '../../../resources/labels.json' with { type: 'json' };
 
-import { shape } from './avatar.ts';
+import { shape } from '../../shared/avatar.ts';
 defineProps({
     actor: { type: String, required: true },
     focus: String,
@@ -26,7 +26,6 @@ defineEmits(['select', 'remove']);
             <span :style="{ borderRadius: shape(actor) }">
                 <character :name="actor" mode="default"></character>
             </span>
-            <slot />
         </button>
         <button
             v-if="admin"

@@ -1,11 +1,11 @@
 import { ref, computed, watch } from 'vue';
-import { portraitRow } from '../platform/settings.ts';
-import { visibleNames, changeRule, ruleFor } from '../domain/scope.ts';
+import { portraitRow } from '../../../platform/settings.ts';
+import { visibleNames, changeRule, ruleFor } from '../../../domain/scope.ts';
 import { usePortraits } from './usePortraits.ts';
 
 import type { Ref } from 'vue';
-import type { PanelView } from './panel.ts';
-import type { Card, Portrait, Scope, SettingsPatch } from '../types/models.ts';
+import type { PanelView } from '../../../composables/panel.ts';
+import type { Card, Portrait, Scope, SettingsPatch } from '../../../types/models.ts';
 export type Draft = {
     speed: number;
     light: number;
@@ -21,9 +21,8 @@ export type Draft = {
 export type Settings = ReturnType<typeof useSettings>;
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 const differs = (a: unknown, b: unknown) => JSON.stringify(a) !== JSON.stringify(b);
-export function useSettings(view: PanelView, display?: { speed: Ref<number>; light: Ref<number> }) {
-    const { speed, light } = display ?? { speed: ref(1), light: ref(1) };
-    const compact = !display;
+export function useSettings(view: PanelView, display: { speed: Ref<number>; light: Ref<number> }) {
+    const { speed, light } = display;
     const { gm, name, card, scopeSettings, previewCharacter, selectActor, message } = view;
     const draft = ref<Draft | null>(null),
         saving = ref(false),
@@ -36,7 +35,7 @@ export function useSettings(view: PanelView, display?: { speed: Ref<number>; lig
     const preview = computed(() =>
         adminDraft.value ? { row: row.value, fallback: adminDraft.value.image } : null,
     );
-    const portraits = usePortraits(view.host, focus, message, preview, !compact);
+    const portraits = usePortraits(view.host, focus, message, preview);
     const previewCard = ref<Card | null>(null);
     const sceneCard = computed(() =>
         admin.value && focus.value !== name.value ? previewCard.value : card.value,
@@ -127,10 +126,7 @@ export function useSettings(view: PanelView, display?: { speed: Ref<number>; lig
                 admin: gm.value,
             };
             if (gm.value) {
-                const [scope] = await Promise.all([
-                    scopeSettings(),
-                    compact ? undefined : portraits.refresh(),
-                ]);
+                const [scope] = await Promise.all([scopeSettings(), portraits.refresh()]);
                 if (!view.host.isGM) return;
                 const available = [...new Set([...scope.pcs, ...scope.npcs])];
                 const rows = available.map((n) => ({
@@ -163,11 +159,7 @@ export function useSettings(view: PanelView, display?: { speed: Ref<number>; lig
     function setRule(names: string[] | null) {
         const d = adminDraft.value;
         if (d && isPC.value)
-            changeRule(
-                d.config,
-                focus.value,
-                names === null || compact ? names : [focus.value, ...names],
-            );
+            changeRule(d.config, focus.value, names === null ? names : [focus.value, ...names]);
     }
     async function save() {
         const d = draft.value;

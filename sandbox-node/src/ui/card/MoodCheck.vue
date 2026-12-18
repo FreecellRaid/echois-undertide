@@ -4,7 +4,7 @@ import fields from '../../resources/fields.json' with { type: 'json' };
 import labels from '../../resources/labels.json' with { type: 'json' };
 import type { Card } from '../../types/models.ts';
 import { usePanelView } from '../../composables/panel.ts';
-import Solar from '../shared/Solar.vue';
+import Solar from './components/Solar.vue';
 const props = defineProps<{ snapshot: Card; editing: boolean; dreaming: boolean }>();
 const { busy, canAct, selected, toggleMood, dreamDraft, retryNeeded } = usePanelView();
 const picked = computed(() =>
