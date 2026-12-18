@@ -63,11 +63,11 @@ select {
     border-bottom: 1px solid var(--rule);
     min-width: 0;
 }
-input[type='number'] {
-    width: 68px;
-    text-align: center;
+.number-input {
+    border-bottom: 1px solid var(--rule);
+    min-height: 30px;
     font:
-        24px Georgia,
+        20px Georgia,
         serif;
 }
 input[type='range'],

@@ -21,6 +21,8 @@
     "checkHelp": "点击鱼或气泡选择心境，未选心境时硬撑检定。",
     "viewing": "正在查看角色心境……",
     "damp": "潮湿",
+    "decrease": "减少",
+    "increase": "增加",
     "modifier": "骰数修正",
     "dryMood": "晾干心境",
     "poolCheck": "潮汐池检定",

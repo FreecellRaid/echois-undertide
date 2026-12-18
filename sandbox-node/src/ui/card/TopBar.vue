@@ -4,6 +4,7 @@ import type { Settings } from './settings/useSettings.ts';
 import labels from '../../resources/labels.json' with { type: 'json' };
 
 import { usePanelView } from '../../composables/panel.ts';
+import NumberInput from '../shared/NumberInput.vue';
 import Solar from './components/Solar.vue';
 const props = defineProps<{ settings: Settings; dreaming: boolean }>();
 const { editing, saving, toggle, sceneCard } = props.settings;
@@ -24,19 +25,21 @@ const { gm, progress, busy, changeProgress } = usePanelView();
             <i v-for="n in 3" :key="n" :class="{ filled: n <= wetCount }"></i>
         </div>
         <div class="gauges">
-            <label v-for="key in ['dreamPointer', 'dreamDepth'] as const" :key="key">
-                <Solar :icon="key === 'dreamDepth' ? 'water' : 'compass'" />
-                {{ labels[key] }}
-                <input
+            <div class="gauge" v-for="key in ['dreamPointer', 'dreamDepth'] as const" :key="key">
+                <label :for="gm ? key : undefined">
+                    <Solar :icon="key === 'dreamDepth' ? 'water' : 'compass'" />
+                    {{ labels[key] }}
+                </label>
+                <NumberInput
                     v-if="gm"
-                    type="number"
-                    min="0"
-                    :value="progress[key]"
+                    :id="key"
+                    :min="0"
+                    :model-value="progress[key]"
                     :disabled="busy || saving"
-                    @change="changeProgress(key, ($event.target as HTMLInputElement).valueAsNumber)"
+                    @update:model-value="changeProgress(key, $event)"
                 />
                 <b v-else>{{ progress[key] ?? '—' }}</b>
-            </label>
+            </div>
         </div>
     </header>
 </template>
@@ -61,7 +64,7 @@ h1 {
     font-size: 17px;
 }
 .gauges,
-.gauges label,
+.gauge,
 .meter,
 .toggle {
     display: flex;
@@ -76,8 +79,10 @@ h1 {
     justify-self: end;
     gap: 18px;
 }
-.gauges input {
-    text-align: center;
+.gauge label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
 }
 .gauges b {
     color: var(--accent);
@@ -104,7 +109,7 @@ h1 {
     color: var(--alert);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
     .topbar {
         font-size: 13px;
         padding: 6px 8px 6px 0;
@@ -115,15 +120,15 @@ h1 {
     .gauges .solar {
         display: none;
     }
-    .gauges input {
-        width: 44px;
+    .gauges .number-input {
+        width: 5.2em;
     }
     .toggle,
     h1 {
         width: 72px;
     }
 }
-@media (max-width: 680px) {
+@media (max-width: 740px) {
     .gauges {
         flex-direction: column;
         gap: 2px;
@@ -143,9 +148,6 @@ h1 {
     .meter i {
         width: 100%;
     }
-    .gauges input {
-        padding-block: 0;
-    }
 }
 @media (max-width: 430px) {
     .topbar {
@@ -164,7 +166,7 @@ h1 {
         padding-left: 4px;
         font-size: 14px;
     }
-    .gauges label {
+    .gauge {
         gap: 3px;
     }
 }

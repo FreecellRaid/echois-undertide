@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import labels from '../../../resources/labels.json' with { type: 'json' };
 
+import NumberInput from '../../shared/NumberInput.vue';
 import ActionBar from '../components/ActionBar.vue';
 import { usePanelView } from '../../../composables/panel.ts';
 import Solar from '../components/Solar.vue';
@@ -35,10 +36,10 @@ const picks = computed(() =>
         </TransitionGroup>
     </div>
     <div v-if="canAct" class="checks">
-        <label v-if="action && !action.wind && picks.length">
-            {{ labels.modifier }}
-            <input type="number" v-model.number="modifier" />
-        </label>
+        <div class="modifier" v-if="action && !action.wind && picks.length">
+            <label for="modifier">{{ labels.modifier }}</label>
+            <NumberInput id="modifier" v-model="modifier" />
+        </div>
 
         <ActionBar>
             <button
@@ -68,7 +69,7 @@ const picks = computed(() =>
 .checks {
     width: 100%;
 }
-.checks label {
+.modifier {
     display: flex;
     align-items: center;
     gap: 6px;

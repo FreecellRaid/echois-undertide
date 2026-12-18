@@ -149,7 +149,7 @@ PL 可登记自己的碎片。本人或 DK 可直接结算渗透。玩家需要�
 | 手记标题、进度、检定与怪诞 | [journal](src/ui/card/journal/) | [journal](src/ui/abyss/journal/) |
 | 设置面板与草稿 | [settings](src/ui/card/settings/) | [settings](src/ui/abyss/settings/) |
 
-[ui/shared](src/ui/shared/) 仅保留头像形状与伪随机数工具。两版继续共用文案、会话、权限、规则和平台读写，修改这些内容时需验证两版。
+[ui/shared](src/ui/shared/) 包含头像形状、伪随机数工具和基于 Reka UI 的 [NumberInput](src/ui/shared/NumberInput.vue)。数字框用 `v-model` 绑定整数，可设置 `min`、`max` 和 `disabled`。悬停或聚焦时显示左右增减按钮，输入后按回车或移开焦点提交。两版继续共用文案、会话、权限、规则和平台读写，修改这些内容时需验证两版。
 
 ## 房间配置
 

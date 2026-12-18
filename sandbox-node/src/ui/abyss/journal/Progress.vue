@@ -2,24 +2,27 @@
 import labels from '../../../resources/labels.json' with { type: 'json' };
 
 import { usePanelView } from '../../../composables/panel.ts';
+import NumberInput from '../../shared/NumberInput.vue';
 import Solar from '../components/Solar.vue';
 const { gm, progress, busy, changeProgress } = usePanelView();
 </script>
 <template>
     <div class="gauges">
-        <label v-for="key in ['dreamDepth', 'dreamPointer'] as const" :key="key">
-            <Solar :icon="key === 'dreamDepth' ? 'water' : 'compass'" />
-            {{ key === 'dreamDepth' ? labels.dreamDepth : labels.dreamPointer }}
-            <input
+        <div class="gauge" v-for="key in ['dreamDepth', 'dreamPointer'] as const" :key="key">
+            <label :for="gm ? key : undefined">
+                <Solar :icon="key === 'dreamDepth' ? 'water' : 'compass'" />
+                {{ labels[key] }}
+            </label>
+            <NumberInput
                 v-if="gm"
-                type="number"
-                min="0"
-                :value="progress[key]"
+                :id="key"
+                :min="0"
+                :model-value="progress[key]"
                 :disabled="busy"
-                @change="changeProgress(key, ($event.target as HTMLInputElement).valueAsNumber)"
+                @update:model-value="changeProgress(key, $event)"
             />
             <b v-else>{{ progress[key] ?? '—' }}</b>
-        </label>
+        </div>
     </div>
 </template>
 <style scoped>
@@ -32,13 +35,12 @@ const { gm, progress, busy, changeProgress } = usePanelView();
     flex-direction: column;
 }
 
-.gauges label {
+.gauge {
     justify-content: flex-end;
     display: flex;
     align-items: center;
     gap: 6px;
 }
-.gauges input,
 .gauges b {
     text-align: right;
 }
