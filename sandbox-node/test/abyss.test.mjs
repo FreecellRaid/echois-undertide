@@ -1,5 +1,13 @@
 import test from 'node:test';
-import { orbit, bottomTrack, growthConfig, fishConfig, lightConfig, crackConfig, waterConfig } from '../src/ui/abyss/config.ts';
+import {
+    orbit,
+    bottomTrack,
+    growthConfig,
+    fishConfig,
+    lightConfig,
+    crackConfig,
+    waterConfig,
+} from '../src/ui/abyss/config.ts';
 import assert from 'node:assert/strict';
 import {
     bottomPoint,
@@ -29,7 +37,8 @@ test('满池游动一圈时闭合，两侧的鱼错开穿过中心', () => {
             b = position(phase + 0.5, 12),
             end = position(phase + 1, 12);
         assert.ok(
-            Math.hypot(a.x - b.x, a.y - b.y) > 70 * Math.min(orbit.radiusX / 438, orbit.radiusY / 135),
+            Math.hypot(a.x - b.x, a.y - b.y) >
+                70 * Math.min(orbit.radiusX / 438, orbit.radiusY / 135),
         );
         assert.ok(Math.hypot(a.x - end.x, a.y - end.y) < 0.01);
     }
@@ -84,8 +93,11 @@ test('鼠标只改变各束光的方向，光源固定在人物横向中心', ()
     for (const p of starts) assert.deepEqual(p, [origin, lightConfig.sourceY]);
     for (let i = 0; i < lightConfig.beamCount; i++)
         assert.ok(
-            Math.abs(rotations[i] - rotations[i + lightConfig.beamCount] - (lightConfig.maxTilt * Math.PI) / 90) <
-                0.001,
+            Math.abs(
+                rotations[i] -
+                    rotations[i + lightConfig.beamCount] -
+                    (lightConfig.maxTilt * Math.PI) / 90,
+            ) < 0.001,
         );
 });
 test('立绘以角色为首列，默认行无需嵌套字段', () => {
@@ -129,11 +141,15 @@ test('沉底心境在底部连续往返，每圈两次转向，满池时相向�
         if (first.direction !== last.direction) turns++;
         assert.ok(Math.abs(first.x - last.x) <= step + 0.001);
         assert.ok(
-            Math.abs(first.y - last.y) <= step + (1.2 * bottomTrack.bob * bottomTrack.period) / 760 + 0.001,
+            Math.abs(first.y - last.y) <=
+                step + (1.2 * bottomTrack.bob * bottomTrack.period) / 760 + 0.001,
         );
         last = first;
         school.forEach((p, i) => {
-            assert.ok(Math.abs(p.x - bottomTrack.centerX) <= dx && Math.abs(p.y - bottomTrack.centerY) <= dy);
+            assert.ok(
+                Math.abs(p.x - bottomTrack.centerX) <= dx &&
+                    Math.abs(p.y - bottomTrack.centerY) <= dy,
+            );
             for (const other of school.slice(i + 1)) {
                 assert.ok(Math.abs(other.x - p.x) > 100 || Math.abs(other.y - p.y) > 43);
             }
@@ -152,7 +168,9 @@ test('心境鱼和气泡的随机尺寸遵守配置', () => {
         const size = fishShape(text).size;
         const diameter = parseFloat(bubbleStyle(text)['--diameter']);
         assert.ok(size >= fishConfig.scale[0] && size <= fishConfig.scale[1]);
-        assert.ok(diameter >= growthConfig.size[0] - 0.05 && diameter <= growthConfig.size[1] + 0.05);
+        assert.ok(
+            diameter >= growthConfig.size[0] - 0.05 && diameter <= growthConfig.size[1] + 0.05,
+        );
     }
 });
 
