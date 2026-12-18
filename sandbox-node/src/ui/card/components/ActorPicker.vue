@@ -105,7 +105,7 @@ const summary = computed(() => {
     if (!props.selected.length) return labels.noneSelected;
     if (props.selected.length === 1 && props.selected[0] === props.self) return labels.selfOnly;
     return props.selected.length > 2
-        ? labels.selectedPrefix + props.selected.length + labels.peopleSuffix
+        ? labels.selectedPrefix + props.selected.length + ' ' + labels.people
         : props.selected.join('、');
 });
 </script>
@@ -177,7 +177,7 @@ const summary = computed(() => {
                                 query = '';
                             "
                         >
-                            {{ labels.donePrefix }}{{ selected.length }} {{ labels.people }}
+                            {{ labels.done }} · {{ selected.length }} {{ labels.people }}
                         </button>
                     </div>
                 </ComboboxContent>

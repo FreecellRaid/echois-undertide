@@ -36,7 +36,7 @@ export function createCommands(
     }
     function send(command: string) {
         const name = actor();
-        check(name, messages.targetRequired);
+        check(name, messages.chooseActor);
         check(!ei.isGM || !/[%\r\n]/u.test(name), messages.unsafeActor);
         ei.msg((ei.isGM ? '%' + name + '%' : '') + command);
         nextNotice = Date.now() + 1100;
@@ -131,7 +131,7 @@ export function createCommands(
             );
         const expression = aliases.map((a) => token(a) + '=' + state).join(',');
         check(expression.length <= 200, messages.expressionTooLong);
-        check(ei.isGM || name === ei.me, messages.identityChanged);
+        check(ei.isGM || name === ei.me, messages.viewerChanged);
         await ei.st(name, expression);
         nextNotice = Date.now() + 1100;
     }

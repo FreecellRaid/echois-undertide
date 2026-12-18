@@ -47,7 +47,7 @@ const ready = computed(
         <ActionBar>
             <button v-if="retryNeeded" class="gold" :disabled="busy" @click="retryDream()">
                 <Solar icon="refresh" />
-                {{ labels.supplement }}
+                {{ labels.retry }}
             </button>
             <template v-else>
                 <button class="gold" :disabled="!ready" @click="submitDream()">

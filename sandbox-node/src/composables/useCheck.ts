@@ -9,7 +9,7 @@ export function useCheck({ panel, card, name, gm, busy, message, canAct, run }: 
     });
     const action = computed(() => moodAction(card.value, selected.value));
     const actionLabel = computed(() => {
-        if (!action.value) return messages.staleMood;
+        if (!action.value) return messages.invalidSelection;
         if (action.value.wind) return messages.wind;
         return selected.value.length
             ? gm.value

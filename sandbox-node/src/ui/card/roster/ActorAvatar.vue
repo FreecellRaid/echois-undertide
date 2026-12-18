@@ -18,8 +18,8 @@ defineEmits(['select', 'remove']);
         <button
             :aria-pressed="focus === actor"
             :class="{ infiltrating: flagged }"
-            :aria-label="actor + (flagged ? labels.infiltrationMarker : '')"
-            :title="actor + (flagged ? labels.infiltrationMarker : '')"
+            :aria-label="actor + (flagged ? ' · ' + labels.infiltration : '')"
+            :title="actor + (flagged ? ' · ' + labels.infiltration : '')"
             :disabled="busy || saving"
             @click="$emit('select')"
         >

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import messages from '../../../resources/messages.json' with { type: 'json' };
 import labels from '../../../resources/labels.json' with { type: 'json' };
 
 import type { Fragment } from '../../../types/models.ts';
@@ -54,7 +55,7 @@ async function add() {
     if (busy.value) return;
     if (!fragment.value.trim()) {
         entry.value?.focus();
-        host.toast(labels.writeDetails);
+        host.toast(messages.fragmentRequired);
         return;
     }
     await recordFragment();
@@ -114,7 +115,7 @@ async function add() {
                 ref="entry"
                 v-model="fragment"
                 :aria-label="labels.newFragment"
-                :placeholder="labels.details"
+                :placeholder="labels.writeFragment"
                 rows="2"
                 :disabled="busy"
                 @keydown.enter.exact.prevent="!$event.isComposing && add()"

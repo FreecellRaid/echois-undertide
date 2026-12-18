@@ -69,7 +69,7 @@ export function createFragments(
                     async () => {
                         check(
                             typeof description === 'string' && description.trim(),
-                            messages.descriptionRequired,
+                            messages.fragmentRequired,
                         );
                         description = description.trim();
                         if (adding) return append(name, description);

@@ -34,7 +34,7 @@ export function describe(m: Mood) {
         ' · ' +
         m.aspect +
         labels.aspectSuffix +
-        [labels.dry, labels.damp, labels.sunk, labels.exemptWet][m.state] +
+        [labels.normal, labels.damp, labels.sunk, labels.exemptWet][m.state] +
         '　' +
         m.text
     );

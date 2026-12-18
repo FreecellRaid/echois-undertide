@@ -38,7 +38,7 @@ watch(message, (text) => {
             :dreaming="dreaming"
         />
         <p v-else class="empty">
-            {{ focus ? labels.loading : editing ? labels.addHint : labels.waitingPlayers }}
+            {{ focus ? labels.loading : editing ? labels.addHint : labels.waitingActor }}
         </p>
         <ScopeSettings v-if="editing" :settings="settings" />
         <InfiltrationPanel v-else-if="dreaming || (canAct && retryNeeded)" />
