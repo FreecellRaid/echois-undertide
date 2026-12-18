@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import labels from '../../../resources/labels.json' with { type: 'json' };
+import { bottomTrack } from '../config.ts';
 
+const trackRight = bottomTrack.centerX + bottomTrack.straightLength / 2 + bottomTrack.turnRadius;
 defineProps<{ count: number }>();
 </script>
 <template>
@@ -32,8 +34,8 @@ defineProps<{ count: number }>();
     position: absolute;
     bottom: var(--footer-bottom);
     height: var(--footer-height);
-    left: calc(var(--extra-left) + var(--scene-left) + 500px);
-    transform: translateX(-50%);
+    left: calc(var(--extra-left) + var(--scene-left) + v-bind("trackRight + 'px'"));
+    transform: translateX(-100%);
     width: 740px;
     display: flex;
     align-items: center;
