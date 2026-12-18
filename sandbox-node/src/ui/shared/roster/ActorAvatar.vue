@@ -26,6 +26,7 @@ defineEmits(['select', 'remove']);
             <span :style="{ borderRadius: shape(actor) }">
                 <character :name="actor" mode="default"></character>
             </span>
+            <slot />
         </button>
         <button
             v-if="admin"

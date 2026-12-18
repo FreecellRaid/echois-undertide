@@ -1,97 +1,82 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import labels from '../../resources/labels.json' with { type: 'json' };
-
-import DryingActions from './DryingActions.vue';
+import type { Card } from '../../types/models.ts';
 import { usePanelView } from '../../composables/panel.ts';
-const { action, actionLabel, name, card, busy, selected, canAct, toggleMood, actOnSelection } =
-    usePanelView();
+import Solar from '../shared/Solar.vue';
+const props = defineProps<{ snapshot: Card; editing: boolean; dreaming: boolean }>();
+const { busy, canAct, selected, toggleMood, dreamDraft, retryNeeded } = usePanelView();
+const picked = computed(() =>
+    props.editing ? [] : props.dreaming ? dreamDraft.value.chosen : selected.value,
+);
+const groups = computed(() =>
+    ['pool', 'growth']
+        .map((region) => ({
+            region,
+            title: region === 'pool' ? labels.pool : labels.growth,
+            items: props.snapshot.moods.filter((m) => m.region === region),
+        }))
+        .filter((g) => g.items.length),
+);
+function disabled(alias: string, state: number) {
+    if (props.editing || !canAct.value || busy.value || retryNeeded.value) return true;
+    if (props.dreaming)
+        return (
+            !props.snapshot.wet.includes(alias) ||
+            (picked.value.length === 3 && !picked.value.includes(alias))
+        );
+    return state === 2 && !picked.value.includes(alias);
+}
+function pick(alias: string) {
+    if (!props.dreaming) return toggleMood(alias);
+    const chosen = dreamDraft.value.chosen;
+    const i = chosen.indexOf(alias);
+    if (i >= 0) chosen.splice(i, 1);
+    else if (chosen.length < 3) chosen.push(alias);
+}
 </script>
 <template>
-    <section v-if="card" class="check">
-        <h2>
-            {{ labels.moodCheck }}
-            <small>{{ name }}</small>
-        </h2>
+    <section class="moods" :class="{ dreaming }">
+        <header>
+            <h1>{{ labels.title }}</h1>
+            <div class="meter" :title="labels.wetCount + snapshot.wet.length">
+                <Solar icon="water" />
+                {{ labels.infiltration }}
+                <b>{{ Math.min(3, snapshot.wet.length) }} / 3</b>
+                <i v-for="n in 3" :key="n" :class="{ filled: n <= snapshot.wet.length }"></i>
+            </div>
+        </header>
         <div class="scroll">
-            <div
-                v-for="[region, title] in [
-                    ['pool', labels.pool],
-                    ['growth', labels.growth],
-                ]"
-                :key="region"
-            >
-                <h3 v-if="card.moods.some((m) => m.region === region)">{{ title }}</h3>
-                <div class="grid">
+            <section v-for="group in groups" :key="group.region">
+                <h2>
+                    {{ group.title }}
+                    <small>{{ String(group.items.length).padStart(2, '0') }}</small>
+                </h2>
+                <div class="grid" :class="group.region">
                     <button
-                        v-for="m in card.moods.filter((m) => m.region === region)"
+                        v-for="m in group.items"
                         :key="m.alias"
                         class="mood"
-                        :disabled="
-                            busy || (m.state === 2 && !selected.includes(m.alias)) || !canAct
-                        "
-                        :aria-pressed="selected.includes(m.alias)"
-                        @click="toggleMood(m.alias)"
+                        :data-state="m.state"
+                        :aria-pressed="picked.includes(m.alias)"
+                        :disabled="disabled(m.alias, m.state)"
+                        @click="pick(m.alias)"
                     >
-                        <b>{{ m.alias }}</b>
-                        <small v-if="selected.includes(m.alias)">
-                            〔{{ selected.indexOf(m.alias) + 1 }}〕
-                        </small>
+                        <span>
+                            <b>{{ m.alias }}</b>
+                            <em v-if="picked.includes(m.alias)">
+                                {{ picked.indexOf(m.alias) + 1 }}
+                            </em>
+                        </span>
                         <small>
-                            {{ [labels.normal, labels.wet, labels.sunk, labels.exempt][m.state] }}
+                            {{
+                                [labels.normal, labels.damp, labels.sunk, labels.exemptWet][m.state]
+                            }}
                         </small>
-                        <span>{{ m.text }}</span>
+                        <p v-if="m.text && m.text !== m.alias">{{ m.text }}</p>
                     </button>
                 </div>
-            </div>
-        </div>
-        <div class="check-actions" v-if="canAct">
-            <button class="primary" :disabled="busy || !action" @click="actOnSelection()">
-                {{ actionLabel }}
-                <template v-if="action?.aliases.length">· {{ action.aliases.join('、') }}</template>
-            </button>
-            <DryingActions :key="name" />
+            </section>
         </div>
     </section>
 </template>
-<style scoped>
-.check-actions {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-}
-.check-actions .primary {
-    flex: 1;
-    min-width: 0;
-}
-.check {
-    grid-area: check;
-}
-.grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr));
-    gap: 5px;
-}
-.mood {
-    text-align: left;
-}
-.mood span {
-    display: block;
-    font-size: 13px;
-}
-.mood small {
-    float: right;
-}
-.mood[aria-pressed='true'],
-.primary {
-    background: var(--gold);
-    color: #272215;
-}
-.primary {
-    align-self: flex-start;
-    max-width: 100%;
-    overflow-wrap: anywhere;
-}
-h2 small {
-    font: 13px system-ui;
-}
-</style>

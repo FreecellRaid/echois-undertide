@@ -3,11 +3,11 @@ import labels from '../../resources/labels.json' with { type: 'json' };
 
 import { ref, watch, computed } from 'vue';
 import { useViewport } from './useViewport.ts';
-import JournalPanel from './journal/JournalPanel.vue';
+import JournalPanel from '../shared/journal/JournalPanel.vue';
 import { usePanelView } from '../../composables/panel.ts';
 import { useSettings } from '../../composables/useSettings.ts';
-import ActorList from './roster/ActorList.vue';
-import Solar from './components/Solar.vue';
+import ActorList from '../shared/roster/ActorList.vue';
+import Solar from '../shared/Solar.vue';
 import SettingsPanel from './settings/SettingsPanel.vue';
 import SeaStage from './scene/SeaStage.vue';
 import TideMeter from './infiltration/TideMeter.vue';
@@ -20,7 +20,7 @@ watch(message, (text) => {
 });
 const speed = ref(matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1),
     light = ref(1);
-const settings = useSettings(view, speed, light);
+const settings = useSettings(view, { speed, light });
 const { draft, editing, portraits, saving, toggle, sceneCard } = settings;
 const dreaming = computed(
     () => !editing.value && Boolean(card.value?.infiltrationDue && canAct.value),
@@ -28,6 +28,7 @@ const dreaming = computed(
 </script>
 <template>
     <main id="book" :style="{ transform: 'translate(-50%,-50%) scale(' + scale + ')' }">
+        <div id="layers" style="display: contents"></div>
         <nav class="rail" :aria-label="labels.actors">
             <div class="tools">
                 <button :disabled="busy || saving" @click="toggle">

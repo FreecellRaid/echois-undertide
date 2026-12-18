@@ -7,7 +7,7 @@ import { useInfiltrationFlags } from './useInfiltrationFlags.ts';
 const view = usePanelView();
 const { name, busy, selectActor } = view;
 const infiltrating = useInfiltrationFlags(view);
-const props = defineProps<{ settings: Settings }>();
+const props = defineProps<{ settings: Settings; showNames?: boolean }>();
 const { admin, roster, draft, focus, changedNames, setRoster, saving } = props.settings;
 function select(n: string) {
     if (admin.value && draft.value) draft.value.actor = n;
@@ -28,7 +28,9 @@ function select(n: string) {
             :changed="changedNames.includes(n)"
             @select="select(n)"
             @remove="setRoster(roster.filter((x) => x !== n))"
-        />
+        >
+            <div v-if="showNames" class="actor-name">{{ n }}</div>
+        </ActorAvatar>
         <ActorAdd v-if="admin" :settings="settings" />
     </div>
 </template>

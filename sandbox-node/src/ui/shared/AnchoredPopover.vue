@@ -8,7 +8,7 @@ const open = defineModel<boolean>('open', { required: true });
     <PopoverRoot v-model:open="open">
         <PopoverTrigger as-child><slot name="trigger" /></PopoverTrigger>
         <!-- 浮层跟随画布缩放，同时避开头像栏的滚动裁切。 -->
-        <PopoverPortal to="#book">
+        <PopoverPortal to="#layers">
             <PopoverContent
                 as-child
                 :aria-label="label"

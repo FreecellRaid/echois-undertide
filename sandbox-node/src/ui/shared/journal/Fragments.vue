@@ -2,10 +2,10 @@
 import labels from '../../../resources/labels.json' with { type: 'json' };
 
 import type { Fragment } from '../../../types/models.ts';
-import ActionBar from '../components/ActionBar.vue';
+import ActionBar from '../ActionBar.vue';
 import { ref, nextTick, watch } from 'vue';
 import { usePanelView } from '../../../composables/panel.ts';
-import Solar from '../components/Solar.vue';
+import Solar from '../Solar.vue';
 
 const {
     gm,

@@ -24,6 +24,7 @@ const props = defineProps<{
     pcs: string[];
     selected: string[];
     self?: string;
+    allowRemoveSelf?: boolean;
     label: string;
 }>();
 const emit = defineEmits<{ change: [names: string[] | null]; escape: [] }>();
@@ -38,7 +39,8 @@ const choices = computed(() => {
         { kind: 'shortcut', label: labels.all, names: options },
         { kind: 'shortcut', label: labels.pcOnly, names: options.filter((n) => pcs.includes(n)) },
     ];
-    if (self) list.push({ kind: 'shortcut', label: labels.selfOnly, names: [self] });
+    if (self && options.includes(self))
+        list.push({ kind: 'shortcut', label: labels.selfOnly, names: [self] });
     list.push({
         kind: 'shortcut',
         label: self ? labels.defaultRule : labels.automatic,
@@ -49,7 +51,7 @@ const choices = computed(() => {
             kind: 'actor',
             label: name,
             checked: selected.includes(name),
-            locked: name === self,
+            locked: !props.allowRemoveSelf && name === self,
             role: pcs.includes(name) ? 'PC' : 'NPC',
         });
     return list;
@@ -103,6 +105,7 @@ function confirmTyped(event: KeyboardEvent) {
 }
 const summary = computed(() => {
     if (props.automatic) return labels.defaultPC;
+    if (!props.selected.length) return labels.noneSelected;
     if (props.selected.length === 1 && props.selected[0] === props.self) return labels.selfOnly;
     return props.selected.length > 2
         ? labels.selectedPrefix + props.selected.length + labels.peopleSuffix
@@ -138,7 +141,7 @@ const summary = computed(() => {
                     ⌄
                 </ComboboxTrigger>
             </ComboboxAnchor>
-            <ComboboxPortal to="#book" :disabled="embedded">
+            <ComboboxPortal to="#layers" :disabled="embedded">
                 <ComboboxContent
                     as-child
                     :aria-label="label"

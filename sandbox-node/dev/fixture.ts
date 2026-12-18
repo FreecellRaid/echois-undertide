@@ -1,34 +1,31 @@
 // 修改后刷新页面即可重置本地房间。每个浏览器标签页独立运行。
-const art = import.meta.env.MODE === 'abyss';
+
 const moods = [
     '认路',
     '门外',
     '回信',
     '校徽',
-    ...(art
-        ? [
-              '初雪',
-              '拾贝',
-              '耳语',
-              '候鸟',
-              '天台',
-              '南风',
-              '失眠',
-              '灯塔',
-              '盼望',
-              '依靠',
-              '远行',
-              '回声',
-              '勇气',
-              '思念',
-          ]
-        : []),
+
+    '初雪',
+    '拾贝',
+    '耳语',
+    '候鸟',
+    '天台',
+    '南风',
+    '失眠',
+    '灯塔',
+    '盼望',
+    '依靠',
+    '远行',
+    '回声',
+    '勇气',
+    '思念',
 ];
 export const fixture = {
     me: new URLSearchParams(location.search).get('view') === 'pl' ? '阿遥' : 'GM',
     players: ['阿遥', '小满'],
     cards: Object.fromEntries(
-        ['阿遥', '小满', ...(art ? ['向导'] : [])].map((name) => [
+        ['阿遥', '小满', '向导'].map((name) => [
             name,
             {
                 心境表: moods.map((alias, i) => ({
@@ -51,22 +48,15 @@ export const fixture = {
                             '灯塔照亮了礁石',
                         ][i] ?? alias,
                 })),
-                ...(art
-                    ? {
-                          性别: name === '阿遥' ? '女' : name === '小满' ? '男' : '其他',
-                          fragments: ['玻璃里的我没有眨眼', '脚下是倒悬的海', '手表逆时针走动'].map(
-                              (description) => ({ description: name + ' · ' + description }),
-                          ),
-                          ...Object.fromEntries(moods.map((m) => [m, 0])),
-                          失眠: 0,
-                          灯塔: 0,
-                          勇气: 2,
-                          思念: 1,
-                      }
-                    : {}),
-                认路: 0,
-                门外: 0,
-                回信: 0,
+
+                性别: name === '阿遥' ? '女' : name === '小满' ? '男' : '其他',
+                fragments: ['玻璃里的我没有眨眼', '脚下是倒悬的海', '手表逆时针走动'].map(
+                    (description) => ({ description: name + ' · ' + description }),
+                ),
+                ...Object.fromEntries(moods.map((m) => [m, 0])),
+                灯塔: 2,
+                思念: 1,
+
                 校徽: 1,
             },
         ]),

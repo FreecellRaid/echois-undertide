@@ -1,3 +1,4 @@
+import { randomFor } from '../../shared/random.ts';
 import fields from '../../../resources/fields.json' with { type: 'json' };
 import type { Mood, Fragment } from '../../../types/models.ts';
 import {
@@ -10,15 +11,6 @@ import {
 } from '../config.ts';
 
 export const sampleRange = (r: () => number, [min, max]: number[]) => min + r() * (max - min);
-
-export function randomFor(text: string) {
-    let seed = 2166136261;
-    for (const char of text) seed = Math.imul(seed ^ char.codePointAt(0)!, 16777619);
-    return () => {
-        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-        return seed / 4294967296;
-    };
-}
 
 export function fishPaint({ aspect, state }: Pick<Mood, 'aspect' | 'state'>) {
     const stroke = aspect === fields.dark ? fishConfig.darkColor : fishConfig.lightColor;

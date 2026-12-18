@@ -1,65 +1,76 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import labels from '../../resources/labels.json' with { type: 'json' };
-
 import { usePanelView } from '../../composables/panel.ts';
-const { card, canAct, busy, dreamDraft, submitDream, retryNeeded, retryDream } = usePanelView();
+import JournalHeader from '../shared/journal/JournalHeader.vue';
+import Solar from '../shared/Solar.vue';
+const { name, busy, dreamDraft: draft, submitDream, retryNeeded, retryDream } = usePanelView();
+const ready = computed(
+    () => draft.value.chosen.length === 3 && !!draft.value.text.trim() && !busy.value,
+);
 </script>
 <template>
-    <section v-if="card" class="infiltration">
-        <h2>{{ labels.infiltration }}</h2>
-        <div class="scroll">
-            <p>{{ labels.wetCount }}{{ card.wet.length }} / 3</p>
-            <button v-if="retryNeeded && canAct" :disabled="busy" @click="retryDream()">
-                {{ labels.supplement }}
-            </button>
-            <template v-else-if="card.infiltrationDue && canAct">
-                <fieldset>
-                    <legend>{{ labels.chooseWet }}</legend>
-                    <label v-for="a in card.wet" :key="a">
-                        <input
-                            type="checkbox"
-                            :value="a"
-                            v-model="dreamDraft.chosen"
-                            :disabled="
-                                busy ||
-                                (dreamDraft.chosen.length >= 3 && !dreamDraft.chosen.includes(a))
-                            "
-                        />
-                        {{ a }}
-                    </label>
-                </fieldset>
-                <label>
-                    {{ labels.fragments }}
-                    <input v-model="dreamDraft.text" :disabled="busy" />
-                </label>
+    <aside class="dream">
+        <JournalHeader :title="labels.infiltration" :name="name" />
+        <button class="gold" v-if="retryNeeded" :disabled="busy" @click="retryDream()">
+            {{ labels.supplement }}
+        </button>
+        <template v-else>
+            <h2>{{ labels.chooseThree }} · {{ draft.chosen.length }} / 3</h2>
+            <div class="chosen">
                 <button
-                    :disabled="busy || dreamDraft.chosen.length !== 3 || !dreamDraft.text.trim()"
-                    @click="submitDream()"
+                    v-for="(alias, index) in draft.chosen"
+                    :key="alias"
+                    :disabled="busy"
+                    @click="draft.chosen.splice(index, 1)"
                 >
-                    {{ labels.settle }}
+                    {{ alias }}
+                    <Solar icon="close-circle" />
                 </button>
-            </template>
-        </div>
-    </section>
+            </div>
+            <textarea
+                v-if="draft.chosen.length === 3"
+                v-model="draft.text"
+                :aria-label="labels.fragments"
+                :placeholder="labels.writeFragment"
+                rows="3"
+                :disabled="busy"
+                @keydown.enter.exact.prevent="!$event.isComposing && ready && submitDream()"
+            />
+            <button class="gold" :disabled="!ready" @click="submitDream()">
+                {{ labels.sink }}
+            </button>
+        </template>
+    </aside>
 </template>
-
 <style scoped>
-.card-layout .infiltration {
-    grid-area: infiltration;
+.dream {
+    border-top: 3px solid var(--alert);
 }
-.card-layout .infiltration .scroll > label {
-    margin-bottom: 4px;
+h2 {
+    font-size: 18px;
+    color: var(--alert);
 }
-.card-layout .infiltration input:not([type]) {
+.chosen {
+    width: 100%;
     flex: 1;
+    min-height: 0;
+    overflow: auto;
 }
-
-.sheet label {
+.chosen button {
     display: flex;
+    justify-content: space-between;
     align-items: center;
-    gap: 6px;
+    width: 100%;
+    border-bottom: 1px solid var(--rule);
+    padding: 10px;
+    overflow-wrap: anywhere;
 }
-.sheet label input:not([type='checkbox']) {
-    margin-left: auto;
+textarea {
+    width: 100%;
+    resize: none;
+    padding: 10px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
 }
 </style>

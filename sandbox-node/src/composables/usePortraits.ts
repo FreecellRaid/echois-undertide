@@ -15,6 +15,7 @@ export function usePortraits(
     name: Ref<string>,
     message: Ref<string>,
     preview: Ref<{ row?: Portrait; fallback: string } | null>,
+    enabled = true,
 ) {
     const rows = ref<Portrait[]>([]),
         defaultImage = ref(''),
@@ -26,6 +27,7 @@ export function usePortraits(
             portraitRow(name.value),
     );
     const source = ref('');
+    const state = { rows, defaultImage, current, gender, source, refresh };
     const offs: (() => void)[] = [];
     let revision = 0,
         imageRevision = 0,
@@ -41,6 +43,7 @@ export function usePortraits(
             message.value = (e as Error).message;
         }
     }
+    if (!enabled) return state;
     watch(
         name,
         async (n) => {
@@ -105,5 +108,5 @@ export function usePortraits(
         offGender?.();
         if (source.value) URL.revokeObjectURL(source.value);
     });
-    return { rows, defaultImage, current, gender, source, refresh };
+    return state;
 }

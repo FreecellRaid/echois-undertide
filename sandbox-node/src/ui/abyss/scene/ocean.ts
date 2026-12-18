@@ -1,5 +1,6 @@
+import { randomFor } from '../../shared/random.ts';
 import { waterConfig, lightConfig, minnowConfig } from '../config.ts';
-import { waterEdges, position, randomFor, sampleRange } from './geometry.ts';
+import { waterEdges, position, sampleRange } from './geometry.ts';
 
 const width = 1600,
     height = 900;
