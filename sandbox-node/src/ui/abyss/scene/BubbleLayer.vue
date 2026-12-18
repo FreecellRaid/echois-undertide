@@ -21,7 +21,7 @@ const bubbles = computed(() =>
         :aria-label="describe(m)"
         :aria-pressed="selected.includes(m.alias)"
         :class="{ hollow: m.state }"
-        :style="{ left: m.x + 'px', top: m.y + 'px', ...m.drift }"
+        :style="{ left: m.x + 'px', top: `calc(${m.y}px + (100% - 900px) * 0.2)`, ...m.drift }"
         @mouseenter="emit('hover', describe(m))"
         @mouseleave="emit('hover', null)"
         @focus="emit('hover', describe(m))"

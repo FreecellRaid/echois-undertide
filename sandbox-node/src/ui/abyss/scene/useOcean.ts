@@ -6,7 +6,7 @@ import type { Card } from '../../../types/models.ts';
 import type { PanelView } from '../../../composables/panel.ts';
 import { useLight } from './useLight.ts';
 export function useOcean(
-    props: { speed: number; light: number; dreaming: boolean },
+    props: { height: number; speed: number; light: number; dreaming: boolean },
     card: Ref<Card | null>,
     sourceX: Ref<number>,
     hover: Ref<string | null>,
@@ -39,6 +39,7 @@ export function useOcean(
             floorTime += dt * props.speed;
         }
 
+        const extra = props.height - 900;
         let floor = 0;
         fish.value.forEach((m, i) => {
             const node = nodes.get(m.alias);
@@ -58,7 +59,13 @@ export function useOcean(
             locations.set(m.alias, { x, y });
             const bob = sinking ? 0 : Math.sin(time * m.speed * 0.56 + i) * fishConfig.bob;
             node.style.transform =
-                'translate(' + (x - 73) + 'px,' + (y - 40 + bob) + 'px) scale(' + m.size + ')';
+                'translate(' +
+                (x - 73) +
+                'px,' +
+                (y - 40 + bob + (sinking ? extra : extra / 2)) +
+                'px) scale(' +
+                m.size +
+                ')';
             node.style.setProperty('--dir', String(point.direction));
             node.classList.toggle('near', 'front' in point && Boolean(point.front) && !sinking);
         });
@@ -76,12 +83,17 @@ export function useOcean(
         frame = requestAnimationFrame(tick);
     }
     function repaint() {
-        paintSea(sea.value!, Number(progress.value.dreamDepth) || 0);
+        if (!sea.value) return;
+        sea.value.height = props.height;
+        paintSea(sea.value, Number(progress.value.dreamDepth) || 0);
     }
+    watch(() => progress.value.dreamDepth, repaint);
+    // Keep the existing wash visible during resize, then regenerate the grain once.
     watch(
-        () => progress.value.dreamDepth,
-        () => {
-            if (sea.value) repaint();
+        () => props.height,
+        (_, __, onCleanup) => {
+            const timer = setTimeout(repaint, 120);
+            onCleanup(() => clearTimeout(timer));
         },
     );
     watch(

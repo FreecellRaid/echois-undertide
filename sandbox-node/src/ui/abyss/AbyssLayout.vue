@@ -15,7 +15,7 @@ import TideMeter from './infiltration/TideMeter.vue';
 
 const view = usePanelView();
 const { host, name, card, busy, message, canAct, retryNeeded, retryDream } = view;
-const scale = useViewport(host);
+const viewport = useViewport(host);
 watch(message, (text) => {
     if (text) host.toast(text);
 });
@@ -28,7 +28,7 @@ const dreaming = computed(
 );
 </script>
 <template>
-    <main id="book" :style="{ transform: 'translate(-50%,-50%) scale(' + scale + ')' }">
+    <main id="book" :style="{ transform: 'translate(-50%,-50%) scale(' + viewport.scale + ')' }">
         <div id="layers" style="display: contents"></div>
         <nav class="rail" :aria-label="labels.actors">
             <div class="tools">
@@ -40,6 +40,7 @@ const dreaming = computed(
             <ActorList :settings="settings" />
         </nav>
         <SeaStage
+            :height="Math.round(viewport.height)"
             :dreaming="dreaming"
             :settings="editing"
             :card="sceneCard"
@@ -79,7 +80,8 @@ const dreaming = computed(
     left: 50%;
     top: 50%;
     width: 1600px;
-    height: 900px;
+    height: v-bind("viewport.height + 'px'");
+    grid-template-rows: minmax(0, 1fr);
     display: grid;
     grid-template-columns: 150px 1120px 330px;
     isolation: isolate;
@@ -88,7 +90,7 @@ const dreaming = computed(
 .rail,
 aside {
     z-index: 1;
-    padding: 50px 0;
+    padding: 30px 0;
     display: flex;
     flex-direction: column;
     align-items: end;
@@ -99,7 +101,6 @@ aside {
     position: relative;
     z-index: 12;
     align-items: center;
-    padding-left: 22px;
 }
 .tools {
     display: grid;

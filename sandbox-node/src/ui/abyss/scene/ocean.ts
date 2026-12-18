@@ -2,8 +2,7 @@ import { randomFor } from '../../shared/random.ts';
 import { sceneLeft, waterConfig, lightConfig, minnowConfig } from '../config.ts';
 import { waterEdges, position, sampleRange } from './geometry.ts';
 
-const width = 1600,
-    height = 900;
+const width = 1600;
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 function noiseField(r: () => number) {
     const samples = Float32Array.from({ length: 65536 }, () => r() - 0.5);
@@ -22,6 +21,7 @@ function noiseField(r: () => number) {
 
 // Paint the paper grain, uneven wash and the deep water once per depth change.
 export function paintSea(canvas: HTMLCanvasElement, depth: number) {
+    const height = canvas.height;
     const ctx = canvas.getContext('2d')!;
     const r = randomFor('undertide'),
         noise = noiseField(r);
@@ -31,7 +31,7 @@ export function paintSea(canvas: HTMLCanvasElement, depth: number) {
     const dark = clamp((depth - 1) / 9);
     for (let y = 0; y < height; y++) {
         const v = y / height;
-        const { right } = waterEdges(y);
+        const { right } = waterEdges(y, height);
         for (let x = 0; x < width; x++) {
             const grain = r() - 0.5;
             const waves =
@@ -73,7 +73,7 @@ export function paintSea(canvas: HTMLCanvasElement, depth: number) {
 const random = randomFor('plankton');
 const dust = Array.from({ length: waterConfig.dustCount }, () => ({
     x: random() * 1130,
-    y: random() * height,
+    y: random(),
     size: 0.35 + random() * 1.8,
 }));
 
@@ -93,13 +93,14 @@ export function lightWater(
     intensity: number,
     pointer: number,
 ) {
+    const height = ctx.canvas.height;
     ctx.clearRect(0, 0, width, height);
     ctx.globalCompositeOperation = 'lighter';
     for (const shaft of shafts) {
         ctx.save();
         ctx.translate(origin, lightConfig.sourceY);
         ctx.rotate(angle + shaft.slope + Math.sin(time * 0.18 + shaft.phase) * 0.025);
-        ctx.scale(shaft.spread, shaft.length);
+        ctx.scale(shaft.spread, shaft.length * (height / 900));
         const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
         glow.addColorStop(0, lightConfig.sourceColor);
         glow.addColorStop(0.5, 'rgba(209,249,240,.42)');
@@ -111,9 +112,9 @@ export function lightWater(
     }
     ctx.fillStyle = '#fff5bd';
     for (const p of dust) {
-        const y = height - ((p.y + time * p.size * (3 + pointer * 0.25)) % height);
-        const { right } = waterEdges(y);
-        const x = 151 + p.x + Math.sin(p.y + time * 0.3) * 12;
+        const y = height - ((p.y * height + time * p.size * (3 + pointer * 0.25)) % height);
+        const { right } = waterEdges(y, height);
+        const x = 151 + p.x + Math.sin(p.y * 900 + time * 0.3) * 12;
         ctx.globalAlpha =
             (0.26 + 0.19 * Math.sin(time + p.x)) * clamp((right - x) / waterConfig.fadeRight);
         ctx.beginPath();
@@ -136,6 +137,7 @@ export function swim(
     count: number,
     time: number,
 ) {
+    const height = front.canvas.height;
     front.clearRect(0, 0, width, height);
     if (!count) return;
     front.fillStyle = back.fillStyle = minnowConfig.color;
@@ -146,7 +148,10 @@ export function swim(
         const next = position(t + 0.002, count);
         const ctx = point.front ? front : back;
         ctx.save();
-        ctx.translate(sceneLeft + point.x, point.y + m.dy + Math.sin(time * 1.6 + i) * 5);
+        ctx.translate(
+            sceneLeft + point.x,
+            point.y + (height - 900) / 2 + m.dy + Math.sin(time * 1.6 + i) * 5,
+        );
         ctx.rotate(Math.atan2(next.y - point.y, next.x - point.x));
         ctx.scale(m.size, m.size);
         ctx.globalAlpha = clamp(0.75 * m.size);

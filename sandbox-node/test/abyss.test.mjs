@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { fitViewport } from '../src/ui/abyss/useViewport.ts';
 import {
     orbit,
     bottomTrack,
@@ -72,6 +73,7 @@ test('鼠标只改变各束光的方向，光源固定在人物横向中心', ()
         rotations = [];
     const noop = () => {};
     const ctx = {
+        canvas: { height: 900 },
         save: noop,
         restore: noop,
         clearRect: noop,
@@ -181,7 +183,7 @@ test('海水铺满左侧头像栏，右侧仍渐隐到手记纸面', () => {
         quadraticCurveTo() {},
         stroke() {},
     };
-    paintSea({ getContext: () => ctx }, 4);
+    paintSea({ height: 900, getContext: () => ctx }, 4);
     const alpha = (x, y) => data[(1600 * y + x) * 4 + 3];
     for (const y of [0, 450, 899]) {
         assert.equal(alpha(0, y), 255);
@@ -220,4 +222,20 @@ test('心境鱼用面向确定颜色，用状态确定填充', () => {
         assert.equal(sunk.fill, 'none');
         assert.deepEqual(raised, sunk);
     }
+});
+
+test('深海手记在 16:9 到 4:3 之间铺满，超出范围等比居中', () => {
+    for (const [w, h] of [
+        [1600, 900],
+        [1280, 800],
+        [1152, 768],
+        [1024, 768],
+    ]) {
+        const { height, scale } = fitViewport(w, h);
+        assert.equal(1600 * scale, w);
+        assert.ok(Math.abs(height * scale - h) < 1e-6);
+        assert.equal(waterEdges(height / 2, height).right, waterEdges(450).right);
+    }
+    assert.deepEqual(fitViewport(2000, 900), { height: 900, scale: 1 });
+    assert.deepEqual(fitViewport(800, 900), { height: 1200, scale: 0.5 });
 });

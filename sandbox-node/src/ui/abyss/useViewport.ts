@@ -1,11 +1,15 @@
 import { ref, onBeforeUnmount, onMounted } from 'vue';
 import { waterConfig } from './config.ts';
+export function fitViewport(width: number, height: number) {
+    const pageHeight = Math.max(900, Math.min(1200, (1600 * height) / Math.max(1, width)));
+    return { height: pageHeight, scale: Math.min(width / 1600, height / pageHeight) };
+}
+
 export function useViewport(host: EIApi) {
-    const scale = ref(1);
+    const viewport = ref(fitViewport(innerWidth, innerHeight));
     function fit() {
-        scale.value = Math.min(innerWidth / 1600, innerHeight / 900);
+        viewport.value = fitViewport(innerWidth, innerHeight);
     }
-    fit();
     const root = document.documentElement;
     root.style.setProperty('--light-paper', waterConfig.paper);
     root.style.setProperty('--dark-paper', waterConfig.darkPaper);
@@ -19,5 +23,5 @@ export function useViewport(host: EIApi) {
     onBeforeUnmount(() => clearInterval(themeTimer));
     onMounted(() => window.addEventListener('resize', fit));
     onBeforeUnmount(() => window.removeEventListener('resize', fit));
-    return scale;
+    return viewport;
 }

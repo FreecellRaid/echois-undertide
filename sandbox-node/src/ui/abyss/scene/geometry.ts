@@ -121,8 +121,8 @@ export function crack(text: string, extraLength = 0) {
 }
 
 // Shared by the wash, the floating particles and the edge cracks. Coordinates are page-relative.
-export function waterEdges(y: number) {
-    const taper = (waterConfig.taper * y) / 900;
+export function waterEdges(y: number, height = 900) {
+    const taper = (waterConfig.taper * y) / height;
     return { left: 0, right: 1600 - waterConfig.marginRight - taper };
 }
 

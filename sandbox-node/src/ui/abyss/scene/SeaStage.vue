@@ -19,6 +19,7 @@ const props = defineProps<{
     settings: boolean;
     dreaming: boolean;
     portraits: Settings['portraits'];
+    height: number;
     speed: number;
     light: number;
 }>();
@@ -104,8 +105,8 @@ async function choose(m: Mood, click: MouseEvent) {
         :style="sceneStyle"
         @click.self="cracks?.clear()"
     >
-        <canvas ref="sea" width="1600" height="900"></canvas>
-        <canvas ref="rays" width="1600" height="900"></canvas>
+        <canvas ref="sea" width="1600"></canvas>
+        <canvas ref="rays" width="1600" :height="height"></canvas>
         <button
             v-if="available && !dreaming"
             class="tilt"
@@ -115,7 +116,7 @@ async function choose(m: Mood, click: MouseEvent) {
         >
             {{ failed ? labels.touchLight : tilt ? labels.disableTilt : labels.enableTilt }}
         </button>
-        <canvas ref="foreground" class="near-shoal" width="1600" height="900"></canvas>
+        <canvas ref="foreground" class="near-shoal" width="1600" :height="height"></canvas>
         <PortraitLayer
             :source="source"
             :gender="gender"
@@ -175,13 +176,15 @@ canvas {
 .sea {
     left: calc(var(--scene-left) - 150px);
     width: 1120px;
-    height: 900px;
+    height: 100%;
     position: relative;
     isolation: isolate;
 }
 .sea canvas {
     position: absolute;
     inset: 0;
+    width: 1600px;
+    height: 100%;
     pointer-events: none;
 }
 .sea canvas {

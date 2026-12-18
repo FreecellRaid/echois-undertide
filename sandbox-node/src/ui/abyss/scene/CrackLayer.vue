@@ -18,6 +18,13 @@ const activeCrack = computed(() =>
 const cracks = computed(() =>
     scatterCracks(props.records).map((f) => ({
         ...f,
+        // Keep the seeded edge and inset stable when the viewport changes.
+        top:
+            f.edge === 1
+                ? f.y + 'px'
+                : f.edge === 3
+                  ? `calc(100% + ${f.y - 900}px)`
+                  : (f.y / 900) * 100 + '%',
         d: crack(f.description, 'extraLength' in f ? f.extraLength : 0),
     })),
 );
@@ -39,7 +46,7 @@ watch(
         class="crack"
         :style="{
             left: f.x + 'px',
-            top: f.y + 'px',
+            top: f.top,
             transform: 'rotate(' + f.angle + 'deg) scale(' + crackConfig.scale + ')',
         }"
         :aria-label="f.description"
