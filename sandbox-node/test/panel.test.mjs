@@ -204,11 +204,18 @@ test('本人和 DK 共用原生单列表，重复描述独立编辑、删除与�
     const panel = await createPanel(ei);
     const key = '角色.甲.fragments';
     await panel.saveFragment('甲', { description: '雨' });
-    await assert.rejects(panel.removeFragment('甲', { index: 0, description: '雨' }), /DK/);
-    await assert.rejects(
-        panel.saveFragment('甲', { index: 0, original: '雨', description: '雾' }),
-        /DK/,
-    );
+    await panel.saveFragment('甲', { index: 0, original: '雨', description: '雾' });
+    assert.deepEqual(data.get(key), [{ description: '雾' }]);
+    await panel.removeFragment('甲', { index: 0, description: '雾' });
+    assert.deepEqual(data.get(key), []);
+    assert.ok(panel.canUndoDelete('甲'));
+    ei.me = '乙';
+    assert.equal(panel.canUndoDelete('甲'), false);
+    await assert.rejects(panel.undoDelete('甲'));
+    ei.me = '甲';
+    await panel.undoDelete('甲');
+    assert.deepEqual(data.get(key), [{ description: '雾' }]);
+    await panel.saveFragment('甲', { index: 0, original: '雾', description: '雨' });
     ei.me = 'GM';
     await panel.saveFragment('甲', { description: '雨' });
     assert.deepEqual(data.get(key), [{ description: '雨' }, { description: '雨' }]);
@@ -534,6 +541,7 @@ test('查看心境即可读碎片，撤回名单即失效，不能替他人操�
     const [card] = await panel.overview();
     assert.equal(card.fragments[0].description, '雨');
     await assert.rejects(panel.saveFragment('乙', { description: '门' }));
+    await assert.rejects(panel.saveFragment('乙', { index: 0, original: '雨', description: '雾' }));
     await assert.rejects(panel.removeFragment('乙', card.fragments[0]));
     await assert.rejects(panel.settleInfiltration('乙', ['一', '二', '三'], '雨'));
     scope.viewers.甲 = ['甲'];
@@ -585,7 +593,7 @@ test('清空选择不发指令，撤销按角色和删除逆序恢复原记录�
     ei.assign = assign;
     await panel.undoDelete('甲');
     assert.deepEqual(data.get('角色.甲.fragments'), [entries[0], entries[2]]);
-    ei.me = '甲';
+    ei.me = '乙';
     await assert.rejects(panel.undoDelete('甲'), /DK/);
     ei.me = 'GM';
     await panel.undoDelete('甲');

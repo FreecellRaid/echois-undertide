@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import messages from '../../../resources/messages.json' with { type: 'json' };
 import labels from '../../../resources/labels.json' with { type: 'json' };
 
 import NumberInput from '../../shared/NumberInput.vue';
@@ -6,8 +7,17 @@ import ActionBar from '../components/ActionBar.vue';
 import { usePanelView } from '../../../composables/panel.ts';
 import Solar from '../components/Solar.vue';
 import { ref, computed } from 'vue';
-const { card, busy, selected, canAct, toggleMood, action, actOnSelection, dry } = usePanelView();
+const { card, busy, selected, canAct, toggleMood, action, actOnSelection, clearSelection, dry } =
+    usePanelView();
 const modifier = ref(0);
+const secondaryLabel = computed(() =>
+    selected.value.length ? labels.clearSelection : labels.dryMood,
+);
+function clearOrDry() {
+    if (!selected.value.length) return dry();
+    clearSelection();
+    modifier.value = 0;
+}
 const available = computed(() =>
     card.value?.moods.some((m) => m.region === 'pool' && [1, 2, 3].includes(m.state)),
 );
@@ -51,16 +61,17 @@ const picks = computed(() =>
                 "
             >
                 <Solar :icon="action?.wind ? 'wind' : 'dice'" />
-                {{ action?.wind ? labels.dryMood : labels.poolCheck }}
+                {{ action?.wind ? messages.wind : labels.poolCheck }}
             </button>
             <button
                 class="secondary"
                 type="button"
-                :title="labels.dryMood"
-                :disabled="busy || !canAct || !available"
-                @click="dry()"
+                :title="secondaryLabel"
+                :aria-label="secondaryLabel"
+                :disabled="busy || (!selected.length && !available)"
+                @click="clearOrDry"
             >
-                <Solar icon="sun" />
+                <Solar :icon="selected.length ? 'undo-left' : 'sun'" />
             </button>
         </ActionBar>
     </div>

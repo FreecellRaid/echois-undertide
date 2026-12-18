@@ -35,8 +35,9 @@ export function createFragments(
             return { ...row };
         });
     }
+    const canManage = (name: string) => ei.isGM || (!!name && name === ei.me);
     async function write(name: string, rows: FragmentRow[]) {
-        check(ei.isGM || ei.me === name, messages.fragmentDenied);
+        check(canManage(name), messages.fragmentDenied);
         await writeTable(path(name, fragmentKey), checkedTable(rows));
     }
     function verify(rows: FragmentRow[], index: number, original?: string) {
@@ -65,37 +66,32 @@ export function createFragments(
                 }: FragmentRow & { index?: number; original?: string },
             ) {
                 const adding = index === undefined;
-                return edit(
-                    async () => {
-                        check(
-                            typeof description === 'string' && description.trim(),
-                            messages.fragmentRequired,
-                        );
-                        description = description.trim();
-                        if (adding) return append(name, description);
-                        const rows = await fragments(name);
-                        verify(rows, index, original);
-                        rows[index].description = description;
-                        check(ei.isGM, messages.editDenied);
-                        await write(name, rows);
-                        return index;
-                    },
-                    adding && !!name && name === ei.me,
-                );
+                return edit(async () => {
+                    check(
+                        typeof description === 'string' && description.trim(),
+                        messages.fragmentRequired,
+                    );
+                    description = description.trim();
+                    if (adding) return append(name, description);
+                    const rows = await fragments(name);
+                    verify(rows, index, original);
+                    rows[index].description = description;
+                    await write(name, rows);
+                    return index;
+                }, canManage(name));
             },
             removeFragment(name: string, { index, description }: Fragment) {
                 return edit(async () => {
                     const rows = await fragments(name);
                     verify(rows, index, description);
                     const [entry] = rows.splice(index, 1);
-                    check(ei.isGM, messages.deleteDenied);
                     await write(name, rows);
                     if (!deleted.has(name)) deleted.set(name, []);
                     deleted.get(name)!.push({ entry, index });
-                });
+                }, canManage(name));
             },
             canUndoDelete(name: string) {
-                return ei.isGM && Boolean(deleted.get(name)?.length);
+                return canManage(name) && Boolean(deleted.get(name)?.length);
             },
             undoDelete(name: string) {
                 return edit(async () => {
@@ -104,10 +100,9 @@ export function createFragments(
                     const { entry, index } = history.at(-1)!;
                     const rows = await fragments(name);
                     rows.splice(index, 0, entry);
-                    check(ei.isGM, messages.restoreDenied);
                     await write(name, rows);
                     history.pop();
-                });
+                }, canManage(name));
             },
         },
     };
