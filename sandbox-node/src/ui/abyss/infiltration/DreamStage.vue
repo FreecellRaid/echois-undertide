@@ -100,11 +100,16 @@ async function submit() {
 }
 .grain {
     position: absolute;
-    inset: 0 auto 0 calc(0px - var(--scene-left));
-    width: 1600px;
+    inset: 0 auto 0 calc(0px - var(--scene-left) - var(--extra-left));
+    width: calc(1600px + var(--extra-left));
     background:
         repeating-linear-gradient(0deg, #160d240f 0 1px, transparent 1px 4px),
-        radial-gradient(ellipse at 44% 49%, #75385366 0%, #09151dd9 64%, #0b1016 100%);
+        radial-gradient(
+            ellipse at calc(704px + var(--extra-left)) 49%,
+            #75385366 0%,
+            #09151dd9 64%,
+            #0b1016 100%
+        );
     mask-image: linear-gradient(90deg, transparent 3%, black 15%);
     animation: drown 1.3s both;
 }

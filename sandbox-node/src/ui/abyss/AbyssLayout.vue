@@ -41,6 +41,7 @@ const dreaming = computed(
         </nav>
         <SeaStage
             :height="Math.round(viewport.height)"
+            :extension="Math.ceil(viewport.extraLeft / 4) * 4"
             :dreaming="dreaming"
             :settings="editing"
             :card="sceneCard"
@@ -81,7 +82,9 @@ const dreaming = computed(
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 1600px;
+    --extra-left: v-bind("viewport.extraLeft + 'px'");
+    width: calc(1600px + 2 * var(--extra-left));
+    padding-inline: var(--extra-left);
     height: v-bind("viewport.height + 'px'");
     grid-template-rows: minmax(0, 1fr);
     display: grid;
@@ -99,6 +102,7 @@ aside {
 .rail {
     position: relative;
     z-index: 12;
+    right: v-bind("viewport.railShift + 'px'");
     /* 保留原设置区的 56px，头像起点不随按钮移位。 */
     padding: 86px 0 30px;
     align-items: center;

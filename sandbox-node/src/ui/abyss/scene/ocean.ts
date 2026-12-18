@@ -22,9 +22,11 @@ function noiseField(r: () => number) {
 
 // 低频色块只需四分之一边长。复用噪声场，改变梦境深度时不重建纹理。
 const noise = noiseField(randomFor('undertide'));
-const washWidth = width / 4;
+
 export function washPixels(image: ImageData, depth: number) {
     const { height, data } = image;
+    // 以原 16:9 画布左边为零点，扩展区采样负坐标，保持原海域纹理和渐隐位置。
+    const extension = image.width * 4 - width;
     const [red, green, blue] = waterConfig.deep;
     const [dr, dg, db] = waterConfig.surface.map((v, i) => v - waterConfig.deep[i]);
     const dark = clamp((depth - 1) / 9);
@@ -34,7 +36,7 @@ export function washPixels(image: ImageData, depth: number) {
         const { right } = waterEdges(row, height);
         const base = (1 - v) ** waterConfig.falloff * (0.92 - dark * 0.38);
         for (let col = 0; col < image.width; col++) {
-            const x = col * 4;
+            const x = col * 4 - extension;
             const waves =
                 noise(x / 110, y / 54) * 0.55 +
                 noise(x / 43, y / 21) * 0.3 +
@@ -70,7 +72,9 @@ function paperGrain(ctx: CanvasRenderingContext2D) {
 let wash: HTMLCanvasElement | undefined;
 let paper: CanvasPattern | undefined;
 export function paintSea(canvas: HTMLCanvasElement, depth: number) {
-    const { height } = canvas;
+    const { height, width: fullWidth } = canvas;
+    const washWidth = fullWidth / 4;
+    const extension = fullWidth - width;
     const ctx = canvas.getContext('2d')!;
     wash ??= document.createElement('canvas');
     if (wash.width !== washWidth) wash.width = washWidth;
@@ -80,16 +84,18 @@ export function paintSea(canvas: HTMLCanvasElement, depth: number) {
     const pixels = brush.createImageData(washWidth, rows);
     washPixels(pixels, depth);
     brush.putImageData(pixels, 0, 0);
-    ctx.clearRect(0, 0, width, height);
-    ctx.drawImage(wash, 0, 0, width, height);
+    ctx.clearRect(0, 0, fullWidth, height);
+    ctx.drawImage(wash, 0, 0, fullWidth, height);
+    ctx.save();
+    ctx.translate(extension, 0);
     // 用原尺寸纸纹和水面细线覆盖放大的色块，右侧纸面仍透明。
     ctx.globalCompositeOperation = 'source-atop';
     paper ??= paperGrain(ctx);
     ctx.fillStyle = paper;
-    ctx.fillRect(0, 0, width, height);
+    ctx.fillRect(-extension, 0, fullWidth, height);
     const r = randomFor('ripples');
-    for (let i = 0; i < waterConfig.rippleCount; i++) {
-        const x = r() * width,
+    for (let i = 0; i < waterConfig.rippleCount * (fullWidth / width); i++) {
+        const x = i < waterConfig.rippleCount ? r() * width : -r() * extension,
             y = Math.pow(r(), 2) * 100;
         ctx.strokeStyle = 'rgba(255,251,215,' + r() * 0.24 + ')';
         ctx.beginPath();
@@ -97,7 +103,7 @@ export function paintSea(canvas: HTMLCanvasElement, depth: number) {
         ctx.quadraticCurveTo(x + 15, y + r() * 6, x + r() * 82, y - 3);
         ctx.stroke();
     }
-    ctx.globalCompositeOperation = 'source-over';
+    ctx.restore();
 }
 
 const random = randomFor('plankton');

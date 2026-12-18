@@ -45,7 +45,7 @@ watch(
         :key="f.index"
         class="crack"
         :style="{
-            left: f.x + 'px',
+            left: f.edge === 0 ? 'calc(0px - var(--scene-left) - var(--extra-left))' : f.x + 'px',
             top: f.top,
             transform: 'rotate(' + f.angle + 'deg) scale(' + crackConfig.scale + ')',
         }"

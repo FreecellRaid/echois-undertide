@@ -224,7 +224,7 @@ test('心境鱼用面向确定颜色，用状态确定填充', () => {
     }
 });
 
-test('深海手记在 16:9 到 4:3 之间铺满，超出范围等比居中', () => {
+test('深海手记在 16:9 到 4:3 之间铺满，更窄时等比居中', () => {
     for (const [w, h] of [
         [1600, 900],
         [1280, 800],
@@ -236,8 +236,13 @@ test('深海手记在 16:9 到 4:3 之间铺满，超出范围等比居中', () 
         assert.ok(Math.abs(height * scale - h) < 1e-6);
         assert.equal(waterEdges(height / 2, height).right, waterEdges(450).right);
     }
-    assert.deepEqual(fitViewport(2000, 900), { height: 900, scale: 1 });
-    assert.deepEqual(fitViewport(800, 900), { height: 1200, scale: 0.5 });
+
+    assert.deepEqual(fitViewport(800, 900), {
+        height: 1200,
+        scale: 0.5,
+        extraLeft: 0,
+        railShift: 0,
+    });
 });
 
 test('持续掉帧才降档，恢复可见后丢弃之前的样本', () => {
@@ -260,4 +265,40 @@ test('静态档清除动态水纹后不继续绘制', () => {
         1,
     );
     assert.deepEqual(calls, [[0, 0, 400, 225]]);
+});
+
+test('超宽画布继续向左拓宽，角色栏最多左移一个栏宽', () => {
+    for (const [w, extra, shift] of [
+        [1600, 0, 0],
+        [1750, 75, 75],
+        [1900, 150, 150],
+        [2100, 250, 150],
+        [3200, 800, 150],
+    ]) {
+        for (const scale of [1, 0.75]) {
+            assert.deepEqual(fitViewport(w * scale, 900 * scale), {
+                height: 900,
+                scale,
+                extraLeft: extra,
+                railShift: shift,
+            });
+        }
+    }
+});
+test('左侧扩展连续采样海水，原有底图和右侧渐隐位置不变', () => {
+    function render(width) {
+        const image = { width, height: 225, data: new Uint8ClampedArray(width * 225 * 4) };
+        washPixels(image, 4);
+        return image.data;
+    }
+    const base = render(400),
+        wide = render(600);
+    for (let y = 0; y < 225; y++) {
+        const row = y * 600 * 4;
+        assert.equal(wide[row + 3], 255);
+        assert.deepEqual(
+            wide.subarray(row + 800, row + 2400),
+            base.subarray(y * 1600, (y + 1) * 1600),
+        );
+    }
 });

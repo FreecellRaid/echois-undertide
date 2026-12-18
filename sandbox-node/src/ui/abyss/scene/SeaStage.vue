@@ -21,6 +21,7 @@ const props = defineProps<{
     dreaming: boolean;
     portraits: Settings['portraits'];
     height: number;
+    extension: number;
     quality: Quality;
     speed: number;
     light: number;
@@ -109,8 +110,13 @@ async function choose(m: Mood, click: MouseEvent) {
         :style="sceneStyle"
         @click.self="cracks?.clear()"
     >
-        <canvas ref="sea" width="1600"></canvas>
-        <canvas ref="motion" class="motion" width="400" :height="Math.ceil(height / 4)"></canvas>
+        <canvas ref="sea" class="wash" width="1600"></canvas>
+        <canvas
+            ref="motion"
+            class="motion"
+            :width="400 + extension / 4"
+            :height="Math.ceil(height / 4)"
+        ></canvas>
         <canvas ref="rays" width="1600" :height="height"></canvas>
         <button
             v-if="available && !dreaming"
@@ -192,8 +198,19 @@ async function choose(m: Mood, click: MouseEvent) {
     pointer-events: none;
     left: calc(0px - var(--scene-left));
 }
+/* 仅底图和低分辨率水纹向左加宽，光束和鱼群保留原坐标系。 */
+.sea .wash,
 .sea .motion {
-    mask-image: linear-gradient(90deg, black 66%, transparent 81%);
+    --extension: v-bind("extension + 'px'");
+    left: calc(0px - var(--scene-left) - var(--extension));
+    width: calc(1600px + var(--extension));
+}
+.sea .motion {
+    mask-image: linear-gradient(
+        90deg,
+        black calc(1056px + var(--extension)),
+        transparent calc(1296px + var(--extension))
+    );
 }
 .sea .motion + canvas {
     mask-image: linear-gradient(90deg, transparent 4%, black 16%, black 74%, transparent 91%);

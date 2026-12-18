@@ -7,7 +7,14 @@ import type { PanelView } from '../../../composables/panel.ts';
 import { frameMonitor, paintMotion, type Quality } from './waterMotion.ts';
 import { useLight } from './useLight.ts';
 export function useOcean(
-    props: { quality: Quality; height: number; speed: number; light: number; dreaming: boolean },
+    props: {
+        extension: number;
+        quality: Quality;
+        height: number;
+        speed: number;
+        light: number;
+        dreaming: boolean;
+    },
     card: Ref<Card | null>,
     sourceX: Ref<number>,
     hover: Ref<string | null>,
@@ -18,7 +25,7 @@ export function useOcean(
         motion = useTemplateRef<HTMLCanvasElement>('motion'),
         rays = useTemplateRef<HTMLCanvasElement>('rays'),
         foreground = useTemplateRef<HTMLCanvasElement>('foreground');
-    const { available, tilt, toggle, failed, step } = useLight(sea, sourceX);
+    const { available, tilt, toggle, failed, step } = useLight(rays, sourceX);
     const fish = computed(() =>
         (card.value?.moods ?? [])
             .filter((m) => m.region === 'pool')
@@ -120,18 +127,17 @@ export function useOcean(
     function repaint() {
         pendingPaint = !active;
         if (!active || !sea.value) return;
+        const width = 1600 + props.extension;
+        if (sea.value.width !== width) sea.value.width = width;
         if (sea.value.height !== props.height) sea.value.height = props.height;
         paintSea(sea.value, Number(progress.value.dreamDepth) || 0);
     }
     watch(() => progress.value.dreamDepth, repaint);
     // Keep the existing wash visible during resize, then regenerate the grain once.
-    watch(
-        () => props.height,
-        (_, __, onCleanup) => {
-            const timer = setTimeout(repaint, 120);
-            onCleanup(() => clearTimeout(timer));
-        },
-    );
+    watch([() => props.height, () => props.extension], (_, __, onCleanup) => {
+        const timer = setTimeout(repaint, 120);
+        onCleanup(() => clearTimeout(timer));
+    });
     watch(
         () => card.value?.name,
         () => {
