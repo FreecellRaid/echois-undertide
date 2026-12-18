@@ -31,13 +31,13 @@ const dreaming = computed(
     <main id="book" :style="{ transform: 'translate(-50%,-50%) scale(' + viewport.scale + ')' }">
         <div id="layers" style="display: contents"></div>
         <nav class="rail" :aria-label="labels.actors">
+            <ActorList :settings="settings" />
             <div class="tools">
                 <button :disabled="busy || saving" @click="toggle">
                     <Solar icon="settings" />
                     {{ editing ? labels.back : labels.settings }}
                 </button>
             </div>
-            <ActorList :settings="settings" />
         </nav>
         <SeaStage
             :height="Math.round(viewport.height)"
@@ -97,15 +97,17 @@ aside {
 .rail {
     position: relative;
     z-index: 12;
-    padding: 30px 0;
+    /* 保留原设置区的 56px，头像起点不随按钮移位。 */
+    padding: 86px 0 30px;
     align-items: center;
 }
 .tools {
     display: grid;
-    gap: 14px;
-    padding-bottom: 24px;
+    flex: none;
+    margin-top: auto;
+    padding-top: 24px;
     color: #fff0c7;
-    border-bottom: 1px solid #fff0c780;
+    border-top: 1px solid #fff0c780;
 }
 .tools button {
     text-shadow: 0 1px 4px #102332;
