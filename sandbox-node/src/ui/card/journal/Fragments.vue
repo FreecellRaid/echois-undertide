@@ -197,7 +197,6 @@ textarea {
     font: inherit;
     font-size: 18px;
     color: inherit;
-    background: transparent;
     padding: 6px 0;
     border: 0;
     border-bottom: 1px solid var(--rule);

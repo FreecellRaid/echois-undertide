@@ -96,6 +96,7 @@ const picks = computed(() =>
     font-size: 17px;
     width: 100%;
     overflow-wrap: anywhere;
+    text-align: left;
 }
 .pick strong {
     font-size: 21px;
