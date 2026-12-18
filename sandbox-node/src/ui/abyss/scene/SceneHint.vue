@@ -11,7 +11,7 @@ defineProps({ inverse: Boolean });
     --surface: var(--paper);
     position: fixed;
     left: 0;
-    bottom: 7.5vh;
+    bottom: 12vh;
     z-index: 8;
     pointer-events: none;
     font-size: clamp(13px, min(1.25vw, 2.22vh), 26px);

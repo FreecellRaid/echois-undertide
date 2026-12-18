@@ -194,18 +194,19 @@ test('低分辨率底图在两端比例下均铺满左侧，右侧渐隐至纸�
     }
 });
 
-test('左侧裂缝从画布最左端延伸，右侧仍随海域收窄', () => {
+test('左侧裂缝从画布最左端延伸，海域右缘与顶部垂直对齐', () => {
     const top = waterEdges(0),
         middle = waterEdges(450),
         bottom = waterEdges(900);
     assert.deepEqual([top.left, middle.left, bottom.left], [0, 0, 0]);
-    assert.equal(top.right - bottom.right, waterConfig.taper);
+    assert.equal(top.right, 1600 - waterConfig.marginRight);
+    assert.equal(middle.right, top.right);
+    assert.equal(bottom.right, top.right);
     assert.ok(
         scatterCracks(Array.from({ length: 20 }, (_, i) => ({ description: String(i) }))).some(
             (p) => p.edge === 0 && p.x === -sceneLeft,
         ),
     );
-    assert.equal(middle.right, (top.right + bottom.right) / 2);
 });
 
 test('心境鱼用面向确定颜色，用状态确定填充', () => {

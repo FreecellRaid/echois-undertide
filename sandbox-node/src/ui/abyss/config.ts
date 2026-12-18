@@ -83,7 +83,7 @@ export const waterConfig = {
     deep: [4, 15, 32],
     falloff: 1.48, // 越大则越靠近水面就开始变暗
     grain: 0.074,
-    taper: 118, // 右侧底边相对顶边的收窄量
+    taper: 0, // 右侧底边相对顶边的收窄量，0 表示垂直
     marginRight: 224,
     fadeRight: 202,
     rippleCount: 580,
