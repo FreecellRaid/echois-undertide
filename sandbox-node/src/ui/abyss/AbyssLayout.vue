@@ -79,7 +79,7 @@ const dreaming = computed(
 }
 #book {
     /* 设置和渗透共用底部行，避免字号和图标基线影响对齐。 */
-    --footer-bottom: 30px;
+    --footer-bottom: 46px;
     --footer-height: 32px;
     --scene-left: v-bind("sceneLeft + 'px'");
     position: absolute;

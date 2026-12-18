@@ -35,7 +35,7 @@ export const orbit = {
 
 export const bottomTrack = {
     centerX: 560,
-    centerY: 799,
+    centerY: 754,
     straightLength: 808, // 总宽 = 直线长度 + 2 × 转弯半径
     turnRadius: 40, // 必须大于 0。两条泳道的间距为直径
     bob: 9,
