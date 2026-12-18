@@ -26,15 +26,6 @@ const {
     <aside v-if="draft" class="settings">
         <JournalHeader :title="labels.settings" :name="focus" :wet-count="sceneCard?.wet.length" />
         <div class="fields">
-            <label>
-                {{ labels.cardSelect }}
-                <select v-model="draft.actor" :disabled="saving || !draft.pcs.length">
-                    <option v-if="!isPC" disabled :value="focus">
-                        {{ focus || labels.waitingPlayers }}
-                    </option>
-                    <option v-for="pc in draft.pcs" :key="pc" :value="pc">{{ pc }}</option>
-                </select>
-            </label>
             <ActorPicker
                 v-if="isPC"
                 :key="focus"

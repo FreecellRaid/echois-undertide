@@ -180,6 +180,7 @@ article {
     overflow-wrap: anywhere;
     width: 100%;
     font-size: 18px;
+    text-align: left;
 }
 button.text:hover {
     text-decoration: underline;

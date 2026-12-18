@@ -75,10 +75,10 @@ export function createCommands(
                         const value = states[i];
                         if (value === state || value === String(state)) return true;
                         check(
-                            value === target || value === String(target),
-                            target === 3 && (value === 1 || value === '1')
-                                ? messages.outdatedCommand
-                                : messages.dryingConflict,
+                            value === target ||
+                                value === String(target) ||
+                                (target === 3 && (value === 1 || value === '1')),
+                            messages.dryingConflict,
                         );
                         return false;
                     });

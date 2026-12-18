@@ -17,20 +17,20 @@ const { gm, progress, busy, changeProgress } = usePanelView();
         </button>
         <h1 v-else>{{ labels.title }}</h1>
         <div class="gauges">
-            <div class="gauge" v-for="key in ['dreamPointer', 'dreamDepth'] as const" :key="key">
-                <label :for="gm ? key : undefined">
-                    <Solar :icon="key === 'dreamDepth' ? 'water' : 'compass'" />
-                    {{ labels[key] }}
+            <div class="gauge">
+                <label for="gm ? 'dreamPointer' : undefined">
+                    <Solar icon="compass" />
+                    {{ labels['dreamPointer'] }}
                 </label>
                 <NumberInput
                     v-if="gm"
-                    :id="key"
+                    id="dreamPointer"
                     :min="0"
-                    :model-value="progress[key]"
+                    :model-value="progress['dreamPointer']"
                     :disabled="busy || saving"
-                    @update:model-value="changeProgress(key, $event)"
+                    @update:model-value="changeProgress('dreamPointer', $event)"
                 />
-                <b v-else>{{ progress[key] ?? '—' }}</b>
+                <b v-else>{{ progress['dreamPointer'] ?? '—' }}</b>
             </div>
         </div>
     </header>
