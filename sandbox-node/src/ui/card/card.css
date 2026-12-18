@@ -270,13 +270,21 @@ nav h2,
     --slot-accent-ink: #fff4d3;
 }
 .mood.shade {
-    color-scheme: dark;
-    --slot-surface: #332f36;
-    --slot-ink: #f4edf4;
-    --slot-rule: #8c7d8e;
-    --slot-muted: #ded0df;
-    --slot-accent: #ead9e9;
-    --slot-accent-ink: #322634;
+    --slot-surface: #e3ce8d;
+    --slot-rule: #947c40;
+    --slot-muted: #514323;
+}
+[data-theme='dark'] .mood {
+    --slot-surface: #544626;
+    --slot-ink: #fff6d7;
+    --slot-rule: #a78c50;
+    --slot-muted: #ecdfb8;
+    --slot-accent: #f3dea0;
+    --slot-accent-ink: #392d12;
+}
+[data-theme='dark'] .mood.shade {
+    --slot-surface: #3b311b;
+    --slot-rule: #877242;
 }
 
 .mood {
@@ -294,8 +302,7 @@ nav h2,
     background: var(--slot-surface);
     color: var(--slot-ink);
 }
-.mood::before {
-    content: attr(data-number) / '';
+.slot-number {
     position: absolute;
     left: -3px;
     bottom: -14px;
@@ -331,19 +338,6 @@ nav h2,
 .mood[data-state='2'] span::after {
     mask: var(--wave-primary), var(--wave-secondary);
 }
-.mood em {
-    position: absolute;
-    bottom: -8px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 1;
-    font: bold 12px/18px system-ui;
-    text-align: center;
-    width: 18px;
-    background: var(--gold);
-    color: var(--accent-ink);
-    border-radius: 50%;
-}
 .mood small {
     font-size: 12px;
     margin-left: auto;
@@ -367,9 +361,6 @@ nav h2,
 .dreaming .mood:disabled:not([aria-pressed='true']) {
     opacity: 0.55;
 }
-.mood[data-state='2'] {
-    border-style: dashed;
-}
 .mood:focus-visible {
     outline-color: var(--slot-ink);
 }
@@ -378,9 +369,18 @@ nav h2,
     border-color: var(--slot-ink);
     box-shadow: inset 0 0 0 1px var(--slot-ink);
 }
-.moods .mood[aria-pressed='true'] {
-    border-color: var(--slot-ink);
-    box-shadow: inset 0 0 0 3px var(--gold);
+.mood[aria-pressed='true']::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: rgb(255 211 58 / 76%);
+    pointer-events: none;
+}
+.mood[aria-pressed='true'] .slot-number {
+    z-index: 2;
+    color: #30230a;
+    opacity: 1;
 }
 .card-layout aside {
     background: var(--sheet);

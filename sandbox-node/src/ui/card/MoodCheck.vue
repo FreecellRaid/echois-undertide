@@ -59,17 +59,20 @@ function pick(alias: string) {
                         :key="m.alias"
                         class="mood"
                         :class="{ shade: m.aspect === fields.dark }"
-                        :data-number="String(index + 1).padStart(2, '0')"
                         :data-state="m.state"
                         :aria-pressed="picked.includes(m.alias)"
                         :disabled="disabled(m.alias, m.state)"
                         @click="pick(m.alias)"
                     >
+                        <em class="slot-number" :aria-hidden="!picked.includes(m.alias)">
+                            {{
+                                picked.includes(m.alias)
+                                    ? picked.indexOf(m.alias) + 1
+                                    : String(index + 1).padStart(2, '0')
+                            }}
+                        </em>
                         <span>
                             <b>{{ m.alias }}</b>
-                            <em v-if="picked.includes(m.alias)">
-                                {{ picked.indexOf(m.alias) + 1 }}
-                            </em>
                             <small>
                                 {{
                                     [labels.normal, labels.damp, labels.sunk, labels.exemptWet][
