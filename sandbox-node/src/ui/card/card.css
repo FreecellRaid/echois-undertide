@@ -4,6 +4,11 @@
         0 0 / 96px 14px repeat-x;
     --wave-secondary: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 144 14'%3E%3Cpath d='M0 7C24 10 48 10 72 7S120 4 144 7' fill='none' stroke='black' stroke-opacity='.7' stroke-width='1'/%3E%3C/svg%3E")
         0 0 / 144px 14px repeat-x;
+    --serif: 'Songti SC', 'STSong', 'Noto Serif CJK SC', SimSun, serif;
+    --accent-ink: #272215;
+}
+:root,
+:root[data-theme='dark'] .dream {
     color-scheme: light;
     --paper: #efece1;
     --sheet: #fbf9f1;
@@ -11,13 +16,11 @@
     --muted: #625e52;
     --rule: #a29c8c;
     --gold: #ecc74c;
-    --accent-ink: #272215;
     --alert: #983c2a;
     --accent: #705321;
-
-    --serif: 'Songti SC', 'STSong', 'Noto Serif CJK SC', SimSun, serif;
 }
-:root[data-theme='dark'] {
+:root[data-theme='dark'],
+:root:not([data-theme='dark']) .dream {
     color-scheme: dark;
     --paper: #24231f;
     --sheet: #302e28;
@@ -413,6 +416,9 @@ small {
     border: 1px solid var(--rule);
     border-radius: 2px;
     background: var(--paper);
+}
+.card-layout .dream textarea {
+    background: var(--sheet);
 }
 .card-layout .notes textarea:focus {
     border-color: var(--ink);

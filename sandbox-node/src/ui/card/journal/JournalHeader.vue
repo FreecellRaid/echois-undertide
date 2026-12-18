@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import labels from '../../../resources/labels.json' with { type: 'json' };
 
-defineProps<{ title?: string; name: string; wetCount?: number; dreaming?: boolean }>();
+defineProps<{ title?: string; name: string; wetCount?: number }>();
 </script>
 <template>
     <header>
@@ -11,7 +11,6 @@ defineProps<{ title?: string; name: string; wetCount?: number; dreaming?: boolea
             <div
                 v-if="name && wetCount !== undefined"
                 class="meter"
-                :class="{ dreaming }"
                 :title="labels.wetCount + wetCount"
             >
                 <span>
@@ -60,8 +59,5 @@ h2 {
 .meter .filled {
     background: var(--gold);
     border-color: currentColor;
-}
-.meter.dreaming {
-    color: var(--alert);
 }
 </style>
