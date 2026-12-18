@@ -4,7 +4,6 @@ import fields from '../../resources/fields.json' with { type: 'json' };
 import labels from '../../resources/labels.json' with { type: 'json' };
 import type { Card } from '../../types/models.ts';
 import { usePanelView } from '../../composables/panel.ts';
-import Solar from './components/Solar.vue';
 const props = defineProps<{ snapshot: Card; editing: boolean; dreaming: boolean }>();
 const { busy, canAct, selected, toggleMood, dreamDraft, retryNeeded } = usePanelView();
 const picked = computed(() =>
@@ -38,15 +37,6 @@ function pick(alias: string) {
 </script>
 <template>
     <section class="moods" :class="{ dreaming }">
-        <header>
-            <h1>{{ labels.title }}</h1>
-            <div class="meter" :title="labels.wetCount + snapshot.wet.length">
-                <Solar icon="water" />
-                {{ labels.infiltration }}
-                <b>{{ Math.min(3, snapshot.wet.length) }} / 3</b>
-                <i v-for="n in 3" :key="n" :class="{ filled: n <= snapshot.wet.length }"></i>
-            </div>
-        </header>
         <div class="scroll">
             <section v-for="group in groups" :key="group.region">
                 <h2>

@@ -5,15 +5,15 @@ import { usePanelView } from '../../composables/panel.ts';
 import { useSettings } from './settings/useSettings.ts';
 import ActorList from './roster/ActorList.vue';
 import JournalPanel from './journal/JournalPanel.vue';
-import Solar from './components/Solar.vue';
+import TopBar from './TopBar.vue';
 import ScopeSettings from './settings/ScopeSettings.vue';
 import InfiltrationPanel from './InfiltrationPanel.vue';
 import MoodCheck from './MoodCheck.vue';
 
 const view = usePanelView();
-const { gm, name, busy, message, host, canAct, retryNeeded, card } = view;
+const { name, message, host, canAct, retryNeeded, card } = view;
 const settings = useSettings(view);
-const { editing, sceneCard, focus, toggle, saving } = settings;
+const { editing, sceneCard, focus } = settings;
 const dreaming = computed(() => !editing.value && canAct.value && !!card.value?.infiltrationDue);
 const theme = () => (document.documentElement.dataset.theme = host.theme);
 theme();
@@ -26,12 +26,8 @@ watch(message, (text) => {
 <template>
     <main class="card-layout">
         <div id="layers" style="display: contents"></div>
+        <TopBar :settings="settings" :dreaming="dreaming" />
         <nav :aria-label="labels.actors">
-            <button class="toggle" v-if="gm" :disabled="busy || saving" @click="toggle">
-                <Solar icon="settings" />
-                {{ editing ? labels.back : labels.settings }}
-            </button>
-            <h2 v-else>{{ labels.actors }}</h2>
             <ActorList :settings="settings" />
         </nav>
         <MoodCheck

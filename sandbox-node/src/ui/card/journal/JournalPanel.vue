@@ -6,7 +6,6 @@ import { usePanelView } from '../../../composables/panel.ts';
 import { ref, watch } from 'vue';
 import PanelTabs from '../components/PanelTabs.vue';
 import JournalHeader from './JournalHeader.vue';
-import Progress from './Progress.vue';
 import Check from './Check.vue';
 import Fragments from './Fragments.vue';
 const { name, names, gm, card, selected } = usePanelView();
@@ -20,8 +19,7 @@ watch(
 </script>
 <template>
     <aside>
-        <JournalHeader :title="gm ? labels.keeperJournal : labels.playerJournal" :name="name" />
-        <Progress />
+        <JournalHeader :name="name" />
         <PanelTabs
             v-if="card"
             v-model="active"
