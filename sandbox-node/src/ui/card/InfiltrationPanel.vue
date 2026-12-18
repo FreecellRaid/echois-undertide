@@ -63,7 +63,7 @@ h2 {
     align-items: center;
     width: 100%;
     border-bottom: 1px solid var(--rule);
-    padding: 10px;
+    padding: 10px 0;
     overflow-wrap: anywhere;
 }
 textarea {

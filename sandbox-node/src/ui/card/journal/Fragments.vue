@@ -158,9 +158,11 @@ article {
 .heading,
 .tools {
     display: flex;
-    flex-direction: row-reverse;
     align-items: center;
     gap: 10px;
+}
+.heading {
+    flex-direction: row-reverse;
 }
 .heading svg {
     margin: 0;
@@ -177,7 +179,6 @@ article {
 .text {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-    text-align: right;
     width: 100%;
     font-size: 18px;
 }
@@ -200,7 +201,6 @@ textarea {
     padding: 6px 0;
     border: 0;
     border-bottom: 1px solid var(--rule);
-    text-align: right;
 }
 textarea:focus {
     outline: none;
@@ -211,10 +211,6 @@ textarea:focus {
 }
 .add,
 .add:hover:not(:disabled) {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    text-align: right;
     background: #94d5ca;
     color: #123e40;
     border-color: #386b68;

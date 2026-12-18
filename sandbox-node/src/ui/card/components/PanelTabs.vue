@@ -25,13 +25,11 @@ const active = defineModel<string>({ required: true });
     min-height: 0;
     display: flex;
     flex-direction: column;
-    align-items: end;
     gap: 18px;
 }
 .switch {
     width: 100%;
     display: flex;
-    justify-content: end;
     gap: 32px;
 }
 .switch button {

@@ -72,20 +72,18 @@ const {
     flex: 1;
     min-height: 0;
     overflow: auto;
-    padding: 12px 3px;
+    padding: 12px 0;
     border-top: 1px solid var(--rule);
 }
 label {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     font-weight: bold;
     gap: 8px;
 }
 select {
     min-width: 0;
-    max-width: 55%;
-    text-align: right;
+    flex: 1;
 }
 p {
     font-size: 14px;

@@ -203,13 +203,10 @@ const summary = computed(() => {
 .search input {
     flex: 1;
     width: 0;
-    text-align: right;
+    text-align: left;
 }
 .embedded {
     margin-top: 0;
-}
-.embedded input {
-    text-align: left;
 }
 .search input::placeholder {
     color: var(--muted);
@@ -221,7 +218,7 @@ const summary = computed(() => {
 .menu {
     width: var(--reka-combobox-trigger-width);
     font-size: 17px;
-    text-align: right;
+    text-align: left;
     z-index: 20;
     padding: 10px;
     background: var(--sheet);

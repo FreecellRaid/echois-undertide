@@ -21,8 +21,4 @@ h1 {
 header {
     max-width: 100%;
 }
-h1,
-.title {
-    margin-right: -0.08em;
-}
 </style>

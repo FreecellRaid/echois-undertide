@@ -69,13 +69,9 @@ const picks = computed(() =>
     width: 100%;
 }
 .checks label {
-    justify-content: flex-end;
     display: flex;
     align-items: center;
     gap: 6px;
-}
-.checks input {
-    text-align: right;
 }
 .journal {
     flex: 1;
@@ -84,20 +80,17 @@ const picks = computed(() =>
     width: 100%;
     display: flex;
     flex-direction: column;
-    align-items: end;
 }
 .journal p {
     font-size: 18px;
     margin-top: 15px;
     color: var(--muted);
-    text-align: end;
 }
 .pick {
     display: flex;
     flex-direction: row-reverse;
     align-items: center;
-    justify-content: end;
-    text-align: right;
+    justify-content: space-between;
     margin: 14px 0;
     font-size: 17px;
     width: 100%;
@@ -107,6 +100,7 @@ const picks = computed(() =>
     font-size: 21px;
 }
 .pick svg {
+    flex: none;
     margin: 0 0 0 8px;
 }
 .drift-enter-active {
@@ -125,13 +119,6 @@ const picks = computed(() =>
     gap: 14px;
 }
 .checks .gold {
-    text-align: right;
     overflow-wrap: anywhere;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-.journal small {
-    margin-right: -0.08em;
 }
 </style>
