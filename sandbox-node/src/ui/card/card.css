@@ -105,7 +105,8 @@ small {
     display: grid;
     grid-template-columns: 92px minmax(0, 1fr) clamp(284px, 29vw, 380px);
     grid-template-rows: auto minmax(0, 1fr);
-    column-gap: clamp(12px, 2vw, 32px);
+    --column-gap: clamp(12px, 2vw, 32px);
+    column-gap: var(--column-gap);
 }
 .card-layout nav,
 .moods,
@@ -166,10 +167,14 @@ small {
     display: flex;
     align-items: center;
 }
-.scroll {
+.moods .scroll {
+    /* 将滚动条移到栏间留白，保留心境网格的宽度。 */
+    margin-right: calc(var(--column-gap) / -2);
+    padding-right: calc(var(--column-gap) / 2);
     overflow: auto;
     min-height: 0;
     scrollbar-width: thin;
+    scrollbar-color: var(--rule) transparent;
 }
 .moods h2 {
     gap: 10px;
@@ -458,7 +463,7 @@ small {
 @media (max-width: 800px) {
     .card-layout {
         grid-template-columns: 72px minmax(0, 1fr) 250px;
-        column-gap: 10px;
+        --column-gap: 10px;
     }
     .card-layout .face > button:first-child,
     .card-layout .plus {
@@ -476,6 +481,9 @@ small {
     }
     .card-layout nav {
         grid-row: 2/4;
+    }
+    .moods .scroll {
+        margin-right: 0;
     }
     .card-layout aside {
         grid-column: 2;
