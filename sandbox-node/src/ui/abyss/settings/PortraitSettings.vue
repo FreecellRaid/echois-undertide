@@ -29,22 +29,8 @@ const sliders = [
     <p v-else>{{ labels.addHint }}</p>
 </template>
 <style scoped>
-label {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 7px 0;
-}
-input[type='range'] {
-    width: 116px;
-    margin-left: auto;
-}
-output {
-    min-width: 38px;
-    font-size: 16px;
-    font-variant-numeric: tabular-nums;
-}
 .link {
+    align-items: center;
     display: grid;
     gap: 4px;
     margin: 14px 0;
@@ -54,10 +40,5 @@ output {
     font-weight: normal;
     text-align: right;
     width: 100%;
-}
-p {
-    color: var(--muted);
-    font-size: 16px;
-    margin-top: 8px;
 }
 </style>

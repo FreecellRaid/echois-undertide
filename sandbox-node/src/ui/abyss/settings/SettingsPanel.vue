@@ -90,17 +90,19 @@ fieldset {
     margin: 0;
     padding: 0 4px 10px;
 }
-label {
+/* 立绘和本机设置的滑杆在同一列对齐。 */
+fieldset :deep(label:not(.link)) {
     display: flex;
     align-items: center;
     gap: 8px;
     margin: 7px 0;
 }
-input[type='range'] {
+fieldset :deep(input[type='range']) {
+    accent-color: #aa8132;
     width: 116px;
     margin-left: auto;
 }
-output {
+fieldset :deep(output) {
     min-width: 38px;
     font-size: 16px;
     font-variant-numeric: tabular-nums;
@@ -108,17 +110,11 @@ output {
 .defaults {
     font-size: 20px;
 }
-p {
+p,
+fieldset :deep(> p) {
     color: var(--muted);
     font-size: 16px;
     margin-top: 8px;
-}
-.gold {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    text-align: right;
-    font-size: 20px;
 }
 [role='alert'] {
     color: var(--alert);

@@ -68,7 +68,6 @@ button {
     position: absolute;
     display: grid;
     place-items: center;
-    color: #11282c;
 }
 .crack {
     width: 1px;

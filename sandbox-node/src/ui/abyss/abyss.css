@@ -1,3 +1,4 @@
+/* 深海版主题。纸面跟随宿主，海水由场景画布按梦境深度绘制。 */
 :root {
     color-scheme: light;
     --paper: var(--light-paper);
@@ -36,7 +37,6 @@ body {
         serif;
 }
 button,
-select,
 input {
     font: inherit;
     color: inherit;
@@ -58,11 +58,11 @@ input:focus-visible {
 button:hover:not(:disabled) {
     color: var(--accent);
 }
-input,
-select {
+input {
     border-bottom: 1px solid var(--rule);
     min-width: 0;
 }
+/* 数字框的深海版外观，布局与交互由 NumberInput 负责。 */
 .number-input {
     border-bottom: 1px solid var(--rule);
     min-height: 30px;
@@ -70,13 +70,7 @@ select {
         20px Georgia,
         serif;
 }
-input[type='range'],
-input[type='checkbox'] {
-    accent-color: #aa8132;
-}
 h1,
-h2,
-h3,
 p {
     margin: 0;
 }
@@ -84,25 +78,6 @@ small {
     font-size: 16px;
     letter-spacing: 0.2em;
     color: var(--muted);
-}
-h2 {
-    font-size: 24px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-.gold,
-.gold:hover:not(:disabled) {
-    color: #242b28;
-}
-.gold {
-    display: block;
-    background: var(--gold);
-    border: 1px solid #544b2b;
-    padding: 9px 22px;
-    width: 100%;
-    font-weight: bold;
-    letter-spacing: 0.12em;
 }
 @media (prefers-reduced-motion: reduce) {
     * {

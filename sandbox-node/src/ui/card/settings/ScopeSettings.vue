@@ -74,7 +74,6 @@ label {
     gap: 8px;
 }
 select {
-    min-width: 0;
     flex: 1;
 }
 p {

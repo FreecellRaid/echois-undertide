@@ -42,7 +42,7 @@ defineEmits(['select', 'remove']);
 </template>
 <style scoped>
 .face > button:first-child {
-    width: 96px;
+    width: var(--actor-width);
     overflow-wrap: anywhere;
     font-weight: 600;
 }
@@ -50,38 +50,36 @@ defineEmits(['select', 'remove']);
 character {
     display: grid;
     place-items: center;
-    width: 60px;
-    height: 60px;
-    background: #ccd3c5;
-    color: #242b28;
+    width: var(--portrait-width);
+    height: var(--portrait-height);
     overflow: hidden;
 }
 .face > button > span {
+    background: #ccd3c5;
+    color: #242b28;
     margin: 6px auto 9px;
     outline: 1px solid var(--rule);
     outline-offset: 3px;
-    transition: transform 0.35s;
 }
 character {
+    background: #e4d8b6;
+    color: var(--accent-ink);
+    font-family: var(--serif);
     transition: filter 0.6s;
 }
 .infiltrating character {
     filter: invert(1);
 }
 .infiltrating span {
-    box-shadow:
-        -3px 0 7px #ff315c88,
-        3px 0 7px #00eaff88;
+    box-shadow: 0 0 0 3px var(--alert);
 }
-.face button:hover span {
-    outline: 4px solid var(--gold);
-}
+.face button:hover span,
 .face [aria-pressed='true'] span {
     outline: 4px solid var(--gold);
 }
 character:empty::before {
     content: attr(name);
-    font-size: 38px;
+    font-size: 24px;
     width: 1em;
     overflow: hidden;
     white-space: nowrap;
@@ -90,21 +88,26 @@ character:empty::before {
 .face {
     position: relative;
 }
-.add {
-    position: static;
+.actor-name {
+    font: 14px/1.5 system-ui;
 }
+.face [aria-pressed='true'] .actor-name {
+    font-weight: bold;
+    color: var(--accent);
+}
+
 .remove,
 .face i {
     position: absolute;
     border-radius: 50%;
-    background: var(--sheet);
 }
 .remove {
+    background: var(--sheet);
     right: 0;
     top: 0;
-    width: 27px;
-    height: 27px;
-    line-height: 23px;
+    width: 22px;
+    height: 22px;
+    line-height: 18px;
     border: 1px solid var(--rule);
 }
 .face i {

@@ -7,8 +7,8 @@ const icons = __SOLAR__;
         class="solar"
         aria-hidden="true"
         viewBox="0 0 24 24"
-        width="24"
-        height="24"
+        width="20"
+        height="20"
         v-html="icons[icon]"
     ></svg>
 </template>

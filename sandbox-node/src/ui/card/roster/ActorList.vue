@@ -34,9 +34,19 @@ function select(n: string) {
 </template>
 <style scoped>
 .faces {
+    /* 头像和添加按钮共用同一组尺寸。 */
+    --actor-width: 78px;
+    --portrait-width: 48px;
+    --portrait-height: 52px;
     display: grid;
     overflow: auto;
-    padding: 22px 9px;
-    gap: 22px;
+    align-content: start;
+    padding: 18px 5px;
+    gap: 16px;
+}
+@media (max-width: 800px) {
+    .faces {
+        --actor-width: 60px;
+    }
 }
 </style>

@@ -182,12 +182,8 @@ textarea:focus {
 }
 .add,
 .add:hover:not(:disabled) {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    text-align: right;
     background: #94d5ca;
     color: #123e40;
-    border-color: #386b68;
+    border: 1px solid #386b68;
 }
 </style>

@@ -169,9 +169,6 @@ async function choose(m: Mood, click: MouseEvent) {
 .altered .near-shoal {
     visibility: hidden;
 }
-canvas {
-    transition: filter 1.1s;
-}
 
 .sea {
     left: calc(var(--scene-left) - 150px);
@@ -180,14 +177,14 @@ canvas {
     position: relative;
     isolation: isolate;
 }
+/* 海水和光照覆盖整页，抵消场景左移；鱼群与立绘仍使用场景坐标。 */
 .sea canvas {
+    transition: filter 1.1s;
     position: absolute;
-    inset: 0;
+    top: 0;
     width: 1600px;
     height: 100%;
     pointer-events: none;
-}
-.sea canvas {
     left: calc(0px - var(--scene-left));
 }
 .sea canvas + canvas {
@@ -197,10 +194,6 @@ canvas {
     position: absolute;
     display: grid;
     place-items: center;
-    color: #11282c;
-}
-.sea .fish {
-    z-index: 1;
 }
 .sea .near-shoal {
     z-index: 4;
@@ -209,6 +202,8 @@ canvas {
     z-index: 5;
 }
 .fish {
+    color: #11282c;
+    z-index: 1;
     width: 146px;
     height: 80px;
     left: 0;

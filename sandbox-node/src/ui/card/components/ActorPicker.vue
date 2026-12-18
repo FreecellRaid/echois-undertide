@@ -192,6 +192,7 @@ const summary = computed(() => {
     margin-top: 12px;
 }
 .search {
+    font-size: 15px;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -216,6 +217,8 @@ const summary = computed(() => {
     width: 22px;
 }
 .menu {
+    max-height: 75vh;
+    overflow: auto;
     width: var(--reka-combobox-trigger-width);
     font-size: 17px;
     text-align: left;

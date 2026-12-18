@@ -1,12 +1,8 @@
 :root {
-    --wave-animation: section-wave-drift 12s linear infinite;
-    --wave-primary: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 14'%3E%3Cpath d='M0 7C16 1 32 1 48 7S80 13 96 7' fill='none' stroke='black' stroke-width='1'/%3E%3C/svg%3E")
-        0 0 / 96px 14px repeat-x;
-    --wave-secondary: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 144 14'%3E%3Cpath d='M0 7C24 10 48 10 72 7S120 4 144 7' fill='none' stroke='black' stroke-opacity='.7' stroke-width='1'/%3E%3C/svg%3E")
-        0 0 / 144px 14px repeat-x;
     --serif: 'Songti SC', 'STSong', 'Noto Serif CJK SC', SimSun, serif;
     --accent-ink: #272215;
 }
+/* 渗透面板沿用相反主题的整套色值。 */
 :root,
 :root[data-theme='dark'] .dream {
     color-scheme: light;
@@ -31,6 +27,8 @@
     --alert: #ffab97;
     --accent: #efce7a;
 }
+
+/* 卡片版基础排版与表单控件。 */
 * {
     box-sizing: border-box;
 }
@@ -53,20 +51,22 @@ textarea {
     border: none;
 }
 input,
-select {
-    min-width: 0;
+select,
+.number-input {
     border: 1px solid var(--rule);
     border-radius: 2px;
     background: var(--sheet);
+}
+input,
+select {
+    min-width: 0;
     padding: 2px 5px;
 }
 option {
     background: var(--sheet);
 }
+/* 数字框结构由 NumberInput 提供，此处仅定义本版外观。 */
 .number-input {
-    border: 1px solid var(--rule);
-    border-radius: 2px;
-    background: var(--sheet);
     min-height: 26px;
 }
 button {
@@ -85,410 +85,14 @@ button:disabled {
 }
 h1,
 h2,
-h3,
 p {
     margin: 0;
 }
 h1,
-h2,
-.switch {
+h2 {
     font-family: var(--serif);
 }
 small {
     color: var(--muted);
     font: 13px system-ui;
-}
-.card-layout {
-    position: relative;
-    height: 100dvh;
-    min-height: 340px;
-    display: grid;
-    grid-template-columns: 92px minmax(0, 1fr) clamp(284px, 29vw, 380px);
-    grid-template-rows: auto minmax(0, 1fr);
-    --column-gap: clamp(12px, 2vw, 32px);
-    column-gap: var(--column-gap);
-}
-.card-layout nav,
-.moods,
-.card-layout aside {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-}
-.card-layout nav {
-    border-right: 1px solid var(--rule);
-    text-align: center;
-    align-items: center;
-}
-.card-layout .solar {
-    width: 20px;
-    height: 20px;
-}
-.card-layout .faces {
-    align-content: start;
-    padding: 18px 5px;
-    gap: 16px;
-}
-.card-layout .face > button:first-child,
-.card-layout .plus {
-    width: 78px;
-}
-.card-layout .face > button > span,
-.card-layout character,
-.card-layout .plus span {
-    width: 48px;
-    height: 52px;
-}
-.card-layout character {
-    background: #e4d8b6;
-    color: var(--accent-ink);
-    font-family: var(--serif);
-}
-.card-layout .face .infiltrating span {
-    box-shadow: 0 0 0 3px var(--alert);
-}
-.card-layout character:empty:before {
-    font-size: 24px;
-}
-.card-layout .actor-name {
-    font: 14px/1.5 system-ui;
-}
-.card-layout .face [aria-pressed='true'] .actor-name {
-    font-weight: bold;
-    color: var(--accent);
-}
-.card-layout .remove {
-    width: 22px;
-    height: 22px;
-    line-height: 18px;
-}
-.moods h2,
-.mood span {
-    display: flex;
-    align-items: center;
-}
-.moods .scroll {
-    /* 将滚动条移到栏间留白，保留心境网格的宽度。 */
-    margin-right: calc(var(--column-gap) / -2);
-    padding-right: calc(var(--column-gap) / 2);
-    overflow: auto;
-    min-height: 0;
-    scrollbar-width: thin;
-    scrollbar-color: var(--rule) transparent;
-}
-.moods h2 {
-    gap: 10px;
-    font-size: 18px;
-    margin: 11px 0 8px;
-}
-
-.moods h2::before {
-    content: '';
-    width: 8px;
-    height: 8px;
-    margin-left: 2px;
-    transform: rotate(45deg);
-    border: 1px solid var(--ink);
-    background: var(--gold);
-}
-.moods h2::after {
-    content: '';
-    height: 14px;
-    background: var(--rule);
-    flex: 1;
-    mask: var(--wave-primary), var(--wave-secondary);
-    animation: var(--wave-animation);
-}
-@keyframes section-wave-drift {
-    to {
-        mask-position:
-            -192px 0,
-            144px 0;
-    }
-}
-@media (prefers-reduced-motion: reduce) {
-    :root {
-        --wave-animation: none;
-    }
-}
-.grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(138px, 100%), 1fr));
-    gap: 8px;
-}
-.mood {
-    --slot-surface: #f1eacf;
-    --slot-ink: #31291e;
-    --slot-rule: #a79566;
-    --slot-muted: #63553a;
-    --slot-accent: #352c1e;
-    --slot-accent-ink: #fff4d3;
-}
-.mood.shade {
-    --slot-surface: #e3ce8d;
-    --slot-rule: #947c40;
-    --slot-muted: #514323;
-}
-[data-theme='dark'] .mood {
-    --slot-surface: #544626;
-    --slot-ink: #fff6d7;
-    --slot-rule: #a78c50;
-    --slot-muted: #ecdfb8;
-    --slot-accent: #f3dea0;
-    --slot-accent-ink: #392d12;
-}
-[data-theme='dark'] .mood.shade {
-    --slot-surface: #3b311b;
-    --slot-rule: #877242;
-}
-
-.mood {
-    min-height: 82px;
-    padding: 10px;
-    display: grid;
-    align-content: start;
-    gap: 10px;
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    border: 1px solid var(--slot-rule);
-    text-align: left;
-    overflow-wrap: anywhere;
-    background: var(--slot-surface);
-    color: var(--slot-ink);
-}
-.slot-number {
-    position: absolute;
-    left: -3px;
-    bottom: -14px;
-    font: 700 76px/1 var(--serif);
-    opacity: 0.1;
-    font-variant-numeric: tabular-nums;
-    pointer-events: none;
-    z-index: -1;
-}
-.mood span {
-    gap: 4px;
-    flex-wrap: wrap;
-    padding-bottom: 6px;
-    position: relative;
-}
-.mood b {
-    font: 700 17px/1.4 var(--serif);
-}
-.mood span::after {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    inset-inline: 0;
-    height: 1px;
-    background: var(--slot-rule);
-}
-.mood:not([data-state='0']) span::after {
-    height: 14px;
-    bottom: -6px;
-    mask: var(--wave-primary);
-    animation: var(--wave-animation);
-}
-.mood[data-state='2'] span::after {
-    mask: var(--wave-primary), var(--wave-secondary);
-}
-.mood small {
-    font-size: 12px;
-    margin-left: auto;
-    color: var(--slot-muted);
-}
-.mood:not([data-state='0']) small {
-    padding: 1px 4px;
-    border-radius: 2px;
-    color: var(--slot-accent-ink);
-    background: var(--slot-accent);
-}
-.mood p {
-    text-wrap: balance;
-    font-size: 13px;
-    line-height: 1.5;
-    color: var(--slot-muted);
-}
-.mood:disabled {
-    opacity: 1;
-}
-.dreaming .mood:disabled:not([aria-pressed='true']) {
-    opacity: 0.55;
-}
-.mood:focus-visible {
-    outline-color: var(--slot-ink);
-}
-.mood:hover:enabled {
-    color: var(--slot-ink);
-    border-color: var(--slot-ink);
-}
-.mood[aria-pressed='true']::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    background: rgb(255 211 58 / 76%);
-    pointer-events: none;
-}
-.mood[aria-pressed='true'] .slot-number {
-    z-index: 2;
-    color: #30230a;
-    opacity: 1;
-}
-.card-layout aside {
-    border-left: 1px solid var(--rule);
-    padding: clamp(14px, 1.7vw, 28px);
-    text-align: left;
-    gap: 14px;
-    overflow: auto;
-}
-.card-layout aside header {
-    width: 100%;
-}
-.card-layout .title {
-    color: var(--muted);
-    font-size: 14px;
-    letter-spacing: 0.1em;
-}
-.card-layout aside h1 {
-    font-size: 30px;
-}
-.card-layout .switch {
-    gap: clamp(16px, 2vw, 32px);
-}
-.card-layout .switch button {
-    font-size: 19px;
-}
-.card-layout :is(.tabs, .page, .notes, .checks) {
-    gap: 10px;
-}
-.card-layout :is(.text, .notes textarea, .journal p, .notes p, .pick) {
-    font-size: 15px;
-}
-.card-layout .journal p {
-    line-height: 1.9;
-}
-.card-layout .pick {
-    margin: 0;
-    padding: 9px 0;
-    border-bottom: 1px solid var(--rule);
-    flex: none;
-}
-.card-layout .pick strong {
-    font-size: 17px;
-}
-.card-layout .notes article {
-    border-bottom: 1px solid var(--rule);
-    padding: 8px 0;
-}
-
-.card-layout .gold {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    padding: 10px 14px;
-    font-weight: bold;
-    border-radius: 4px;
-}
-.card-layout .gold:not(.add) {
-    background: var(--gold);
-    color: var(--accent-ink);
-    border: 1px solid var(--accent-ink);
-}
-
-.card-layout .switch button[data-state='active'] {
-    border-color: var(--gold);
-}
-
-.secondary {
-    border-radius: 4px;
-    background-color: var(--accent);
-    width: 42px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--paper);
-}
-.secondary:hover {
-    background-color: var(--accent-ink);
-}
-
-.card-layout .notes textarea,
-.card-layout .dream textarea {
-    padding: 7px 9px;
-    border: 1px solid var(--rule);
-    border-radius: 2px;
-    background: var(--paper);
-}
-.card-layout .dream textarea {
-    background: var(--sheet);
-}
-.card-layout .notes textarea:focus {
-    border-color: var(--ink);
-}
-.card-layout .gold.add {
-    background: var(--ink);
-    color: var(--sheet);
-    border: 1px solid var(--ink);
-}
-
-.card-layout .popover {
-    max-height: min(480px, 85vh);
-}
-.card-layout .menu {
-    max-height: 75vh;
-    overflow: auto;
-}
-.card-layout .search {
-    font-size: 15px;
-}
-.empty {
-    margin: auto;
-    color: var(--muted);
-}
-@media (max-height: 540px) {
-    .card-layout aside {
-        gap: 7px;
-        padding: 10px 14px;
-    }
-    .card-layout aside h1 {
-        font-size: 22px;
-    }
-    .card-layout .notes .journal-actions {
-        margin-top: 4px;
-    }
-}
-@media (max-width: 800px) {
-    .card-layout {
-        grid-template-columns: 72px minmax(0, 1fr) 250px;
-        --column-gap: 10px;
-    }
-    .card-layout .face > button:first-child,
-    .card-layout .plus {
-        width: 60px;
-    }
-    .grid {
-        grid-template-columns: repeat(auto-fill, minmax(min(110px, 100%), 1fr));
-    }
-}
-@media (max-width: 570px) {
-    .card-layout {
-        grid-template-columns: 72px minmax(0, 1fr);
-        grid-template-rows: auto minmax(155px, 1fr) minmax(310px, 1.25fr);
-        min-height: 555px;
-    }
-    .card-layout nav {
-        grid-row: 2/4;
-    }
-    .moods .scroll {
-        margin-right: 0;
-    }
-    .card-layout aside {
-        grid-column: 2;
-    }
-    .card-layout .popover {
-        width: min(310px, 75vw);
-    }
 }

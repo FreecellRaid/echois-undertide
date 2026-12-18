@@ -46,3 +46,64 @@ watch(message, (text) => {
     </main>
 </template>
 <style src="./card.css"></style>
+
+<style scoped>
+.card-layout {
+    position: relative;
+    height: 100dvh;
+    min-height: 340px;
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr) clamp(284px, 29vw, 380px);
+    grid-template-rows: auto minmax(0, 1fr);
+    --column-gap: clamp(12px, 2vw, 32px);
+    column-gap: var(--column-gap);
+}
+nav,
+aside {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+nav {
+    border-right: 1px solid var(--rule);
+    text-align: center;
+    align-items: center;
+}
+aside {
+    border-left: 1px solid var(--rule);
+    padding: clamp(14px, 1.7vw, 28px);
+    text-align: left;
+    gap: 14px;
+    overflow: auto;
+}
+.empty {
+    margin: auto;
+    color: var(--muted);
+}
+@media (max-height: 540px) {
+    aside {
+        gap: 7px;
+        padding: 10px 14px;
+    }
+}
+/* 窄屏将手记移到心境下方，头像栏仍跨两行。 */
+@media (max-width: 800px) {
+    .card-layout {
+        grid-template-columns: 72px minmax(0, 1fr) 250px;
+        --column-gap: 10px;
+    }
+}
+@media (max-width: 570px) {
+    .card-layout {
+        grid-template-columns: 72px minmax(0, 1fr);
+        grid-template-rows: auto minmax(155px, 1fr) minmax(310px, 1.25fr);
+        min-height: 555px;
+    }
+    nav {
+        grid-row: 2/4;
+    }
+    aside {
+        grid-column: 2;
+    }
+}
+</style>

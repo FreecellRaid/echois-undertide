@@ -22,7 +22,19 @@
 }
 .journal-actions :slotted(.gold) {
     flex: 1;
-    width: auto;
     min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    text-align: right;
+    padding: 9px 22px;
+    font-weight: bold;
+    letter-spacing: 0.12em;
+}
+/* 新增和编辑碎片时，按钮颜色由手记组件指定。 */
+.journal-actions :slotted(.gold:not(.add)) {
+    border: 1px solid #544b2b;
+    background: var(--gold);
+    color: #242b28;
 }
 </style>

@@ -63,9 +63,6 @@ h1 {
     justify-content: center;
     gap: 6px;
 }
-.topbar .solar {
-    margin: 0;
-}
 .gauges {
     justify-self: end;
     gap: 18px;

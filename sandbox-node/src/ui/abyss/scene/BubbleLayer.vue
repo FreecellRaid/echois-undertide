@@ -37,7 +37,6 @@ button {
     position: absolute;
     display: grid;
     place-items: center;
-    color: #11282c;
 }
 .bubble {
     z-index: 6;

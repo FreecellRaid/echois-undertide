@@ -23,6 +23,9 @@ defineProps<{ title?: string; name: string; wetCount?: number }>();
     </header>
 </template>
 <style scoped>
+header {
+    width: 100%;
+}
 h2 {
     font-size: 2em;
     line-height: 1.25;

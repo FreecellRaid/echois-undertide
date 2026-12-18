@@ -100,6 +100,10 @@ h2 {
     overflow-wrap: anywhere;
 }
 textarea {
+    padding: 7px 9px;
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    background: var(--sheet);
     width: 100%;
     resize: none;
 }

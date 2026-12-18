@@ -77,9 +77,6 @@ const picks = computed(() =>
     </div>
 </template>
 <style scoped>
-.checks {
-    width: 100%;
-}
 .modifier {
     display: flex;
     align-items: center;
@@ -94,7 +91,7 @@ const picks = computed(() =>
     flex-direction: column;
 }
 .journal p {
-    font-size: 18px;
+    line-height: 1.9;
     margin-top: 15px;
     color: var(--muted);
 }
@@ -103,17 +100,17 @@ const picks = computed(() =>
     flex-direction: row-reverse;
     align-items: center;
     justify-content: space-between;
-    margin: 14px 0;
-    font-size: 17px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--rule);
+    flex: none;
     width: 100%;
     overflow-wrap: anywhere;
     text-align: left;
 }
 .pick strong {
-    font-size: 21px;
+    font-size: 17px;
 }
 .pick svg {
-    flex: none;
     margin: 0 0 0 8px;
 }
 .drift-enter-active {
@@ -128,8 +125,9 @@ const picks = computed(() =>
     transform: translateX(-70px);
 }
 .checks {
+    width: 100%;
     display: grid;
-    gap: 14px;
+    gap: 10px;
 }
 .checks .gold {
     overflow-wrap: anywhere;

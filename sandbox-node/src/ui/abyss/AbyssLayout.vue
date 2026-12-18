@@ -89,24 +89,20 @@ const dreaming = computed(
 }
 .rail,
 aside {
-    z-index: 1;
-    padding: 30px 0;
     display: flex;
     flex-direction: column;
-    align-items: end;
     min-height: 0;
 }
 
 .rail {
     position: relative;
     z-index: 12;
+    padding: 30px 0;
     align-items: center;
 }
 .tools {
     display: grid;
     gap: 14px;
-}
-.tools {
     padding-bottom: 24px;
     color: #fff0c7;
     border-bottom: 1px solid #fff0c780;
@@ -119,6 +115,8 @@ aside {
     color: white;
 }
 aside {
+    z-index: 1;
+    align-items: end;
     text-align: right;
     padding: 55px 42px 36px 0px;
     gap: 18px;

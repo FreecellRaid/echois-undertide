@@ -77,9 +77,6 @@ const picks = computed(() =>
     </div>
 </template>
 <style scoped>
-.checks {
-    width: 100%;
-}
 .modifier {
     justify-content: flex-end;
     display: flex;
@@ -130,15 +127,12 @@ const picks = computed(() =>
     transform: translateX(-70px);
 }
 .checks {
+    width: 100%;
     display: grid;
     gap: 14px;
 }
 .checks .gold {
-    text-align: right;
     overflow-wrap: anywhere;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
 }
 .journal small {
     margin-right: -0.08em;

@@ -25,23 +25,29 @@ const active = defineModel<string>({ required: true });
     min-height: 0;
     display: flex;
     flex-direction: column;
+}
+.tabs {
+    gap: 10px;
+}
+.page:not([hidden]) {
     gap: 18px;
 }
 .switch {
     width: 100%;
     display: flex;
-    gap: 32px;
+    gap: clamp(16px, 2vw, 32px);
+    font-family: var(--serif);
 }
 .switch button {
     padding: 0 0 6px;
-    font-size: 24px;
+    font-size: 19px;
     color: var(--muted);
     border-bottom: 2px solid transparent;
 }
 .switch button[data-state='active'] {
     font-weight: bold;
     color: var(--ink);
-    border-color: var(--accent);
+    border-color: var(--gold);
 }
 .switch small {
     letter-spacing: 0.05em;

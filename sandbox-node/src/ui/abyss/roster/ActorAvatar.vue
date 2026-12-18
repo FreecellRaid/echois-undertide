@@ -41,7 +41,7 @@ defineEmits(['select', 'remove']);
 </template>
 <style scoped>
 .face > button:first-child {
-    width: 96px;
+    width: var(--actor-width);
     overflow-wrap: anywhere;
     font-weight: 600;
 }
@@ -49,8 +49,8 @@ defineEmits(['select', 'remove']);
 character {
     display: grid;
     place-items: center;
-    width: 76px;
-    height: 84px;
+    width: var(--portrait-width);
+    height: var(--portrait-height);
     background: #ccd3c5;
     color: #242b28;
     overflow: hidden;
@@ -89,16 +89,13 @@ character:empty::before {
 .face {
     position: relative;
 }
-.add {
-    position: static;
-}
 .remove,
 .face i {
     position: absolute;
     border-radius: 50%;
-    background: var(--sheet);
 }
 .remove {
+    background: var(--sheet);
     right: 0;
     top: 0;
     width: 27px;

@@ -42,37 +42,28 @@ const adding = ref(false);
     </AnchoredPopover>
 </template>
 <style scoped>
+.plus {
+    width: var(--actor-width);
+}
 .plus span {
     display: grid;
     place-items: center;
-    width: 76px;
-    height: 84px;
-    background: #ccd3c5;
-    color: #242b28;
+    width: var(--portrait-width);
+    height: var(--portrait-height);
     overflow: hidden;
-}
-.plus span {
     margin: 6px auto 9px;
-    outline: 1px solid var(--rule);
+    outline: 1px dashed var(--rule);
     outline-offset: 3px;
+    background: color-mix(in srgb, var(--rule) 12%, transparent);
+    font-size: 36px;
     transition: transform 0.35s;
 }
 .plus:hover span {
     transform: rotate(4deg) translateY(-3px);
 }
-.plus {
-    width: 96px;
-}
-.plus span {
-    outline-style: dashed;
-    background: color-mix(in srgb, var(--rule) 12%, transparent);
-    color: inherit;
-    font-size: 36px;
-}
 .popover {
-    max-height: 480px;
+    max-height: min(480px, 85vh);
     width: 310px;
-
     overflow: auto;
     padding: 18px;
     margin: 0;
@@ -89,5 +80,10 @@ header {
     margin-top: 12px;
     font-size: 18px;
     color: var(--accent);
+}
+@media (max-width: 570px) {
+    .popover {
+        width: min(310px, 75vw);
+    }
 }
 </style>

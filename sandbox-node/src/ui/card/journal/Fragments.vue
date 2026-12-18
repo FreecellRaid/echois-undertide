@@ -122,14 +122,15 @@ async function submit() {
     flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 10px;
 }
 .entries {
     flex: 1;
     overflow: auto;
 }
 article {
-    padding: 12px 0;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--rule);
     display: flex;
     flex-direction: row-reverse;
     align-items: center;
@@ -139,17 +140,10 @@ article.selected {
     background: color-mix(in srgb, currentColor 10%, transparent);
     border-radius: 4px;
 }
-article svg {
-    margin: 0;
-}
-.cancel {
-    font-size: 15px;
-}
 .text {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     width: 100%;
-    font-size: 18px;
     text-align: left;
 }
 button.text:hover {
@@ -158,30 +152,36 @@ button.text:hover {
 }
 p {
     color: var(--muted);
-    font-size: 18px;
 }
 textarea {
     display: block;
     resize: none;
     width: 100%;
-    font: inherit;
-    font-size: 18px;
-    color: inherit;
-    padding: 6px 0;
-    border: 0;
-    border-bottom: 1px solid var(--rule);
+    padding: 7px 9px;
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    background: var(--paper);
 }
 textarea:focus {
     outline: none;
-    border-color: var(--accent);
+    border-color: var(--ink);
 }
 .journal-actions {
     margin-top: 14px;
 }
-.add,
+.gold.add {
+    background: var(--ink);
+    color: var(--sheet);
+    border: 1px solid var(--ink);
+}
 .add:hover:not(:disabled) {
     background: #94d5ca;
     color: #123e40;
     border-color: #386b68;
+}
+@media (max-height: 540px) {
+    .journal-actions {
+        margin-top: 4px;
+    }
 }
 </style>
