@@ -1,4 +1,5 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
@@ -30,7 +31,10 @@ for (const name of process.argv.length > 2 ? process.argv.slice(2) : names) {
     const bytes = Buffer.byteLength(script);
     if (bytes > 10 * 1024) throw new Error(name + " 超出回声岛的脚本大小限制");
     new Function("cmdArgs", "character", "getAttr", "roll", "defineJudge", script);
-    await mkdir(new URL("dist/", project), { recursive: true });
-    await writeFile(new URL(config.entry, project), script);
+    const file = process.env.UNDERTIDE_STAGE
+        ? join(process.env.UNDERTIDE_STAGE, name, config.entry)
+        : fileURLToPath(new URL("../dist/" + name + ".js", import.meta.url));
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, script);
     console.log(name, bytes, "/ 10240 B");
 }

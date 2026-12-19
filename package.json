@@ -22,7 +22,7 @@
         "verify:template": "pnpm run build:template",
         "verify:scripts": "node scripts/build.mjs tide wind dry",
         "verify:frames": "node scripts/build.mjs card abyss",
-        "verify": "pnpm run format:check && pnpm run build && node --experimental-strip-types --test test/game.test.mjs sandbox-node/test/integration.test.mjs",
+        "verify": "pnpm run format:check && pnpm run build && node --experimental-strip-types --test test/game.test.mjs test/push.test.mjs sandbox-node/test/integration.test.mjs",
         "format": "prettier --write packages/core rulescript/**/*.ts rulescript/*.ts rulescript/*.mjs scripts test",
         "format:check": "prettier --check packages/core rulescript/**/*.ts rulescript/*.ts rulescript/*.mjs scripts test",
         "push:template": "pnpm run build:template && node scripts/push.mjs template",

@@ -71,7 +71,8 @@ export default defineConfig(({ mode, command }) => {
         ],
         build: {
             cssMinify: true,
-            outDir: abyss ? 'abyss/build' : 'build',
+            outDir: abyss ? '../dist/.build/abyss' : '../dist/.build/card',
+            emptyOutDir: false,
             lib: {
                 entry: 'src/main.ts',
                 name: 'EchoisFrame',

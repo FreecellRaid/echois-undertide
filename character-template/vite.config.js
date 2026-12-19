@@ -18,11 +18,7 @@ export default defineConfig({
             load(id) {
                 if (id !== runtimeId) return;
                 const bindings = Object.keys(vueExports)
-                    .filter(
-                        (name) =>
-                            /^[a-zA-Z_$][\w$]*$/.test(name) &&
-                            name !== "default",
-                    )
+                    .filter((name) => /^[a-zA-Z_$][\w$]*$/.test(name) && name !== "default")
                     .map((name) => `export const ${name} = runtime.${name};`)
                     .join("\n");
                 return `const runtime = window.Vue;
@@ -35,5 +31,5 @@ ${bindings}`;
         },
         viteSingleFile(),
     ],
-    build: { modulePreload: false },
+    build: { modulePreload: false, outDir: "../dist/.build/template", emptyOutDir: false },
 });

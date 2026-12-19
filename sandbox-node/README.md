@@ -26,7 +26,7 @@
 | [简版](echois.json) | `pnpm build:card` | `dist/card.html` | `pnpm push:card` |
 | [深海手记](abyss/echois.json) | `pnpm build:abyss` | `dist/abyss.html` | `pnpm push:abyss` |
 
-Vite 将压缩后的 CSS 内联到各作品目录的 `build/index.html`，官方 CLI 再内联 JS 生成各自的 `dist/index.html`。验证通过后，构建脚本将单文件写入仓库根目录的 `dist/`。直接调用 CLI 会读取上次生成的入口。使用表中的发布命令会重新构建对应版本。两版绑定独立，发布作品不会迁移已有沙盒的局部变量。
+Vite 在根目录 `dist/.build/` 的临时项目中内联 CSS，官方 CLI 通过 `frame build --out` 内联 JS。验证通过后单文件移入根目录 `dist/`。发布时按原作品配置将该单文件放入临时项目的 `build/index.html`。使用表中的发布命令会重新构建对应版本。两版绑定独立，发布作品不会迁移已有沙盒的局部变量。
 
 ### 作品与凭据
 
