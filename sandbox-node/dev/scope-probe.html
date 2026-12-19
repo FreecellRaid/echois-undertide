@@ -1,0 +1,217 @@
+<!-- 源代码 https://github.com/FreecellRaid/echois-undertide/blob/main/sandbox-node/dev/scope-probe.html -->
+<!doctype html>
+<html lang="zh-CN">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="ei-design-size" content="800x480" />
+    <title>普通沙盒变量订阅对照</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 16px;
+            background: #102334;
+            color: #ecf7ff;
+            font: 16px/1.5 system-ui;
+        }
+        h1 {
+            font-size: 21px;
+            margin: 0;
+        }
+        p {
+            margin: 6px 0;
+            color: #9adad2;
+        }
+        button {
+            cursor: pointer;
+            background: #156765;
+            color: inherit;
+            border: 1px solid #53738b;
+            border-radius: 6px;
+            padding: 7px;
+            font: inherit;
+        }
+        button:disabled {
+            opacity: 0.5;
+        }
+        table {
+            width: 100%;
+            margin: 10px 0;
+            background: #19364b;
+            border-radius: 8px;
+            text-align: center;
+            table-layout: fixed;
+        }
+        td {
+            color: #73efd8;
+            overflow-wrap: anywhere;
+        }
+        th,
+        td {
+            padding: 4px;
+        }
+        pre {
+            background: #091b2a;
+            padding: 10px;
+            height: 140px;
+            overflow: auto;
+            white-space: pre-wrap;
+            margin: 6px 0;
+            font: 14px/1.6 monospace;
+        }
+    </style>
+    <h1>普通沙盒变量订阅对照 · scope</h1>
+    <p>仅写入「潮汐订阅对照表」的测试数据。每次操作后等回调稳定，再手动回读。</p>
+    <button id="init" disabled>① 准备测试表</button>
+    <button id="whole" disabled>② 整表替换</button>
+    <button id="cell" disabled>③ 单格修改</button>
+    <button id="read" disabled>手动回读</button>
+    <table>
+        <tr>
+            <th>写入方式</th>
+            <th>整表订阅</th>
+            <th>行号订阅</th>
+            <th>简称订阅</th>
+        </tr>
+        <tr>
+            <th>整表替换</th>
+            <td id="whole0">—</td>
+            <td id="whole1">—</td>
+            <td id="whole2">—</td>
+        </tr>
+        <tr>
+            <th>单格修改</th>
+            <td id="cell0">—</td>
+            <td id="cell1">—</td>
+            <td id="cell2">—</td>
+        </tr>
+    </table>
+    <div id="status">等待 EI 就绪…</div>
+    <pre id="log" aria-live="polite"></pre>
+    <p>两次写入都只切换第一行状态。计数按最近一次点击的写入方式分组，日志最新在上。</p>
+    <script>
+        const el = (id) => document.getElementById(id);
+        const base = '潮汐订阅对照表';
+        const paths = [base, base + '.1.状态', base + '.衣柜.状态'];
+        const labels = ['整表', '行号', '简称'];
+        const rows = (state) => [
+            { 简称: '衣柜', 心境: '订阅对照一', 区域: '潮汐池', 面向: '亮面', 状态: state },
+            { 简称: '门外', 心境: '订阅对照二', 区域: '潮汐池', 面向: '暗面', 状态: '正常' },
+        ];
+        let mode = '',
+            ready = false,
+            counts = [];
+        function log(text) {
+            el('log').textContent = (
+                new Date().toTimeString().slice(0, 8) +
+                '  ' +
+                text +
+                '\n' +
+                el('log').textContent
+            )
+                .split('\n')
+                .slice(0, 70)
+                .join('\n');
+        }
+        function describe(v) {
+            let data = v;
+            if (typeof v === 'string') {
+                if (v.startsWith('[object Object]')) return '对象占位串';
+                try {
+                    data = JSON.parse(v);
+                } catch {}
+            }
+            if (Array.isArray(data))
+                return (
+                    (typeof v === 'string' ? 'JSON' : '数组') +
+                    ' ' +
+                    data.length +
+                    ' 行 · ' +
+                    data[0]?.状态
+                );
+            return typeof v + ' ' + String(v).slice(0, 32);
+        }
+        async function sample() {
+            const values = await Promise.allSettled(paths.map((path) => EI.read(path, 'scope')));
+            const text = values
+                .map(
+                    (r, i) =>
+                        labels[i] +
+                        ' ' +
+                        (r.status === 'fulfilled' ? describe(r.value) : '读取失败'),
+                )
+                .join(' ｜ ');
+            el('status').textContent = text;
+            log('回读  ' + text);
+        }
+        async function prepare() {
+            const existing = await EI.read(base, 'scope');
+            if (existing == null || existing === '未知变量' || existing === '??') {
+                await EI.assign(base, rows('正常'), 'scope');
+            } else {
+                const marker = await EI.read(base + '.1.心境', 'scope');
+                if (marker !== '订阅对照一')
+                    throw Error('已有同名变量，已停止。请使用空白测试沙盒。');
+            }
+            const offs = [];
+            try {
+                paths.forEach((path, i) => {
+                    offs.push(
+                        EI.subscribe(
+                            path,
+                            (v) => {
+                                const text = describe(v);
+                                if (mode) el(mode + i).textContent = ++counts[i] + ' 次 · ' + text;
+                                log('回调  ' + labels[i] + '  ' + text);
+                            },
+                            'scope',
+                        ),
+                    );
+                });
+            } catch (e) {
+                offs.forEach((off) => off());
+                throw e;
+            }
+            ready = true;
+            log('订阅就绪，初始化不计数');
+        }
+        async function write(kind) {
+            const current = await EI.read(paths[1], 'scope');
+            if (!['正常', '湿格'].includes(current)) throw Error('第一行状态异常，停止写入');
+            const next = current === '正常' ? '湿格' : '正常';
+            mode = kind;
+            counts = [0, 0, 0];
+            for (let i = 0; i < 3; i++) el(mode + i).textContent = '0 次';
+            const title = kind === 'whole' ? '整表替换' : '单格修改';
+            log(title + '  ' + current + ' → ' + next);
+            if (kind === 'whole') await EI.assign(base, rows(next), 'scope');
+            else await EI.assign(paths[1], next, 'scope');
+            log(title + '已确认');
+        }
+        function buttons(busy) {
+            el('init').disabled = busy || ready;
+            for (const key of ['whole', 'cell', 'read']) el(key).disabled = busy || !ready;
+        }
+        async function run(kind) {
+            buttons(true);
+            try {
+                if (kind === 'init') await prepare();
+                else if (kind !== 'read') await write(kind);
+                await sample();
+            } catch (e) {
+                if (kind === 'whole' || kind === 'cell') {
+                    mode = '';
+                    for (let i = 0; i < 3; i++) el(kind + i).textContent = '写入失败';
+                }
+                el('status').textContent = e.message;
+                log('错误  ' + (e.code || '') + ' ' + e.message);
+            } finally {
+                buttons(false);
+            }
+        }
+        for (const key of ['init', 'whole', 'cell', 'read']) el(key).onclick = () => run(key);
+        EI.ready.then(() => {
+            buttons(false);
+            el('status').textContent = '请在独立测试沙盒点击准备，写入操作请间隔至少 2 秒。';
+        });
+    </script>
+</html>
