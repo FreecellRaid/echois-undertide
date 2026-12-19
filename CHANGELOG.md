@@ -1,5 +1,18 @@
 # 更新记录
 
+## 2026-12-19 · 独立构建与推送验证
+
+六个作品分别构建并推送，回读确认绑定、revision 和代码与本地一致。角色卡和三条指令仅保存当前稿。两版沙盒沿用原版本。
+
+| 作品 | 原稿 ID 或 versionId | revision |
+| --- | --- | --- |
+| 角色卡 | `BlK6aL5HqQ` | `421f87c11a9cd60aa79daa9259b5269ef2edc572bacc8da66c11076046c2e32e` |
+| .tide | `w2czaSt5an` | `49d6f8805087af846fd30c3390a26021af89d0cb8096356f37f3f08a07aea8a3` |
+| .wind | `2IBLRPbYzA` | `65df74fa0ab94aa29fd38e1728810ac9e1fabaa2628c971b6bbd6a83cd995739` |
+| .dry | `yjMGQu0271` | `cf5428036a5ce0e38e53f9e2013778a84415516cdcb6e9047ed487518ae50ea6` |
+| 简版 v2 | `MeykkOsvyw` | `21` |
+| 深海手记 v1 | `OQgIxzo8D2` | `39` |
+
 ## 2026-12-19 · 角色变量重构
 
 - 创建器、三条聊天指令和两版沙盒共用 pnpm workspace、依赖版本表和心境规则。
