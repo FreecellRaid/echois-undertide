@@ -604,3 +604,46 @@ test('旧名单未重建时不初始化成默认公开', async () => {
     await assert.rejects(createPanel(ei), /重建角色可见范围/);
     assert.equal(data.has('角色可见范围'), false);
 });
+
+test('每次打开添加角色都更新候选，保留名单草稿并忽略上一次打开的迟到结果', async () => {
+    const { ref } = await import('vue');
+    const { useSettings } = await import('../src/ui/card/settings/useSettings.ts');
+    const { ei, data } = fixture();
+    ei.me = 'GM';
+    const panel = await createPanel(ei);
+    const view = {
+        ...panel,
+        host: ei,
+        gm: ref(true),
+        name: ref('甲'),
+        viewer: ref('GM'),
+        message: ref(''),
+    };
+    const settings = useSettings(view);
+    await settings.toggle();
+    settings.setRoster(['甲']);
+    settings.setRule(['甲']);
+    const { adding, draft } = settings;
+    const delayed = Promise.withResolvers();
+    const old = await panel.scopeSettings();
+    view.scopeSettings = () => delayed.promise;
+    adding.value = true;
+    adding.value = false;
+    view.scopeSettings = panel.scopeSettings;
+    data.set('角色.玩家', ['甲', '乙', '丙']);
+    adding.value = true;
+    await new Promise(setImmediate);
+    delayed.resolve(old);
+    await new Promise(setImmediate);
+    assert.deepEqual(draft.value.available, ['甲', '乙', '丙']);
+    assert.deepEqual(draft.value.config, { room: ['甲'], viewers: { 甲: ['甲'] } });
+    adding.value = false;
+    data.set('角色.玩家', ['甲', '丙', '丁']);
+    adding.value = true;
+    await new Promise(setImmediate);
+    assert.deepEqual(draft.value.available, ['甲', '丙', '丁']);
+    settings.reset();
+    assert.deepEqual(settings.roster.value, ['甲', '丙', '丁']);
+    assert.equal(settings.dirty.value, false);
+    panel.dispose();
+});

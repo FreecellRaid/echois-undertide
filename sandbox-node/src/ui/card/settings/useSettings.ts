@@ -1,3 +1,4 @@
+import { useActorPicker } from '../../../composables/useActorPicker.ts';
 import { computed, ref, watch } from 'vue';
 import type { PanelView } from '../../../composables/panel.ts';
 import { changeRule, ruleFor, visibleNames } from '../../../domain/scope.ts';
@@ -126,6 +127,7 @@ export function useSettings(view: PanelView) {
         }
     }
     return {
+        ...useActorPicker(view, draft, () => original),
         draft,
         admin,
         editing: admin,

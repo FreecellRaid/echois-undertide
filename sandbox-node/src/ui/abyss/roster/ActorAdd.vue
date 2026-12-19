@@ -2,13 +2,12 @@
 import labels from '../../../resources/labels.json' with { type: 'json' };
 
 import type { Settings } from '../settings/useSettings.ts';
-import { ref } from 'vue';
 import { shape } from '../../shared/avatar.ts';
 import ActorPicker from '../components/ActorPicker.vue';
 import AnchoredPopover from '../components/AnchoredPopover.vue';
 const props = defineProps<{ settings: Settings }>();
 const { draft, roster, saving, setRoster } = props.settings;
-const adding = ref(false);
+const { adding, loading, rosterError } = props.settings;
 </script>
 <template>
     <AnchoredPopover v-if="draft" v-model:open="adding" :label="labels.roomActors">
@@ -17,7 +16,12 @@ const adding = ref(false);
                 <span :style="{ borderRadius: shape(labels.addActor) }">＋</span>
             </button>
         </template>
+        <div v-if="loading || rosterError" class="popover" role="status">
+            {{ rosterError || labels.loading }}
+            <button :aria-label="labels.close" @click="adding = false">×</button>
+        </div>
         <ActorPicker
+            v-else
             class="popover"
             embedded
             :disabled="saving"

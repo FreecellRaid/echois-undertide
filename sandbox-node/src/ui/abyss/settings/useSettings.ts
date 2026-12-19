@@ -1,3 +1,4 @@
+import { useActorPicker } from '../../../composables/useActorPicker.ts';
 import { defaultQuality, type Quality } from '../scene/waterMotion.ts';
 import { ref, computed, watch } from 'vue';
 import { portraitRow } from '../../../platform/settings.ts';
@@ -211,6 +212,22 @@ export function useSettings(view: PanelView, display: { speed: Ref<number>; ligh
         }
     }
     return {
+        ...useActorPicker(
+            view,
+            adminDraft,
+            () => original,
+            (current, baseline) => {
+                for (const actor of current.available) {
+                    if (current.rows.some((r) => r.actor === actor)) continue;
+                    const row = {
+                        ...portraitRow(actor),
+                        ...portraits.rows.value.find((r) => r.actor === actor),
+                    };
+                    baseline.rows.push(row);
+                    current.rows.push({ ...row });
+                }
+            },
+        ),
         draft,
         effective,
         reduceQuality,
