@@ -1,5 +1,5 @@
 packages:
-    - char-temple
+    - character-template
     - rulescript
     - sandbox-node
     - packages/*

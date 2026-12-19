@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 export const works = {
-    template: { group: "template", dir: "char-temple" },
+    template: { group: "template", dir: "character-template" },
     tide: { group: "script", dir: "rulescript/tide" },
     wind: { group: "script", dir: "rulescript/wind" },
     dry: { group: "script", dir: "rulescript/dry" },

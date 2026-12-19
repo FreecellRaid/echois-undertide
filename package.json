@@ -7,10 +7,10 @@
     },
     "scripts": {
         "echois": "echois",
-        "dev:template": "pnpm --dir char-temple dev",
+        "dev:template": "pnpm --dir character-template dev",
         "dev:card": "pnpm --dir sandbox-node dev",
         "dev:abyss": "pnpm --dir sandbox-node dev:abyss",
-        "verify:template": "pnpm --dir char-temple build && echois template lint char-temple",
+        "verify:template": "pnpm --dir character-template build && echois template lint character-template",
         "verify:scripts": "pnpm --dir rulescript run verify",
         "verify:frames": "pnpm --dir sandbox-node run verify",
         "format:check": "prettier --check packages/core rulescript/**/*.ts rulescript/*.ts rulescript/*.mjs scripts test",

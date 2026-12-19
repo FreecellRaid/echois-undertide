@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { commands } from "./commands.mjs";
-import { initial, evaluate, payload } from "../char-temple/src/model.ts";
+import { initial, evaluate, payload } from "../character-template/src/model.ts";
 import { createPanel } from "../sandbox-node/src/panel.ts";
 import preset from "../data/character_preset.json" with { type: "json" };
 

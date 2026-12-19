@@ -4,7 +4,7 @@
 
 | 任务                     | 实现与说明                                                                                                                                               | 从仓库根目录验证       |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
-| 建卡、预设、草稿         | [角色卡约定](README.md#角色卡与数据) · [model.ts](char-temple/src/model.ts)                                                                              | `pnpm verify:template` |
+| 建卡、预设、草稿         | [角色卡约定](README.md#角色卡与数据) · [model.ts](character-template/src/model.ts)                                                                       | `pnpm verify:template` |
 | 检定、风干、晾干         | [参数及用法](rulescript/README.md) · [共用状态](rulescript/mood-state.ts)                                                                                | `pnpm test`            |
 | 简版、深海手记、房间同步 | 先读[运行约束](sandbox-node/README.md#运行环境与开发约束)和[构建与发布](sandbox-node/README.md#构建与发布) · [源码导航](sandbox-node/README.md#源码导航) | `pnpm verify:frames`   |
 
