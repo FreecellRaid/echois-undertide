@@ -69,3 +69,23 @@ test("整表按序列化长度校验", () => {
     d.pool.forEach((s, i) => (s.text = '"'.repeat(48) + i));
     assert.throws(() => build(d), /2048/);
 });
+
+test("试传索引按最终行号生成，取消后不影响角色卡或草稿", () => {
+    const d = draft();
+    d.pool[0].alias = "";
+    d.growth[2].alias = "糖1";
+    const trial = () => structuredClone(payload(preset, d, evaluate(preset, d), true));
+    const first = trial();
+    const { 心境索引, ...scope } = first.scope;
+    assert.equal(心境索引.橘子糖0, 1);
+    assert.equal(心境索引.糖12, 13);
+    assert.equal(Object.keys(心境索引).length, 13);
+    assert.deepEqual(scope, build(d).scope);
+    assert.deepEqual(first.creatorState, d);
+    d.pool[0].alias = "换名";
+    d.growth[2].alias = "";
+    assert.deepEqual(
+        trial().scope.心境索引,
+        Object.fromEntries(build(d).scope.心境表.map((row, i) => [row.简称, i + 1])),
+    );
+});

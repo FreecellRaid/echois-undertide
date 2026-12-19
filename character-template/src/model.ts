@@ -192,8 +192,12 @@ function payload(
     preset: Preset,
     state: State,
     result: ReturnType<typeof evaluate>,
+    includeMoodIndex = false,
 ) {
-    const scope: Record<string, string | number | Record<string, string>[]> = {
+    const scope: Record<
+        string,
+        string | number | Record<string, string>[] | Record<string, number>
+    > = {
         版本: preset.version,
     };
     for (const key of profileKeys) {
@@ -204,6 +208,12 @@ function payload(
     }
     if (result.errors.length) throw new Error(result.errors.join("；"));
     scope.心境表 = result.table;
+    // 试验平台能否接收对象。按最终表格编号，跳过空槽并使用去重后的简称。
+    if (includeMoodIndex) {
+        scope.心境索引 = Object.fromEntries(
+            result.table.map((row, i) => [row.简称, i + 1]),
+        );
+    }
     scope.渗透豁免 = result.rows
         .filter((row) => row.moodState === 3)
         .map((row) => row.alias)

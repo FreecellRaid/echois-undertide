@@ -24,6 +24,7 @@ import { usePlatform, useCreatorData } from "./platform";
 const state = ref<State>();
 const undo = reactive<Partial<Record<Zone, Slot[]>>>({});
 const message = ref("");
+const includeMoodIndex = ref(false);
 const pickerOpen = ref(false);
 const activeSlot = ref({ zone: "pool" as Zone, index: 0 });
 const pickerTrigger = shallowRef<HTMLElement>();
@@ -49,6 +50,7 @@ function snapshot(state: State): State {
 }
 
 const platform = usePlatform((data) => {
+    includeMoodIndex.value = false;
     if (!preset.value) {
         pendingDraft = data;
         return;
@@ -133,7 +135,12 @@ function submit() {
         message.value = errors.join("；");
         return;
     }
-    const card = payload(config, snapshot(current), evaluation);
+    const card = payload(
+        config,
+        snapshot(current),
+        evaluation,
+        includeMoodIndex.value,
+    );
     if (new TextEncoder().encode(JSON.stringify(card)).length > 100000) {
         message.value = "角色数据大小超过回声岛限制，请缩短人物描述";
         return;
@@ -141,7 +148,9 @@ function submit() {
     if (platform.embedded) {
         platform.save(card.creatorState);
         platform.submit(card);
-        message.value = "角色卡已发送至回声岛";
+        message.value = includeMoodIndex.value
+            ? "已发送含心境索引的角色卡，请在回声岛确认是否保存成功"
+            : "角色卡已发送至回声岛";
     } else message.value = "本地校验通过，在回声岛角色模板中打开即可提交";
 }
 </script>
@@ -189,7 +198,20 @@ function submit() {
                 @undo="undoDraw(zone)"
             />
             <footer class="anchor-submission" tabindex="-1">
-                <p class="submit-message" role="status">{{ message }}</p>
+                <div class="submit-info">
+                    <label>
+                        <input
+                            v-model="includeMoodIndex"
+                            type="checkbox"
+                            @change="message = ''"
+                        />
+                        试传心境索引
+                    </label>
+                    <small v-if="includeMoodIndex">
+                        附带简称和行号。若平台拒收，请取消勾选后再提交。
+                    </small>
+                    <p role="status">{{ message }}</p>
+                </div>
                 <button class="submit-button" @click="submit">
                     <CheckCircleIcon aria-hidden="true" />提交角色卡
                 </button>
@@ -250,7 +272,20 @@ footer::after {
     justify-content: center;
     gap: 12px;
 }
-.submit-message {
+.submit-info label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+}
+.submit-info input {
+    width: auto;
+    accent-color: var(--ink);
+}
+.submit-info p {
+    margin: 0;
+}
+.submit-info {
     min-width: 0;
     margin: 0 0 10px;
     white-space: pre-line;
