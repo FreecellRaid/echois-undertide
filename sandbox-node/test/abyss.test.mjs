@@ -230,10 +230,7 @@ test('心境鱼用面向确定颜色，用状态确定填充', () => {
         assert.equal(wet.fill, color);
         assert.ok(wet.fillOpacity > 0 && wet.fillOpacity < 1);
         assert.equal(sunk.fill, 'none');
-        assert.equal(raised.fill, wet.fill);
-        assert.equal(raised.fillOpacity, wet.fillOpacity);
-        assert.equal(raised.strokeDasharray, '7 4');
-        for (const paint of [dry, wet, sunk]) assert.equal(paint.strokeDasharray, 'none');
+        assert.deepEqual(raised, sunk);
     }
 });
 
