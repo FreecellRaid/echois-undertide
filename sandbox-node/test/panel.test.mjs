@@ -684,7 +684,10 @@ test('整表占位串不变时，按行通知检定和风干，多格与豁免�
     update('角色.甲.渗透豁免', '一');
     t.mock.timers.tick(20);
     assert.equal(updates, 3);
-    assert.deepEqual((await panel.character()).wet, []);
+    const exempt = await panel.character();
+    assert.deepEqual(exempt.wet, []);
+    assert.equal(exempt.moods[0].state, 3);
+    assert.equal(exempt.moods[3].state, 1);
     assert.deepEqual(messages, []);
     const previous = listeners.get(base + '.1.状态');
     previous();

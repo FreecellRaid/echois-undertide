@@ -229,6 +229,13 @@ h2::after,
     color: var(--slot-accent-ink);
     background: var(--slot-accent);
 }
+.mood[data-state='3'] small {
+    padding: 0 2px;
+    border: 1px dashed currentColor;
+    color: var(--slot-ink);
+    background: transparent;
+    white-space: nowrap;
+}
 .mood p {
     text-wrap: balance;
     font-size: 13px;

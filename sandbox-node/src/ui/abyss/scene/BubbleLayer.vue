@@ -5,7 +5,7 @@ import WaveRing from './WaveRing.vue';
 import { scatterBubbles, bubbleStyle } from './geometry.ts';
 import { describe } from './interaction.ts';
 const props = defineProps<{ moods: Mood[]; selected: string[] }>();
-const emit = defineEmits<{ hover: [text: string | null]; choose: [m: Mood, event: MouseEvent] }>();
+const emit = defineEmits<{ hover: [alias: string | null]; choose: [m: Mood, event: MouseEvent] }>();
 const bubbles = computed(() =>
     scatterBubbles(props.moods.filter((m) => m.region === 'growth')).map((m) => ({
         ...m,
@@ -22,9 +22,9 @@ const bubbles = computed(() =>
         :aria-pressed="selected.includes(m.alias)"
         :class="{ hollow: m.state }"
         :style="{ left: m.x + 'px', top: `calc(${m.y}px + (100% - 900px) * 0.2)`, ...m.drift }"
-        @mouseenter="emit('hover', describe(m))"
+        @mouseenter="emit('hover', m.alias)"
         @mouseleave="emit('hover', null)"
-        @focus="emit('hover', describe(m))"
+        @focus="emit('hover', m.alias)"
         @blur="emit('hover', null)"
         @click="emit('choose', m, $event)"
     >

@@ -37,7 +37,9 @@ const picks = computed(() =>
             <button v-for="m in picks" :key="m.alias" class="pick" @click="toggleMood(m.alias)">
                 <Solar icon="close-circle" />
                 <div>
-                    <small v-if="m.state === 1 || m.state === 3">{{ labels.damp }}　</small>
+                    <small v-if="m.state === 1 || m.state === 3"
+                        >{{ m.state === 3 ? labels.exemptWet : labels.damp }}　</small
+                    >
                     <strong>{{ m.alias }}</strong>
                     <br />
                     {{ m.text }}

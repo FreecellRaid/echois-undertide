@@ -1,5 +1,6 @@
 import { frameMonitor, paintMotion } from '../src/ui/abyss/scene/waterMotion.ts';
 import test from 'node:test';
+import { describe } from '../src/ui/abyss/scene/interaction.ts';
 import { fitViewport } from '../src/ui/abyss/useViewport.ts';
 import {
     orbit,
@@ -209,6 +210,14 @@ test('左侧裂缝从画布最左端延伸，海域右缘与顶部垂直对齐',
     );
 });
 
+test('心境鱼提示随豁免标记更新，恢复普通湿格时移除豁免提示', () => {
+    const mood = { alias: '拾贝', aspect: '暗', text: '海浪遗落的贝壳', state: 3 };
+    assert.match(describe(mood), /\*潮湿/);
+    const ordinary = describe({ ...mood, state: 1 });
+    assert.match(ordinary, /湿格/);
+    assert.doesNotMatch(ordinary, /\*潮湿/);
+});
+
 test('心境鱼用面向确定颜色，用状态确定填充', () => {
     for (const [aspect, color] of [
         ['亮', fishConfig.lightColor],
@@ -221,7 +230,10 @@ test('心境鱼用面向确定颜色，用状态确定填充', () => {
         assert.equal(wet.fill, color);
         assert.ok(wet.fillOpacity > 0 && wet.fillOpacity < 1);
         assert.equal(sunk.fill, 'none');
-        assert.deepEqual(raised, wet);
+        assert.equal(raised.fill, wet.fill);
+        assert.equal(raised.fillOpacity, wet.fillOpacity);
+        assert.equal(raised.strokeDasharray, '7 4');
+        for (const paint of [dry, wet, sunk]) assert.equal(paint.strokeDasharray, 'none');
     }
 });
 

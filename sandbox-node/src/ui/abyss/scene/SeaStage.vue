@@ -33,6 +33,10 @@ const view = usePanelView();
 const { selected: selection, toggleMood, canAct, busy } = view;
 const selected = computed(() => (props.settings ? [] : selection.value));
 const hover = ref<string | null>(null);
+const hoveredMood = computed(() => card.value?.moods.find((m) => m.alias === hover.value));
+watch(hoveredMood, (m) => {
+    if (!m) hover.value = null;
+});
 const cracks = ref<InstanceType<typeof CrackLayer>>();
 const sourceX = computed(
     () =>
@@ -150,9 +154,9 @@ async function choose(m: Mood, click: MouseEvent) {
                 :aria-label="describe(m)"
                 :aria-pressed="selected.includes(m.alias)"
                 :style="{ '--pulse': m.speed + 's' }"
-                @mouseenter="hover = describe(m)"
+                @mouseenter="hover = m.alias"
                 @mouseleave="hover = null"
-                @focus="hover = describe(m)"
+                @focus="hover = m.alias"
                 @blur="hover = null"
                 @click="choose(m, $event)"
             >
@@ -168,7 +172,7 @@ async function choose(m: Mood, click: MouseEvent) {
                 @hover="hover = $event"
                 @choose="choose"
             />
-            <SceneHint v-if="hover">{{ hover }}</SceneHint>
+            <SceneHint v-if="hoveredMood">{{ describe(hoveredMood) }}</SceneHint>
         </template>
     </div>
 </template>

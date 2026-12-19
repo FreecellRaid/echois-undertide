@@ -17,6 +17,7 @@ export function fishPaint({ aspect, state }: Pick<Mood, 'aspect' | 'state'>) {
     const stroke = aspect === fields.dark ? fishConfig.darkColor : fishConfig.lightColor;
     return {
         stroke,
+        strokeDasharray: state === 3 ? '7 4' : 'none',
         fill: state !== 2 ? stroke : 'none',
         fillOpacity: state === 1 || state === 3 ? fishConfig.wetOpacity : 1,
     };
