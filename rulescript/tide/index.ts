@@ -10,7 +10,8 @@ export default function run() {
         throw new Error("最多三个心境、一项骰数修正和一个额外湿格");
     }
 
-    const moods = readMoods();
+    const inputs: string[] = [];
+    let quantity: number | undefined;
     const selected = new Set<Mood>();
     let modifier: number | undefined;
     let extraMood: Mood | undefined;
@@ -25,6 +26,22 @@ export default function run() {
             continue;
         }
 
+        if (/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(token)) {
+            if (quantity !== undefined || !/^[0-3]$/.test(token))
+                throw new Error("请指定一个心境数量（0 到 3）");
+            quantity = Number(token);
+        } else inputs.push(token);
+    }
+
+    if (
+        quantity !== undefined &&
+        inputs.length &&
+        !(quantity === 0 && inputs.every((t) => /^w/i.test(t)))
+    )
+        throw new Error("数量检定不能混用心境简称或额外湿格");
+    // 没有指定心境时先掷骰，硬撑大失败才需要尝试读表。
+    let moods = inputs.length ? readMoods() : [];
+    for (const token of inputs) {
         const mood = findMood(moods, token);
         if (!mood && /^w/i.test(token)) {
             if (extraMood || token.length === 1) {
@@ -40,11 +57,13 @@ export default function run() {
     }
 
     if (selected.size > 3) throw new Error("最多选用三个心境");
+    const base = quantity ?? selected.size;
+    const manual = quantity !== undefined && quantity > 0;
     const adjustment = modifier ?? 0;
-    if (!selected.size && adjustment > 0) throw new Error("硬撑不能接受援助");
-    const count = Math.max(1, selected.size + adjustment);
+    if (!base && adjustment > 0) throw new Error("硬撑不能接受援助");
+    const count = Math.max(1, base + adjustment);
     if (!Number.isSafeInteger(count)) throw new Error("调整后的骰数超出整数范围");
-    const pushing = selected.size === 0 || (adjustment < 0 && count === 1);
+    const pushing = base === 0 || (adjustment < 0 && count === 1);
     if (extraMood && selected.has(extraMood)) {
         throw new Error("大失败额外湿格必须是未选用的心境");
     }
@@ -69,7 +88,14 @@ export default function run() {
     }
     const result = pushing ? Math.max(1, highest - 1) : highest;
     let addedWet = "";
-    if (result === 1) {
+    if (result === 1 && !manual) {
+        if (!inputs.length) {
+            try {
+                moods = readMoods();
+            } catch {
+                // 没有角色或表格不可用时，保留已经掷出的硬撑结果。
+            }
+        }
         if (extraMood && extraAssignment) {
             assignments.push(extraAssignment);
             addedWet = extraMood.alias;
@@ -88,6 +114,14 @@ export default function run() {
         }
     }
 
+    let effects: SetFieldEffect[] = [];
+    try {
+        effects = moodEffects(moods, new Map(assignments.map((m) => [m, 1])));
+    } catch (error) {
+        if (inputs.length) throw error;
+        addedWet = "";
+    }
+
     const dice = count + "d6";
     return {
         dice,
@@ -96,7 +130,7 @@ export default function run() {
         skill: pushing ? "硬撑" : "潮汐池判定",
         skillValue: count,
         hidden: !!cmdArgs.isHidden,
-        effects: moodEffects(moods, new Map(assignments.map((m) => [m, 1]))),
+        effects,
         judge: defineJudge(
             ({ result, context }) => {
                 const badge =
@@ -108,6 +142,7 @@ export default function run() {
                             ? "部分成功"
                             : "大失败";
                 const detail = [];
+                if (context.manual) detail.push("使用 " + context.base + " 个心境，请手动记录湿格");
                 if (context.selected.length) detail.push("心境：" + context.selected.join("、"));
                 if (context.adjustment > 0) detail.push("援助骰：+" + context.adjustment);
                 if (context.adjustment < 0) detail.push("印记扣骰：" + context.adjustment);
@@ -123,7 +158,7 @@ export default function run() {
                         detail.push(
                             context.addedWet
                                 ? "额外湿格：" + context.addedWet
-                                : "没有可用的额外湿格，请由守梦人裁定",
+                                : "请手动记录一个额外湿格，无可用心境时由守梦人裁定",
                         );
                     }
                 }
@@ -134,6 +169,8 @@ export default function run() {
                 };
             },
             {
+                base,
+                manual,
                 selected: Array.from(selected, (mood) => mood.alias),
                 adjustment,
                 faces,
