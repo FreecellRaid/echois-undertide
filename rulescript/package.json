@@ -1,0 +1,16 @@
+{
+    "name": "@undertide/rulescript",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "build": "tsc --noEmit && node build.mjs",
+        "verify": "pnpm build && echois script lint tide && echois script lint wind && echois script lint dry"
+    },
+    "dependencies": {
+        "@undertide/core": "workspace:*"
+    },
+    "devDependencies": {
+        "esbuild": "catalog:",
+        "typescript": "catalog:"
+    }
+}

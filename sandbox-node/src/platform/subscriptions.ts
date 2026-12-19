@@ -1,3 +1,4 @@
+import { moodFields } from '@undertide/core';
 import fields from '../resources/fields.json' with { type: 'json' };
 
 import { fragmentKey, roomKeys, scopeKey, path, type Storage } from './storage.ts';
@@ -32,7 +33,7 @@ export function subscribePanel(
             void watchCharacter(name).catch(changed);
             changed();
         };
-        bind(fields.moods, refresh);
+        bind(moodFields.moods, refresh);
         bind(fragmentKey, changed);
         const rows = await moodRows(name);
         if (generation !== generationAtStart) return;

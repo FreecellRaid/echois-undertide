@@ -1,3 +1,4 @@
+import { dryingSteps } from '@undertide/core';
 import messages from '../resources/messages.json' with { type: 'json' };
 import type { ReadCard, MoodState } from '../types/models.ts';
 import type { Storage } from './storage.ts';
@@ -60,11 +61,8 @@ export function createCommands(
             const { moods } = await character(name);
             const pool = moods.filter((m) => m.region === 'pool');
             // Never enter the wet phase again after raising a sunk mood.
-            for (const [sources, target, phase] of [
-                [[1, 3], 0, 'wet'],
-                [[2], 3, 'sunk'],
-            ] as [number[], number, string][]) {
-                let remaining = pool.filter((m) => sources.includes(m.state));
+            for (const { matches, target, phase } of dryingSteps) {
+                let remaining = pool.filter((m) => matches(m.state));
                 async function pending() {
                     ensureTarget();
                     const states = await Promise.all(

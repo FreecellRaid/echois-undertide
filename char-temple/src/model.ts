@@ -1,3 +1,12 @@
+import {
+    moodFields,
+    normalizeName as norm,
+    restoreMoodState,
+    zones,
+    type MoodState,
+    type Zone,
+} from "@undertide/core";
+
 const profileFields = {
     name: "姓名",
     age: "年龄",
@@ -6,16 +15,14 @@ const profileFields = {
     background: "背景故事",
     anchor: "现实锚点",
 };
-const zones = { pool: "潮汐池", growth: "成长圈" };
 export type Preset = {
     version: string;
     poolSize: number;
     growthSize: number;
     maxAspectDifference: number;
 };
-export type Zone = keyof typeof zones;
+export type { Zone, MoodState };
 export type Aspect = "亮" | "暗";
-export type MoodState = 0 | 1 | 2 | 3;
 export type Mood = { id: string; aspect: Aspect; text: string; alias: string };
 export type Slot = Omit<Mood, "id"> & { moodState: MoodState };
 export const moodAspects = [
@@ -27,11 +34,7 @@ export const moodStates = [
     { value: 1, label: "潮湿" },
     { value: 2, label: "沉底" },
 ] as const;
-export function restoreMoodState(zone: Zone, value: unknown): MoodState {
-    if (value === 1 || (zone === "pool" && (value === 2 || value === 3)))
-        return value;
-    return 0;
-}
+export { restoreMoodState };
 export type Keyword = { aspect: Aspect; keyword: string };
 export type ProfileKey = keyof typeof profileFields;
 export const anchorStatuses = [
@@ -49,7 +52,7 @@ export const profileKeys = Object.keys(profileFields) as ProfileKey[];
 export const zoneKeys = Object.keys(zones) as Zone[];
 const reserved = [
     "版本",
-    "心境表",
+    moodFields.moods,
     "锚点状态",
     ...Object.values(profileFields),
     "__proto__",
@@ -71,7 +74,6 @@ const initial = (preset: Preset): State => ({
     growth: Array.from({ length: count(preset, "growth") }, blank),
 });
 const shorten = (s: string, n = 8) => [...s].slice(0, n).join("");
-const norm = (s: string) => s.trim().toLowerCase();
 function uniqueAlias(base: string, used: Set<string>) {
     let alias = shorten(base);
     for (let n = 2; used.has(norm(alias)); n++) {
@@ -199,11 +201,11 @@ function payload(
         if (value)
             scope[profileFields[key]] = key === "age" ? Number(value) : value;
     }
-    scope["心境表"] = result.rows.map((row) => ({
-        区域: row.region,
-        原句: row.text,
-        面向: row.aspect,
-        别名: row.alias,
+    scope[moodFields.moods] = result.rows.map((row) => ({
+        [moodFields.region]: row.region,
+        [moodFields.text]: row.text,
+        [moodFields.aspect]: row.aspect,
+        [moodFields.alias]: row.alias,
     }));
     const attributes: Record<
         string,

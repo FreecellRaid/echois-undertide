@@ -1,3 +1,4 @@
+import { moodFields } from '@undertide/core';
 import fields from '../resources/fields.json' with { type: 'json' };
 import messages from '../resources/messages.json' with { type: 'json' };
 import type { MoodRow } from '../types/models.ts';
@@ -67,8 +68,8 @@ export function createStorage(ei: EIApi) {
     }
     async function moodRows(name: string): Promise<MoodRow[]> {
         function decode(row: Record<string, string>, i: number): MoodRow {
-            const region = row[fields.region],
-                alias = row[fields.alias];
+            const region = row[moodFields.region],
+                alias = row[moodFields.alias];
             check(
                 (region === 'pool' || region === 'growth') && alias,
                 name + messages.rowNumber + (i + 1) + messages.invalidRow,
@@ -76,11 +77,11 @@ export function createStorage(ei: EIApi) {
             return {
                 region,
                 alias,
-                text: row[fields.text] ?? alias,
-                aspect: row[fields.aspect] ?? '',
+                text: row[moodFields.text] ?? alias,
+                aspect: row[moodFields.aspect] ?? '',
             };
         }
-        const base = path(name, fields.moods);
+        const base = path(name, moodFields.moods);
         const raw = await roleField(base);
         if (Array.isArray(raw)) return raw.map(decode);
         if (
@@ -92,14 +93,16 @@ export function createStorage(ei: EIApi) {
         const count = typeof raw === 'string' ? raw.split('[object Object]').length - 1 : 0;
         async function cellRow(i: number): Promise<MoodRow | null> {
             const prefix = base + '.' + i + '.';
-            const region = await roleField(prefix + fields.region);
+            const region = await roleField(prefix + moodFields.region);
             if (!region && !count) return null;
             check(
                 ['pool', 'growth'].includes(region),
                 name + messages.rowNumber + i + messages.invalidRegion,
             );
             const [alias, text, aspect] = await Promise.all(
-                [fields.alias, fields.text, fields.aspect].map((k) => roleField(prefix + k)),
+                [moodFields.alias, moodFields.text, moodFields.aspect].map((k) =>
+                    roleField(prefix + k),
+                ),
             );
             check(alias, name + messages.rowNumber + i + messages.missingAlias);
             return { region, alias, text: text ?? alias, aspect: aspect ?? '' };

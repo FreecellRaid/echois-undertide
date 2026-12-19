@@ -1,6 +1,7 @@
+import { countsForInfiltration, parseMoodState } from '@undertide/core';
 import messages from '../resources/messages.json' with { type: 'json' };
 import { check, path, type Storage } from '../platform/storage.ts';
-import type { Card, MoodState, FragmentRow } from '../types/models.ts';
+import type { Card, FragmentRow } from '../types/models.ts';
 import type { createScope } from './scope.ts';
 export function createCharacters(
     ei: EIApi,
@@ -26,18 +27,14 @@ export function createCharacters(
         const [table, records] = await Promise.all([moodRows(name), fragments(name)]);
         const moods = await Promise.all(
             table.map(async (row) => {
-                const state = await roleField(path(name, row.alias));
-                check(
-                    [0, 1, 2, '0', '1', '2'].includes(state) ||
-                        (row.region === 'pool' && [3, '3'].includes(state)),
-                    messages.invalidMood + row.alias,
-                );
-                return { ...row, state: Number(state) as MoodState };
+                const state = parseMoodState(row.region, await roleField(path(name, row.alias)));
+                check(state !== undefined, messages.invalidMood + row.alias);
+                return { ...row, state };
             }),
         );
         check(viewer === ei.me && (await allowed()).includes(name), messages.permissionChanged);
         // Only ordinary pool wets count toward infiltration. Resurfaced moods can still dry.
-        const wet = moods.filter((m) => m.region === 'pool' && m.state === 1).map((m) => m.alias);
+        const wet = moods.filter(countsForInfiltration).map((m) => m.alias);
         return {
             name,
             moods,
@@ -56,7 +53,7 @@ export function createCharacters(
             const states = await Promise.all(pool.map((row) => roleField(path(name, row.alias))));
             return (
                 viewer === ei.me &&
-                states.filter((state) => state === 1 || state === '1').length >= 3
+                states.filter((value) => parseMoodState('pool', value) === 1).length >= 3
             );
         },
         async overview() {

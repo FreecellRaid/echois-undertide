@@ -4,14 +4,9 @@
 
 ## 快速开始
 
-使用 Node.js 22.12 以上和 pnpm。在 `sandbox-node/` 下执行以下命令，沿用用户默认的 pnpm store。
+在仓库根目录运行 `pnpm install --frozen-lockfile`，然后用 `pnpm dev:card` 或 `pnpm dev:abyss` 启动预览。
 
-```sh
-pnpm install --frozen-lockfile
-pnpm run dev:abyss
-```
-
-简版用 `pnpm dev`。两版预览默认进入 DK，地址加 `?view=pl` 可试用 PL。开发环境缺少宿主 EI 时才加载[本地模拟器](dev/mock.ts)，样例角色在 [dev/fixture.ts](dev/fixture.ts) 中调整。每个标签页的模拟数据独立，刷新后重置。
+两版预览默认进入 DK，地址加 `?view=pl` 可试用 PL。开发环境缺少宿主 EI 时才加载[本地模拟器](dev/mock.ts)，样例角色在 [dev/fixture.ts](dev/fixture.ts) 中调整。每个标签页的模拟数据独立，刷新后重置。
 
 ## 运行环境与开发约束
 
@@ -24,7 +19,7 @@ pnpm run dev:abyss
 
 ## 构建与发布
 
-`pnpm test` 运行面板和场景测试。`pnpm run verify` 依次检查格式、运行测试、构建并检查两版，不会发布。单独处理某一版时按下表选择命令。
+本节命令在 `sandbox-node/` 下执行。`pnpm test` 先构建指令，再运行面板和场景测试。`pnpm run verify` 依次检查格式、运行测试、构建并检查两版，不会发布。单独处理某一版时按下表选择命令。
 
 | 版本                          | 构建并检查             | Vite 入口                | 单文件产物              | 构建并发布            |
 | ----------------------------- | ---------------------- | ------------------------ | ----------------------- | --------------------- |
@@ -35,7 +30,7 @@ pnpm run dev:abyss
 
 ### 作品与凭据
 
-维护现有作品时沿用各版的 `echois.json`。CLI 0.1.4 将版本、revision 和代码哈希写入各版的 `echois.local.json`，后续推送时用于检查云端修改。该文件仅留在本机。发布后核对作品、节点和版本，将核实的 `versionId`、`ver` 和 `revision` 同步回仓库的绑定文件。复用当前用户环境中的 `ECHOIS_TOKEN`，仅用于回声岛作者接口。不要将令牌写入仓库、命令示例、日志或聊天。
+维护现有作品时沿用各版的 `echois.json`。CLI 0.1.4 将版本、revision 和代码哈希写入各版的 `echois.local.json`，后续推送时用于检查云端修改。该文件仅留在本机。两条推送命令转到仓库根的[发布流程](../README.md#发布流程)，核对云端版本与构建结果。发布记录写在 [CHANGELOG.md](../CHANGELOG.md)，无需回填绑定文件。复用当前用户环境中的 `ECHOIS_TOKEN`，仅用于回声岛作者接口。不要将令牌写入仓库、命令示例、日志或聊天。
 
 ## 面板用法
 

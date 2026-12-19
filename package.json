@@ -2,10 +2,29 @@
     "name": "echois-undertide",
     "private": true,
     "packageManager": "pnpm@10.33.2",
+    "engines": {
+        "node": ">=22.12.0"
+    },
     "scripts": {
-        "echois": "./sandbox-node/node_modules/.bin/echois",
-        "verify:template": "pnpm --dir char-temple build && pnpm run echois template lint char-temple",
-        "verify:scripts": "node rulescript/build.mjs && pnpm run echois script lint rulescript/tide && pnpm run echois script lint rulescript/wind && pnpm run echois script lint rulescript/dry",
-        "verify": "pnpm run verify:template && pnpm run verify:scripts && pnpm --dir sandbox-node run verify"
+        "echois": "echois",
+        "dev:template": "pnpm --dir char-temple dev",
+        "dev:card": "pnpm --dir sandbox-node dev",
+        "dev:abyss": "pnpm --dir sandbox-node dev:abyss",
+        "verify:template": "pnpm --dir char-temple build && echois template lint char-temple",
+        "verify:scripts": "pnpm --dir rulescript run verify",
+        "verify:frames": "pnpm --dir sandbox-node run verify",
+        "format:check": "prettier --check packages/core rulescript/**/*.ts rulescript/*.ts rulescript/*.mjs scripts test",
+        "test": "pnpm run verify:scripts && node --experimental-strip-types --test test/*.test.mjs",
+        "verify": "pnpm run format:check && pnpm run verify:template && pnpm test && pnpm run verify:frames && node scripts/check-artifacts.mjs",
+        "push:template": "pnpm run verify && node scripts/push.mjs template",
+        "push:tide": "pnpm run verify && node scripts/push.mjs tide",
+        "push:wind": "pnpm run verify && node scripts/push.mjs wind",
+        "push:dry": "pnpm run verify && node scripts/push.mjs dry",
+        "push:card": "pnpm run verify && node scripts/push.mjs card",
+        "push:abyss": "pnpm run verify && node scripts/push.mjs abyss"
+    },
+    "devDependencies": {
+        "@echois/cli": "catalog:",
+        "prettier": "catalog:"
     }
 }

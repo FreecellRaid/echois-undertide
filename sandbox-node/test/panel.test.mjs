@@ -1,3 +1,4 @@
+import { commands } from '../../test/commands.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createPanel } from '../src/panel.ts';
@@ -390,13 +391,7 @@ test('头像仅检查可见角色的潮汐池，不取碎片和成长圈属性',
 });
 
 test('单击晾干按真实规则分批，原湿格先干、沉底只浮起一次，成长圈不变', async () => {
-    const { readFileSync } = await import('node:fs');
-    const source = ['mood-state', 'dry']
-        .map((file) =>
-            readFileSync(new URL('../../rulescript/' + file + '.js', import.meta.url), 'utf8'),
-        )
-        .join('\n');
-    const dry = new Function('cmdArgs', 'character', 'getAttr', source);
+    const dry = commands.dry;
     const { ei, data, messages } = fixture();
     const rows = Array.from({ length: 14 }, (_, i) => ({
         别名: '长'.repeat(110) + i,
@@ -442,24 +437,11 @@ test('DK 晾干跳过空阶段，等待期间切换目标不会向新角色发�
 });
 
 test('沉底后晾干不再渗透，风干后重新检定才计入渗透', async () => {
-    const { readFileSync } = await import('node:fs');
     const { ei, data, messages } = fixture();
     const aliases = ['一', '二', '三'];
     data.get('角色.甲.心境表').forEach((row) => (row.原句 = row.别名));
     function run(command, args = {}) {
-        const source = ['mood-state', command]
-            .map((file) =>
-                readFileSync(new URL('../../rulescript/' + file + '.js', import.meta.url), 'utf8'),
-            )
-            .join('\n');
-        const script = new Function(
-            'cmdArgs',
-            'character',
-            'getAttr',
-            'roll',
-            'defineJudge',
-            source,
-        );
+        const script = commands[command];
         const { effects } = script(
             args,
             '甲',

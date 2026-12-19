@@ -1,0 +1,6 @@
+{
+    "name": "@undertide/core",
+    "private": true,
+    "type": "module",
+    "exports": "./mood.ts"
+}
