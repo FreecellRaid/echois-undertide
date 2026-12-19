@@ -13,6 +13,7 @@
         "verify:template": "pnpm --dir character-template build && echois template lint character-template",
         "verify:scripts": "pnpm --dir rulescript run verify",
         "verify:frames": "pnpm --dir sandbox-node run verify",
+        "format": "prettier --write packages/core rulescript/**/*.ts rulescript/*.ts rulescript/*.mjs scripts test",
         "format:check": "prettier --check packages/core rulescript/**/*.ts rulescript/*.ts rulescript/*.mjs scripts test",
         "test": "pnpm run verify:scripts && node --experimental-strip-types --test test/*.test.mjs",
         "verify": "pnpm run format:check && pnpm run verify:template && pnpm test && pnpm run verify:frames && node scripts/check-artifacts.mjs",

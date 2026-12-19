@@ -91,10 +91,10 @@ PL 可登记自己的碎片。本人或 DK 可直接结算渗透。玩家需要�
 - 背景画质默认「标准」，开启系统减少动态效果时默认「静态」。静态保留底图、鱼群与手动移光，停止水纹、漂浮颗粒和光束的自动变化。标准增加动态水纹、焦散、明暗流动与漂浮颗粒，精细增加上升气泡和更密的光纹。点选即可预览，返回或保存后生效。
 - 每 3 秒检查一次可见期间的动画回调频率，平均低于 24 帧/秒时临时降低一档。设置中会提示实际画质，重新点选档位可重试。节点不可见时暂停绘制。
 
-| 角色 | 图片 | 缩放 | 水平偏移 | 垂直偏移 |
-| ----- | --------------- | ----: | ------: | ------: |
-| 阿遥  | echois-阿遥.png |     1 |       0 |       0 |
-| 小满  |                 |   1.1 |      -5 |      12 |
+| 角色 | 图片            | 缩放 | 水平偏移 | 垂直偏移 |
+| ---- | --------------- | ---: | -------: | -------: |
+| 阿遥 | echois-阿遥.png |    1 |        0 |        0 |
+| 小满 |                 |  1.1 |       -5 |       12 |
 
 ### 深海版渗透
 
@@ -124,29 +124,29 @@ PL 可登记自己的碎片。本人或 DK 可直接结算渗透。玩家需要�
 
 `vite.config.mjs` 通过 `@layout` 选择 [简版](src/ui/card/CardLayout.vue) 或 [深海版](src/ui/abyss/AbyssLayout.vue)。根组件挂载时创建一次 [共享视图](src/composables/panel.ts)，两版通过 `usePanelView()` 访问角色、检定、碎片和渗透草稿。检定选择在本地更新，平台数据变化由 [订阅模块](src/platform/subscriptions.ts) 通知会话刷新。
 
-| 改动目标                 | 文件                                                                                                                                                                                                            |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 入口、操作权限和选择列表 | [panel.ts](src/panel.ts) 组装两版共用的无头面板                                                                                                                                                                 |
-| 平台 I/O                 | [platform](src/platform/) 中 storage 处理房间字段和心境表，settings 管理设置与立绘，subscriptions 管理订阅，commands 负责聊天、心境和晾干指令                                                                   |
-| 数据模型                 | [models.ts](src/types/models.ts) 定义角色快照、心境、碎片、权限与立绘                                                                                                                                           |
-| 规则和操作               | [domain](src/domain/) 下 character、scope、mood、infiltration、fragments、progress 分别负责角色读取、权限、检定、渗透、碎片和进度                                                                               |
-| 会话与表单               | [composables](src/composables/) 中 useSession 管切角和刷新，useCheck 管本地选择，useInfiltration 管按角色隔离的草稿，useFragments 管编辑动作，useInfiltrationFlags 管角色栏渗透标记                          |
-| 文案与宿主协议           | [resources](src/resources/) 中 labels.json 是界面文案，messages.json 是操作反馈，fields.json 是平台和角色卡约定。修改文案时保留协议值                                                                           |
-| 简版 | [card](src/ui/card/) 中 MoodCheck 展示心境，InfiltrationPanel 处理渗透，[settings](src/ui/card/settings/) 只管理角色范围与预览 |
-| 深海手记 | [abyss](src/ui/abyss/) 中 [settings](src/ui/abyss/settings/) 管理角色范围、立绘、本机画面及预览 |
-| 画面和动画               | [config.ts](src/ui/abyss/config.ts) 配置参数。[scene](src/ui/abyss/scene/) 中 SeaStage 组合立绘、裂痕、气泡和鱼群，useOcean 管帧循环，geometry 管几何，ocean 缓存底图并绘制光束和鱼群，waterMotion 负责低分辨率水纹和掉帧检测，useLight 处理输入                        |
-| 渗透与底部进度           | [infiltration](src/ui/abyss/infiltration/) 中 DreamStage 和 TideMeter                                                                                                                                           |
+| 改动目标                 | 文件                                                                                                                                                                                                                                             |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 入口、操作权限和选择列表 | [panel.ts](src/panel.ts) 组装两版共用的无头面板                                                                                                                                                                                                  |
+| 平台 I/O                 | [platform](src/platform/) 中 storage 处理房间字段和心境表，settings 管理设置与立绘，subscriptions 管理订阅，commands 负责聊天、心境和晾干指令                                                                                                    |
+| 数据模型                 | [models.ts](src/types/models.ts) 定义角色快照、心境、碎片、权限与立绘                                                                                                                                                                            |
+| 规则和操作               | [domain](src/domain/) 下 character、scope、mood、infiltration、fragments、progress 分别负责角色读取、权限、检定、渗透、碎片和进度                                                                                                                |
+| 会话与表单               | [composables](src/composables/) 中 useSession 管切角和刷新，useCheck 管本地选择，useInfiltration 管按角色隔离的草稿，useFragments 管编辑动作，useInfiltrationFlags 管角色栏渗透标记                                                              |
+| 文案与宿主协议           | [resources](src/resources/) 中 labels.json 是界面文案，messages.json 是操作反馈，fields.json 是平台和角色卡约定。修改文案时保留协议值                                                                                                            |
+| 简版                     | [card](src/ui/card/) 中 MoodCheck 展示心境，InfiltrationPanel 处理渗透，[settings](src/ui/card/settings/) 只管理角色范围与预览                                                                                                                   |
+| 深海手记                 | [abyss](src/ui/abyss/) 中 [settings](src/ui/abyss/settings/) 管理角色范围、立绘、本机画面及预览                                                                                                                                                  |
+| 画面和动画               | [config.ts](src/ui/abyss/config.ts) 配置参数。[scene](src/ui/abyss/scene/) 中 SeaStage 组合立绘、裂痕、气泡和鱼群，useOcean 管帧循环，geometry 管几何，ocean 缓存底图并绘制光束和鱼群，waterMotion 负责低分辨率水纹和掉帧检测，useLight 处理输入 |
+| 渗透与底部进度           | [infiltration](src/ui/abyss/infiltration/) 中 DreamStage 和 TideMeter                                                                                                                                                                            |
 
 ### 两版组件目录
 
 修改某一版的外观或交互时，先进入对应版本目录。两版各自维护 Vue 组件、样式和设置草稿，同名组件可以独立修改。
 
-| 目标 | 简版 | 深海手记 |
-| --- | --- | --- |
+| 目标                                   | 简版                                  | 深海手记                               |
+| -------------------------------------- | ------------------------------------- | -------------------------------------- |
 | 按钮栏、图标、角色选择器、浮层与标签页 | [components](src/ui/card/components/) | [components](src/ui/abyss/components/) |
-| 角色头像、切换与增删 | [roster](src/ui/card/roster/) | [roster](src/ui/abyss/roster/) |
-| 手记标题、进度、检定与怪诞 | [journal](src/ui/card/journal/) | [journal](src/ui/abyss/journal/) |
-| 设置面板与草稿 | [settings](src/ui/card/settings/) | [settings](src/ui/abyss/settings/) |
+| 角色头像、切换与增删                   | [roster](src/ui/card/roster/)         | [roster](src/ui/abyss/roster/)         |
+| 手记标题、进度、检定与怪诞             | [journal](src/ui/card/journal/)       | [journal](src/ui/abyss/journal/)       |
+| 设置面板与草稿                         | [settings](src/ui/card/settings/)     | [settings](src/ui/abyss/settings/)     |
 
 [ui/shared](src/ui/shared/) 包含头像形状、伪随机数工具和基于 Reka UI 的 [NumberInput](src/ui/shared/NumberInput.vue)。数字框用 `v-model` 绑定整数，可设置 `min`、`max` 和 `disabled`。悬停或聚焦时显示左右增减按钮，输入后按回车或移开焦点提交。两版继续共用文案、会话、权限、规则和平台读写，修改这些内容时需验证两版。
 
@@ -154,14 +154,14 @@ PL 可登记自己的碎片。本人或 DK 可直接结算渗透。玩家需要�
 
 DK 打开面板时仅补缺失变量，PL 不执行初始化。本版只接收[新版心境表](../README.md#心境表)和中文房间字段，切换时由 DK 先重建角色可见范围，映射见 [fields.json](src/resources/fields.json)。
 
-| 存储位置 | 变量              | 用途                                                        |
-| -------- | ----------------- | ----------------------------------------------------------- |
-| 沙盒     | `梦境深度`      | 梦境深度，默认 4                                            |
-| 沙盒     | `梦的指针`    | 梦的指针，默认 0                                            |
-| 沙盒     | `角色可见范围`      | 头像栏与个人可见名单，初始值为 `{"头像栏":null,"个人名单":{}}` |
-| 沙盒     | `角色立绘`       | 角色立绘表，列名见深海版设置                                |
-| 沙盒     | `默认立绘` | 默认立绘链接                                                |
-| 角色     | `怪诞碎片`       | 怪诞碎片表，描述列为 `描述`                          |
+| 存储位置 | 变量           | 用途                                                           |
+| -------- | -------------- | -------------------------------------------------------------- |
+| 沙盒     | `梦境深度`     | 梦境深度，默认 4                                               |
+| 沙盒     | `梦的指针`     | 梦的指针，默认 0                                               |
+| 沙盒     | `角色可见范围` | 头像栏与个人可见名单，初始值为 `{"头像栏":null,"个人名单":{}}` |
+| 沙盒     | `角色立绘`     | 角色立绘表，列名见深海版设置                                   |
+| 沙盒     | `默认立绘`     | 默认立绘链接                                                   |
+| 角色     | `怪诞碎片`     | 怪诞碎片表，描述列为 `描述`                                    |
 
 本人、DK 和渗透结算共用 `角色.角色名.怪诞碎片`，首次添加时创建，例如 `[{"描述":"倒流的雨"}]`。同一房间的两版可读取同一角色的碎片。进度和权限分别保存在各自沙盒。
 
