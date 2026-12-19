@@ -3,7 +3,7 @@
   "id": "2IBLRPbYzA",
   "fields": {
     "title": "风干",
-    "content": "`.wind 心境1` 风干一个湿格(包括沉底后的特殊湿格)，沉底和未打湿的心境不能风干。",
+    "content": "使用 `.wind 心境1`，把心境1换成潮汐池或成长圈中的一个湿格简称。该心境变为【正常】。沉底心境不能风干。",
     "ruleId": "TaZbRby3gj",
     "command": "wind",
     "isCheck": false,

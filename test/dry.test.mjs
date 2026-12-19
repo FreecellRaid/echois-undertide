@@ -24,3 +24,19 @@ test("晾干保留扩展列，拒绝超长表和无效状态", () => {
     table[12].状态 = "沉底";
     assert.throws(dry, /第13行/);
 });
+
+test("晾干仅汇总两类心境的实际变化，分阶段不重复计数", () => {
+    const rows = ["湿格", "沉底", "沉底", "正常", "湿格"].map((状态, i) => ({
+        简称: "格" + i,
+        心境: "心境" + i,
+        区域: i === 4 ? "成长圈" : "潮汐池",
+        面向: "亮面",
+        状态,
+    }));
+    const dry = loadCommand("dry");
+    const run = (phase) =>
+        dry({ phase }, "甲", (_, key) => (key === "心境表" ? structuredClone(rows) : "格0"));
+    assert.equal(run("all").text, "2 个心境变为【湿格】，1 个心境变为【正常】");
+    assert.equal(run("wet").text, "0 个心境变为【湿格】，1 个心境变为【正常】");
+    assert.equal(run("sunk").text, "2 个心境变为【湿格】，0 个心境变为【正常】");
+});

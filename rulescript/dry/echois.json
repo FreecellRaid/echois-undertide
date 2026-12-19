@@ -3,7 +3,7 @@
   "id": "yjMGQu0271",
   "fields": {
     "title": "晾干",
-    "content": "- `.dry all` 晾干全部心境\n- `.dry sunk` 只晾干沉底心境\n- `.dry wet` 只晾干潮汐池湿格\n- `.dry` 缺省视为 all\n- 成长圈心境不可晾干\n",
+    "content": "- `.dry` 或 `.dry all` 晾干潮汐池。原有湿格变为【正常】，沉底心境变为【湿格】。\n- `.dry wet` 只处理湿格，`.dry sunk` 只处理沉底心境。\n- 晾干只统计两类变化的数量，不影响成长圈。",
     "ruleId": "TaZbRby3gj",
     "command": "dry",
     "isCheck": false,

@@ -22,7 +22,10 @@ test('单击晾干只发一次指令，原湿格恢复正常、沉底变湿格�
         const { effects } = dry({ phase: msg.split(' ')[1] }, '甲', (name, key) =>
             data.get('角色.' + name + '.' + key),
         );
-        for (const effect of effects) data.set('角色.甲.' + effect.path, effect.value);
+        for (const effect of effects) {
+            if (effect.type === 'setField') data.set('角色.甲.' + effect.path, effect.value);
+            else if (effect.type === 'sendMsg') messages.push(effect.value);
+        }
     };
     const panel = await createPanel(ei);
     const job = panel.autoDry();
@@ -49,7 +52,10 @@ test('沉底后晾干不再渗透，风干后重新检定才计入渗透', async
             () => ({ result: 6 }),
             () => ({}),
         );
-        for (const effect of effects) data.set('角色.甲.' + effect.path, effect.value);
+        for (const effect of effects) {
+            if (effect.type === 'setField') data.set('角色.甲.' + effect.path, effect.value);
+            else if (effect.type === 'sendMsg') messages.push(effect.value);
+        }
     }
     ei.me = 'GM';
     const dk = await createPanel(ei);

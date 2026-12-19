@@ -18,3 +18,9 @@ type SetFieldEffect = {
     path: string;
     value: string | import("@undertide/core").TableRow[];
 };
+
+type SendMessageEffect = {
+    type: "sendMsg";
+    value: string;
+    to?: ["self"];
+};

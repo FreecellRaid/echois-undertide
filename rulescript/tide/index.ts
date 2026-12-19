@@ -114,12 +114,25 @@ export default function run() {
         }
     }
 
-    let effects: SetFieldEffect[] = [];
+    let effects: (SetFieldEffect | SendMessageEffect)[] = [];
     try {
         effects = moodEffects(moods, new Map(assignments.map((m) => [m, 1])));
     } catch (error) {
         if (inputs.length) throw error;
         addedWet = "";
+    }
+
+    // 只有实际生成写入时才附带一条提示，物品重判不会重复发送。
+    if (effects.length) {
+        const changes = [];
+        if (selected.size) {
+            const names = Array.from(selected, (mood) => "【" + mood.alias + "】").join("");
+            changes.push(names + "变为【湿格】");
+        }
+        if (addedWet) changes.push("额外湿格【" + addedWet + "】");
+        const notice: SendMessageEffect = { type: "sendMsg", value: changes.join("，") };
+        if (cmdArgs.isHidden) notice.to = ["self"];
+        effects.push(notice);
     }
 
     const dice = count + "d6";

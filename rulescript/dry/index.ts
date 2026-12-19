@@ -21,7 +21,7 @@ export default function run() {
     }
     return {
         text: updates.size
-            ? `晾干：${dried} 个湿格恢复正常，${updates.size - dried} 个沉底心境变为湿格。`
+            ? `${updates.size - dried} 个心境变为【湿格】，${dried} 个心境变为【正常】`
             : "没有需要晾干的潮汐池心境",
         effects: moodEffects(moods, updates),
     };

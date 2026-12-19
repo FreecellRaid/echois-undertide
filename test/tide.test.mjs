@@ -99,3 +99,30 @@ test("拒绝超限、重复数量和混用，0 与裸指令都可指定额外湿
         assert.equal(out.effects[0].value[1].状态, "湿格");
     }
 });
+
+test("湿格消息按选择顺序使用简称，额外湿格只在大失败时追加一次", () => {
+    const args = { mood1: "第2句", mood2: "心0", wetOnFailure: "w心1" };
+    const normal = game().execute("tide", args, [4, 2]);
+    assert.deepEqual(normal.effects.at(-1), {
+        type: "sendMsg",
+        value: "【心2】【心0】变为【湿格】",
+    });
+    const failed = game().execute("tide", args, [1, 1]);
+    failed.judge(6);
+    assert.deepEqual(
+        failed.effects.map((e) => e.type),
+        ["setField", "sendMsg"],
+    );
+    assert.equal(failed.effects[1].value, "【心2】【心0】变为【湿格】，额外湿格【心1】");
+});
+
+test("硬撑只提示实际追加的湿格，暗骰不公开提示", () => {
+    const { execute } = game();
+    assert.deepEqual(execute("tide", {}, [5]).effects, []);
+    const out = execute("tide", { isHidden: true }, [1, 3]);
+    assert.deepEqual(out.effects.at(-1), {
+        type: "sendMsg",
+        value: "额外湿格【心2】",
+        to: ["self"],
+    });
+});

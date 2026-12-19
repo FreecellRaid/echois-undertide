@@ -56,6 +56,10 @@ export function game() {
             },
         );
         for (const effect of output.effects) {
+            if (effect.type === "sendMsg") {
+                assert.ok(effect.value.length > 0 && effect.value.length <= 2000);
+                continue;
+            }
             assert.equal(effect.type, "setField");
             assert.equal(effect.target, "self");
             assert.ok(JSON.stringify(effect.value).length <= 2048);
