@@ -1,0 +1,11 @@
+{
+    "name": "echois-undertide",
+    "private": true,
+    "packageManager": "pnpm@10.33.2",
+    "scripts": {
+        "echois": "./sandbox-node/node_modules/.bin/echois",
+        "verify:template": "pnpm --dir char-temple build && pnpm run echois template lint char-temple",
+        "verify:scripts": "node rulescript/build.mjs && pnpm run echois script lint rulescript/tide && pnpm run echois script lint rulescript/wind && pnpm run echois script lint rulescript/dry",
+        "verify": "pnpm run verify:template && pnpm run verify:scripts && pnpm --dir sandbox-node run verify"
+    }
+}

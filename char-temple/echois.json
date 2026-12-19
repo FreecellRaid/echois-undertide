@@ -1,0 +1,11 @@
+{
+    "kind": "CharTemplate",
+    "id": "BlK6aL5HqQ",
+    "fields": {
+        "title": "潮汐之下·游离者模板",
+        "content": "<h2 style=\"color:#dba70a; font-family:serif; text-shadow:-3px 0px 1px #dba70a\">游离者</h2>\n\n*玩家所扮演的角色的统称，他们是一群12到16岁的孩子*\n\n为什么叫游离者？\n因为他们正处于人生中最容易游离的阶段。\n他们游离于孩童与成人之间，\n游离于天真与忧愁之间。\n而现在，\n他们更是游离于现实与梦境的重叠地带。\n\n他们是那些能看见走廊尽头多出一扇门的人，\n是那些能听见空无一人的教室里传来翻书声的人。\n他们尚未被成人世界的真实所污染，\n因此拥有穿梭于边界的特权。",
+        "ruleId": "TaZbRby3gj",
+        "isAigc": true
+    },
+    "entry": "dist/index.html"
+}

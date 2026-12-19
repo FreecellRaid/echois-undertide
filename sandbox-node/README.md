@@ -35,7 +35,7 @@ pnpm run dev:abyss
 
 ### 作品与凭据
 
-维护现有作品时沿用各版的 `echois.json`。发布后核对作品、revision 和绑定文件差异。复用当前用户环境中的 `ECHOIS_TOKEN`，仅用于回声岛作者接口。不要将令牌写入仓库、命令示例、日志或聊天。
+维护现有作品时沿用各版的 `echois.json`。CLI 0.1.4 将版本、revision 和代码哈希写入各版的 `echois.local.json`，后续推送时用于检查云端修改。该文件仅留在本机。发布后核对作品、节点和版本，将核实的 `versionId`、`ver` 和 `revision` 同步回仓库的绑定文件。复用当前用户环境中的 `ECHOIS_TOKEN`，仅用于回声岛作者接口。不要将令牌写入仓库、命令示例、日志或聊天。
 
 ## 面板用法
 

@@ -1,0 +1,28 @@
+{
+  "kind": "RuleScript",
+  "id": "yjMGQu0271",
+  "fields": {
+    "title": "晾干",
+    "content": "- `.dry all` 晾干全部心境\n- `.dry sunk` 只晾干沉底心境\n- `.dry wet` 只潮湿沉底心境\n- `.dry` 缺省视为 all\n- 成长圈心境不可晾干\n",
+    "ruleId": "TaZbRby3gj",
+    "command": "dry",
+    "isCheck": false,
+    "cmdArgs": [
+      {
+        "name": "phase",
+        "label": "晾干范围",
+        "default": "all",
+        "required": false
+      },
+      {
+        "name": "overflow",
+        "label": "多余输入",
+        "required": false
+      }
+    ],
+    "funcArgs": [],
+    "emoji": "🌅",
+    "bgColor": "#FDE047"
+  },
+  "entry": "dist/script.js"
+}

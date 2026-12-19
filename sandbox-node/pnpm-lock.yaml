@@ -19,8 +19,8 @@ importers:
         version: 3.5.33(typescript@6.0.3)
     devDependencies:
       '@echois/cli':
-        specifier: 0.1.0
-        version: 0.1.0
+        specifier: 0.1.4
+        version: 0.1.4
       '@vitejs/plugin-vue':
         specifier: 6.0.6
         version: 6.0.6(vite@8.0.10(esbuild@0.27.7))(vue@3.5.33(typescript@6.0.3))
@@ -56,8 +56,8 @@ packages:
     resolution: {integrity: sha512-kzo3lZUbI0gARA4QvhmOTH/aws2SrZ880ECQRIjPPSrdfBM0bZCkj1U7UN2fB0GNeXayqCiLVXa2+1jAhn377Q==}
     engines: {node: '>=6.9.0'}
 
-  '@echois/cli@0.1.0':
-    resolution: {integrity: sha512-akfODgN7rg+jUFPpcsClAhYFjT2MoBTwW1EZU7cJSiscMZ60jRINnyS4F5wNVEJbU5jwKGvybBs0NAtiSdxqZg==}
+  '@echois/cli@0.1.4':
+    resolution: {integrity: sha512-3Z+/ITVf/f0B+fI9MjBMr4ecRAQC5uc+rYhTjWe/C9NxC21dqR233z0hFAzHNNy08xId5lAzYjCrBbjq93KHrQ==}
     engines: {node: '>=18.17'}
     hasBin: true
 
@@ -1102,7 +1102,7 @@ snapshots:
       '@babel/helper-string-parser': 7.29.17
       '@babel/helper-validator-identifier': 7.29.17
 
-  '@echois/cli@0.1.0':
+  '@echois/cli@0.1.4':
     dependencies:
       '@modelcontextprotocol/sdk': 1.32.2(zod@4.6.7)
       esbuild: 0.27.7

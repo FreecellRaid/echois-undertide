@@ -27,7 +27,7 @@
     "vue": "3.5.33"
   },
   "devDependencies": {
-    "@echois/cli": "0.1.0",
+    "@echois/cli": "0.1.4",
     "@vitejs/plugin-vue": "6.0.6",
     "prettier": "3.8.3",
     "typescript": "6.0.3",
