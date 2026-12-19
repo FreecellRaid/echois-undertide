@@ -41,3 +41,7 @@ export function checkWork(name) {
     }
     return { group, dir, config, content };
 }
+
+export function artifact(name) {
+    return "dist/" + name + (works[name].group === "script" ? ".js" : ".html");
+}

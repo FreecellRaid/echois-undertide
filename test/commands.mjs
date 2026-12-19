@@ -1,9 +1,8 @@
 import { readFileSync } from "node:fs";
 
-export const commands = {};
-for (const name of ["tide", "wind", "dry"]) {
+export function loadCommand(name) {
     const file = new URL(`../rulescript/${name}/dist/script.js`, import.meta.url);
-    commands[name] = new Function(
+    return new Function(
         "cmdArgs",
         "character",
         "getAttr",

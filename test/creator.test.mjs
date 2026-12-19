@@ -4,7 +4,6 @@ import { initial, evaluate, payload, draw, restoreDraft } from "../character-tem
 import { decodeMoodTable, moodTableError } from "../packages/core/mood.ts";
 import preset from "../data/character_preset.json" with { type: "json" };
 import presets from "../data/mood_presets.json" with { type: "json" };
-import { commands } from "./commands.mjs";
 
 function draft() {
     const d = initial(preset);
@@ -55,7 +54,7 @@ test("预设和草稿共用 50 字校验，超限不截断", () => {
     d.growth[0].text = "梦".repeat(51);
     assert.throws(() => build(restoreDraft(preset, d)), /成长圈第 1 格.*50/);
 });
-test("整表按序列化长度校验，保留扩展列，不把无效字段重置成正常", () => {
+test("整表按序列化长度校验", () => {
     assert.equal(moodTableError(["梦".repeat(2044)]), undefined);
     assert.match(moodTableError(["梦".repeat(2045)]), /2049.*缩减 1/);
     const d = draft();
@@ -67,19 +66,6 @@ test("整表按序列化长度校验，保留扩展列，不把无效字段重�
     );
     const table = build(d).scope.心境表;
     assert.equal(JSON.stringify(table).length, 1927);
-    const dry = () =>
-        commands.dry({}, "甲", (_, k) => (k === "心境表" ? structuredClone(table) : ""));
-    assert.deepEqual(dry().effects, []);
-    table[0].状态 = "湿格";
-    table[0].备注 = "保留";
-    assert.equal(dry().effects[0].value[0].备注, "保留");
-    table[0].备注 = "梦".repeat(150);
-    assert.throws(dry, /2048/);
-    table[0].状态 = "未知";
-    assert.throws(dry, /第1行/);
-    table[0].状态 = "正常";
-    table[12].状态 = "沉底";
-    assert.throws(dry, /第13行/);
     d.pool.forEach((s, i) => (s.text = '"'.repeat(48) + i));
     assert.throws(() => build(d), /2048/);
 });

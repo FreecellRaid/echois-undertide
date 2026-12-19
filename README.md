@@ -20,19 +20,34 @@
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm run verify
+pnpm build:abyss  # 示例，只构建深海手记
 ```
 
 整个 workspace 共用一份 [锁文件](pnpm-lock.yaml)。外部依赖版本在 [pnpm-workspace.yaml](pnpm-workspace.yaml) 的 `catalog` 中统一指定，各包用 `catalog:` 引用。更新依赖时修改 catalog，运行 `pnpm install`，检查锁文件差异并重跑验证。内部包用 `workspace:*`，CLI 和 Prettier 由根项目安装。
 
-| 任务                     | 根目录命令                                                          |
-| ------------------------ | ------------------------------------------------------------------- |
-| 预览建卡、简版、深海手记 | 分别运行 `pnpm dev:template`、`pnpm dev:card`、`pnpm dev:abyss`     |
-| 单独检查                 | `pnpm verify:template`、`pnpm verify:scripts`、`pnpm verify:frames` |
-| 三条指令与建卡、面板联测 | `pnpm test`                                                         |
-| 查看官方 CLI             | `pnpm exec echois --help`                                           |
+在根目录运行 `pnpm build:<作品名>`，会检查相关类型、打包、执行官方 CLI 静态检查、核对绑定和源码链接，并运行相关测试。HTML 还会检查脚本和样式是否内联。通过后只更新根目录 `dist/` 中对应的文件，其他文件可能来自之前的构建。
 
-[全量验证](package.json) 检查格式、类型、构建、官方静态检查及测试，最后核对六份产物的首行 GitHub 链接、HTML 内联和作品绑定。[GitHub Actions](.github/workflows/verify.yml) 在推送与 PR 时运行同一流程，不使用作者令牌或自动发布。房间内的角色权限、多人同步和宿主行为需另做[房间验收](sandbox-node/README.md#房间验收)。
+| 作品     | 构建并验证            | 最终产物             |
+| -------- | --------------------- | -------------------- |
+| 角色卡   | `pnpm build:template` | `dist/template.html` |
+| 检定     | `pnpm build:tide`     | `dist/tide.js`       |
+| 风干     | `pnpm build:wind`     | `dist/wind.js`       |
+| 晾干     | `pnpm build:dry`      | `dist/dry.js`        |
+| 简版     | `pnpm build:card`     | `dist/card.html`     |
+| 深海手记 | `pnpm build:abyss`    | `dist/abyss.html`    |
+
+各作品目录下的 `build/` 和 `dist/` 供 Vite 和回声岛 CLI 使用。请修改源码，避免直接编辑生成文件。运行 `pnpm clean` 可清理六份最终产物和各作品的构建目录，保留作品配置和本机发布基线。
+
+| 任务                           | 根目录命令                                                          |
+| ------------------------------ | ------------------------------------------------------------------- |
+| 预览建卡、简版、深海手记       | `pnpm dev:template`、`pnpm dev:card`、`pnpm dev:abyss`              |
+| 分组构建并验证                 | `pnpm verify:template`、`pnpm verify:scripts`、`pnpm verify:frames` |
+| 构建全部并运行各作品测试       | `pnpm build`                                                        |
+| 构建三条指令并与建卡、面板联测 | `pnpm test`                                                         |
+| 全量验证                       | `pnpm verify`                                                       |
+| 查看官方 CLI                   | `pnpm exec echois --help`                                           |
+
+修改共享心境规则、角色字段或构建流程后，运行 [全量验证](package.json)。它会检查格式、构建六个作品、核对作品 ID 唯一性和规则绑定一致性，并运行跨模块联测。[GitHub Actions](.github/workflows/verify.yml) 在推送与 PR 时运行同一流程，不使用作者令牌或自动发布。房间内的角色权限、多人同步和宿主行为需另做[房间验收](sandbox-node/README.md#房间验收)。
 
 ## 发布流程
 
@@ -52,7 +67,7 @@ pnpm exec echois frame pull 44cc37d00e0c535ca3cdc5d0895e6abb --node c3694241-5a1
 
 ### 按作品发布
 
-下列命令会写入回声岛。每次只选本次需要更新的作品，命令会先执行全量验证。仅做本地检查时运行 `pnpm verify` 即可。
+下列命令会写入回声岛。每次只选本次需要更新的作品，命令会先执行对应的 `pnpm build:<作品名>`，通过后从原作品目录发布。仅做本地检查时使用上方构建命令。
 
 | 作品                                       | 根目录命令           | 操作结果             |
 | ------------------------------------------ | -------------------- | -------------------- |
@@ -70,7 +85,7 @@ pnpm exec echois frame pull 44cc37d00e0c535ca3cdc5d0895e6abb --node c3694241-5a1
 
 ## 角色卡与数据
 
-在仓库根目录运行 `pnpm dev:template`，使用本地 JSON 预览。内嵌模板入口为 `character-template/dist/index.html`。模板配置省略 `cover` 和 `dataFiles`，保存时保留线上封面与数据文件设置。
+在仓库根目录运行 `pnpm dev:template`，使用本地 JSON 预览。最终文件为 `dist/template.html`，CLI 入口为 `character-template/dist/index.html`。模板配置省略 `cover` 和 `dataFiles`，保存时保留线上封面与数据文件设置。
 
 - 创建器通过 `EI.loadData` 读取 [建卡配置](data/character_preset.json)、[心境预设](data/mood_presets.json)和[心境关键词](data/mood_keywords.json)。三份文件需单独上传至模板或关联规则。指令通过 `getData(name)` 访问的数据需上传至关联规则。
 - [速查索引](data/echo-tables.json)供规则主页和房间 `/q` 使用，公开表为 `mood_presets` 和 [dream_echoes](data/dream_echoes.json)。

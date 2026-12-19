@@ -19,14 +19,14 @@
 
 ## 构建与发布
 
-本节命令在 `sandbox-node/` 下执行。`pnpm test` 先构建指令，再运行面板和场景测试。`pnpm run verify` 依次检查格式、运行测试、构建并检查两版，不会发布。单独处理某一版时按下表选择命令。
+以下命令在仓库根目录执行。两版都运行共用面板测试，深海手记另跑场景测试。用 `pnpm verify:frames` 一起构建两版，共享类型检查和面板测试。涉及指令结算时用 `pnpm test` 联测。
 
-| 版本                          | 构建并检查             | Vite 入口                | 单文件产物              | 构建并发布            |
-| ----------------------------- | ---------------------- | ------------------------ | ----------------------- | --------------------- |
-| [简版](echois.json)           | `pnpm run lint`        | `build/index.html`       | `dist/index.html`       | `pnpm run push`       |
-| [深海手记](abyss/echois.json) | `pnpm run build:abyss` | `abyss/build/index.html` | `abyss/dist/index.html` | `pnpm run push:abyss` |
+| 版本 | 构建并检查 | 最终产物 | 构建并发布 |
+| --- | --- | --- | --- |
+| [简版](echois.json) | `pnpm build:card` | `dist/card.html` | `pnpm push:card` |
+| [深海手记](abyss/echois.json) | `pnpm build:abyss` | `dist/abyss.html` | `pnpm push:abyss` |
 
-项目脚本会先检查类型，再由 Vite 将压缩后的 CSS 内联到入口 HTML，最后由官方 CLI 内联 JS 并检查产物。直接调用 CLI 会读取上次生成的入口。源码修改后请使用表中的项目脚本，避免发布旧构建。两版绑定独立，发布作品不会迁移已有沙盒的局部变量。
+Vite 将压缩后的 CSS 内联到各作品目录的 `build/index.html`，官方 CLI 再内联 JS 生成各自的 `dist/index.html`。验证通过后，构建脚本将单文件写入仓库根目录的 `dist/`。直接调用 CLI 会读取上次生成的入口。使用表中的发布命令会重新构建对应版本。两版绑定独立，发布作品不会迁移已有沙盒的局部变量。
 
 ### 作品与凭据
 

@@ -2,7 +2,9 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
-for (const name of ["tide", "wind", "dry"]) {
+const names = ["tide", "wind", "dry"];
+for (const name of process.argv.length > 2 ? process.argv.slice(2) : names) {
+    if (!names.includes(name)) throw new Error("未知指令 " + name);
     const project = new URL(name + "/", import.meta.url);
     const config = JSON.parse(await readFile(new URL("echois.json", project), "utf8"));
     if (config.fields.command !== name || config.entry !== "dist/script.js")

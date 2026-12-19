@@ -4,8 +4,9 @@
     "type": "module",
     "scripts": {
         "dev": "vite",
-        "build": "pnpm check && vite build",
-        "check": "vue-tsc --noEmit"
+        "build": "pnpm --dir .. run build:template",
+        "check": "vue-tsc --noEmit",
+        "bundle": "pnpm check && vite build"
     },
     "devDependencies": {
         "@vitejs/plugin-vue": "catalog:",

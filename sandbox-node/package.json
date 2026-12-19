@@ -9,13 +9,13 @@
   "scripts": {
     "dev": "vite",
     "dev:abyss": "vite --mode abyss",
-    "build:abyss": "pnpm run check && vite build --mode abyss && echois frame build abyss && echois frame lint abyss",
+    "build:abyss": "pnpm --dir .. run build:abyss",
     "push:abyss": "pnpm --dir .. run push:abyss",
     "test": "node ../rulescript/build.mjs && node --experimental-strip-types --test test/*.test.mjs",
-    "verify": "pnpm test && pnpm run lint && pnpm run build:abyss",
+    "verify": "pnpm --dir .. run verify:frames",
     "check": "vue-tsc --noEmit",
-    "build": "pnpm run check && vite build && echois frame build",
-    "lint": "pnpm run build && echois frame lint",
+    "build": "pnpm --dir .. run build:card",
+    "lint": "pnpm run build",
     "push": "pnpm --dir .. run push:card"
   },
   "dependencies": {

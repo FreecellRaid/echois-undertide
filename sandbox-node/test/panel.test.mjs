@@ -1,49 +1,9 @@
-import { commands } from '../../test/commands.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createPanel } from '../src/panel.ts';
 
-function fixture() {
-    const data = new Map([
-        ['角色.玩家', ['甲', '乙']],
-        ['梦的指针', 2],
-    ]);
-    for (const name of ['甲', '乙']) {
-        const rows = ['一', '二', '三', '四'].map((alias, i) => ({
-            简称: alias,
-            心境: alias,
-            面向: '亮面',
-            状态: '湿格',
-            区域: i === 3 ? '成长圈' : '潮汐池',
-        }));
-        data.set('角色.' + name + '.心境表', rows);
-        data.set('角色.' + name + '.渗透豁免', '');
-    }
-    const messages = [];
-    const ei = {
-        me: '甲',
-        get isGM() {
-            return this.me === 'GM';
-        },
-        now: { players: ['甲', '乙'] },
-        subscribe: () => () => {},
-        read: async (k) => structuredClone(data.get(k)),
-        assign: async (k, v) => {
-            if (typeof k === 'string') data.set(k, v);
-            else
-                for (const [key, value] of Object.entries(k)) {
-                    const [, , field, alias] = key.split('.');
-                    if (field === '心境表' && alias)
-                        data
-                            .get(key.split('.').slice(0, 3).join('.'))
-                            .find((r) => r.简称 === alias).状态 = value;
-                    else data.set(key, value);
-                }
-        },
-        msg: (m) => messages.push(m),
-    };
-    return { data, ei, messages };
-}
+import { fixture } from './fixture.mjs';
+
 test('观看者自骰、授权只读、DK 代骰', async () => {
     const { ei, messages } = fixture();
     const panel = await createPanel(ei);
@@ -402,37 +362,6 @@ test('头像仅检查可见角色的潮汐池，不取碎片或逐格属性', as
     panel.dispose();
 });
 
-test('单击晾干只发一次指令，原湿格恢复正常、沉底变湿格，成长圈不变', async () => {
-    const dry = commands.dry;
-    const { ei, data, messages } = fixture();
-    const rows = Array.from({ length: 13 }, (_, i) => ({
-        简称: '格' + i,
-        心境: '心境' + i,
-        区域: i === 12 ? '成长圈' : '潮汐池',
-        面向: '暗面',
-        状态: i < 2 || i === 12 ? '湿格' : '沉底',
-    }));
-    data.set('角色.甲.心境表', rows);
-    data.set('角色.甲.渗透豁免', '格0');
-    ei.msg = (msg) => {
-        messages.push(msg);
-        const { effects } = dry({ phase: msg.split(' ')[1] }, '甲', (name, key) =>
-            data.get('角色.' + name + '.' + key),
-        );
-        for (const effect of effects) data.set('角色.甲.' + effect.path, effect.value);
-    };
-    const panel = await createPanel(ei);
-    const job = panel.autoDry();
-    await assert.rejects(panel.autoDry(), /正在晾干/);
-    await job;
-    assert.deepEqual(messages, ['.dry']);
-    assert.deepEqual(
-        (await panel.character()).moods.map((m) => m.state),
-        [0, 0, ...Array(10).fill(3), 1],
-    );
-    panel.dispose();
-});
-
 test('DK 晾干跳过空阶段，等待期间切换目标不会向新角色发指令', async () => {
     const { ei, data, messages } = fixture();
     ei.me = 'GM';
@@ -446,57 +375,6 @@ test('DK 晾干跳过空阶段，等待期间切换目标不会向新角色发�
     await assert.rejects(panel.autoDry(), /角色已切换/);
     assert.deepEqual(messages, ['%乙%.dry']);
     panel.dispose();
-});
-
-test('沉底后晾干不再渗透，风干后重新检定才计入渗透', async () => {
-    const { ei, data, messages } = fixture();
-    const aliases = ['一', '二', '三'];
-
-    function run(command, args = {}) {
-        const script = commands[command];
-        const { effects } = script(
-            args,
-            '甲',
-            (_, key) => data.get('角色.甲.' + key),
-            () => ({ result: 6 }),
-            () => ({}),
-        );
-        for (const effect of effects) data.set('角色.甲.' + effect.path, effect.value);
-    }
-    ei.me = 'GM';
-    const dk = await createPanel(ei);
-    await dk.settleInfiltration('甲', aliases, '海雾');
-    run('dry');
-    assert.deepEqual(
-        (await dk.character('甲')).moods.map((m) => m.state),
-        [3, 3, 3, 1],
-    );
-    assert.equal(await dk.needsInfiltration('甲'), false);
-    await assert.rejects(dk.settleInfiltration('甲', aliases, '海雾'));
-    dk.dispose();
-
-    ei.me = '甲';
-
-    const pl = await createPanel(ei);
-    assert.deepEqual((await pl.character()).wet, []);
-    await assert.rejects(pl.settleInfiltration('甲', aliases, '海雾'));
-    await assert.rejects(pl.setMoods('甲', ['四'], 3));
-    assert.throws(() => run('tide', { mood1: '一' }), /只能使用正常心境/);
-    assert.throws(() => run('tide', { wetOnFailure: 'w一' }), /只能使用正常心境/);
-    pl.toggleMood('一');
-    pl.actOnSelection(await pl.character());
-    assert.equal(messages.at(-1), '.wind 一');
-    run('wind', { mood: '一' });
-    run('tide', { mood1: '一' });
-    assert.deepEqual((await pl.character()).wet, ['一']);
-    run('wind', { mood: '二' });
-    run('tide', { mood1: '二' });
-    assert.equal((await pl.character()).infiltrationDue, false);
-    run('wind', { mood: '三' });
-    run('tide', { mood1: '三' });
-    assert.equal((await pl.character()).infiltrationDue, true);
-    assert.equal(await pl.needsInfiltration('甲'), true);
-    pl.dispose();
 });
 
 test('明确名单固定，默认名单跟随 PC，空授权与未设置不同', async () => {

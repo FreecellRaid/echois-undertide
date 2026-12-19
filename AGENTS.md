@@ -2,13 +2,13 @@
 
 本文件是全仓库唯一的 Agent 入口。按任务查阅下表，模块 README 保存具体操作，不另建交接文档。
 
-| 任务                     | 实现与说明                                                                                                                                               | 从仓库根目录验证       |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
-| 建卡、预设、草稿         | [角色卡约定](README.md#角色卡与数据) · [model.ts](character-template/src/model.ts)                                                                       | `pnpm verify:template` |
-| 检定、风干、晾干         | [参数及用法](rulescript/README.md) · [共用状态](rulescript/mood-state.ts)                                                                                | `pnpm test`            |
-| 简版、深海手记、房间同步 | 先读[运行约束](sandbox-node/README.md#运行环境与开发约束)和[构建与发布](sandbox-node/README.md#构建与发布) · [源码导航](sandbox-node/README.md#源码导航) | `pnpm verify:frames`   |
+| 任务                     | 实现与说明                                                                                                                                               | 从仓库根目录验证                                       |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| 建卡、预设、草稿         | [角色卡约定](README.md#角色卡与数据) · [model.ts](character-template/src/model.ts)                                                                       | `pnpm build:template`                                  |
+| 检定、风干、晾干         | [参数及用法](rulescript/README.md) · [共用状态](rulescript/mood-state.ts)                                                                                | `pnpm build:tide`、`pnpm build:wind`、`pnpm build:dry` |
+| 简版、深海手记、房间同步 | 先读[运行约束](sandbox-node/README.md#运行环境与开发约束)和[构建与发布](sandbox-node/README.md#构建与发布) · [源码导航](sandbox-node/README.md#源码导航) | `pnpm build:card`、`pnpm build:abyss`                  |
 
-在仓库根执行 `pnpm install --frozen-lockfile` 和 `pnpm verify`。依赖版本统一在 [catalog](pnpm-workspace.yaml) 维护。跨模块心境规则见 [core](packages/core/mood.ts)，发布与版本记录见[发布流程](README.md#发布流程)。
+在仓库根执行 `pnpm install --frozen-lockfile`。日常按上表验证涉及的作品，最终产物集中在根目录 `dist/`。三条指令或两版沙盒可分别运行 `pnpm verify:scripts`、`pnpm verify:frames`。改动角色字段、共享心境逻辑或构建流程后执行 `pnpm verify`。依赖版本统一在 [catalog](pnpm-workspace.yaml) 维护。跨模块心境规则见 [core](packages/core/mood.ts)，发布与版本记录见[发布流程](README.md#发布流程)。
 
 ## 维护约束
 

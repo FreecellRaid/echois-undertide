@@ -1,8 +1,8 @@
 # 回声岛自定义指令
 
-在仓库根运行 `pnpm verify:scripts` 进行类型检查、构建和逐条官方检查。运行 `pnpm test` 可用创建器生成的角色卡联测三条指令的实际产物与面板。安装、拉取原稿和发布见[仓库发布流程](../README.md#发布流程)。
+在仓库根运行 `pnpm build:tide`、`pnpm build:wind` 或 `pnpm build:dry`，分别构建并测试单条指令。运行 `pnpm verify:scripts` 进行类型检查、构建和逐条官方检查。运行 `pnpm test` 可用创建器生成的角色卡联测三条指令的实际产物与面板。安装、拉取原稿和发布见[仓库发布流程](../README.md#发布流程)。
 
-每条指令的源文件为各自目录的 `index.ts`，与作品配置 `echois.json` 同目录。平台注入的变量和函数见 [host.d.ts](host.d.ts)，心境读写见 [mood-state.ts](mood-state.ts)，状态规则见 [core](../packages/core/mood.ts)。[构建脚本](build.mjs) 用 esbuild 内联依赖，生成独立的函数体，检查语法和含首行源码注释的 10 KiB 上限。只使用 `rulescript/<指令名>/dist/script.js`，旧的集中输出目录已停用。
+每条指令的源文件为各自目录的 `index.ts`，与作品配置 `echois.json` 同目录。平台注入的变量和函数见 [host.d.ts](host.d.ts)，心境读写见 [mood-state.ts](mood-state.ts)，状态规则见 [core](../packages/core/mood.ts)。[构建脚本](build.mjs) 用 esbuild 内联依赖，生成独立的函数体，检查语法和含首行源码注释的 10 KiB 上限。最终文件位于仓库根目录的 `dist/<指令名>.js`。各自的 `rulescript/<指令名>/dist/script.js` 供 CLI 和测试读取。
 
 ## 沉底后的晾干规则
 
