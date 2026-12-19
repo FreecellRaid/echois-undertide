@@ -29,10 +29,9 @@ export const fixture = {
             name,
             {
                 心境表: moods.map((alias, i) => ({
-                    别名: alias,
-                    区域: i < 12 ? 'pool' : 'growth',
-                    面向: i % 2 ? '暗' : '亮',
-                    原句:
+                    简称: alias,
+
+                    心境:
                         [
                             '闭着眼睛也认得回家的路',
                             '门外的脚步停了',
@@ -47,22 +46,21 @@ export const fixture = {
                             '没有睡着的夜晚',
                             '灯塔照亮了礁石',
                         ][i] ?? alias,
+                    区域: i < 12 ? '潮汐池' : '成长圈',
+                    面向: i % 2 ? '暗面' : '亮面',
+                    状态: i === 11 ? '沉底' : i === 3 || i === 17 ? '湿格' : '正常',
                 })),
 
                 性别: name === '阿遥' ? '女' : name === '小满' ? '男' : '其他',
-                fragments: ['玻璃里的我没有眨眼', '脚下是倒悬的海', '手表逆时针走动'].map(
-                    (description) => ({ description: name + ' · ' + description }),
+                怪诞碎片: ['玻璃里的我没有眨眼', '脚下是倒悬的海', '手表逆时针走动'].map(
+                    (description) => ({ 描述: name + ' · ' + description }),
                 ),
-                ...Object.fromEntries(moods.map((m) => [m, 0])),
-                灯塔: 2,
-                思念: 1,
-
-                校徽: 1,
+                渗透豁免: '',
             },
         ]),
     ),
     npcs: ['向导'],
     speaker: '调查员',
     global: {} as Record<string, EIJson>,
-    local: { dreamDepth: 4, dreamPointer: 0 } as Record<string, EIJson>,
+    local: { 梦境深度: 4, 梦的指针: 0 } as Record<string, EIJson>,
 };

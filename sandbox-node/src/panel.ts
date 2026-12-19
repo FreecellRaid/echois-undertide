@@ -20,8 +20,7 @@ export async function createPanel(ei = window.EI) {
     };
     const scope = createScope(ei, storage, edit, gm, changed);
     const { visibleActors } = scope;
-    const { roleField } = storage;
-    const commands = createCommands(ei, actor, (name) => cards.character(name), roleField);
+    const commands = createCommands(ei, actor, (name) => cards.character(name), storage);
     const { send, sendRoll, setMoods, announceFragment } = commands;
     let target = '';
     let identity = ei.me;
@@ -55,7 +54,7 @@ export async function createPanel(ei = window.EI) {
     }
     const cards = createCharacters(ei, storage, scope, actor, gm, fragments);
     const { character } = cards;
-    const subscriptions = subscribePanel(ei, storage, actor, visibleActors, changed, reset);
+    const subscriptions = subscribePanel(ei, actor, visibleActors, changed, reset);
     const { watchCharacter, follow } = subscriptions;
     await watchCharacter();
     return {
@@ -123,7 +122,7 @@ export async function createPanel(ei = window.EI) {
             send(sunk ? '.dry sunk' : '.dry');
         },
         setMoods,
-        ...createInfiltration({ ei, storage, commands, character, fragments }),
+        ...createInfiltration({ ei, storage, commands, character }),
         ...actions,
     };
 }

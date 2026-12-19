@@ -1,16 +1,11 @@
 import { onMounted, onUnmounted, shallowRef } from "vue";
 import {
     count,
-    initial,
-    isAnchorStatus,
-    profileKeys,
-    restoreMoodState,
-    zoneKeys,
+    type State,
     type Aspect,
     type Keyword,
     type Mood,
     type Preset,
-    type State,
     type payload,
 } from "./model";
 
@@ -45,31 +40,6 @@ export function usePlatform(
             if (embedded) window.parent.postMessage(card, "*");
         },
     };
-}
-
-export function restoreDraft(
-    preset: Preset,
-    data: Record<string, unknown>,
-): State {
-    const next = initial(preset);
-    for (const key of profileKeys) next[key] = String(data[key] ?? "");
-    if (isAnchorStatus(data.anchorStatus))
-        next.anchorStatus = data.anchorStatus;
-    for (const zone of zoneKeys) {
-        next[zone] = next[zone].map((empty, index) => {
-            const slots = data[zone];
-            const row = Array.isArray(slots) ? slots[index] : undefined;
-            return row
-                ? {
-                      aspect: row.aspect === "暗" ? "暗" : "亮",
-                      text: String(row.text ?? ""),
-                      alias: String(row.alias ?? ""),
-                      moodState: restoreMoodState(zone, row.moodState),
-                  }
-                : empty;
-        });
-    }
-    return next;
 }
 
 const files = {

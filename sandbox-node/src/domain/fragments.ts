@@ -4,8 +4,9 @@ import type { Storage } from '../platform/storage.ts';
 import { fragmentKey, check, path, readList } from '../platform/storage.ts';
 
 export function checkedTable(rows: FragmentRow[]) {
-    check(JSON.stringify(rows).length <= 2048, messages.tableFull);
-    return rows;
+    const table = rows.map(({ description, ...rest }) => ({ 描述: description, ...rest }));
+    check(JSON.stringify(table).length <= 2048, messages.tableFull);
+    return table;
 }
 
 export function createFragments(
@@ -26,13 +27,14 @@ export function createFragments(
         const rows = count
             ? await Promise.all(
                   Array.from({ length: count }, async (_, i) => ({
-                      description: await roleField(key + '.' + (i + 1) + '.description'),
+                      描述: await roleField(key + '.' + (i + 1) + '.描述'),
                   })),
               )
             : readList(raw);
         return rows.map((row) => {
-            check(row && typeof row.description === 'string', messages.invalidFragments);
-            return { ...row };
+            check(row && typeof row.描述 === 'string', messages.invalidFragments);
+            const { 描述, ...rest } = row;
+            return { ...rest, description: 描述 };
         });
     }
     const canManage = (name: string) => ei.isGM || (!!name && name === ei.me);

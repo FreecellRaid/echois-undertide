@@ -11,26 +11,17 @@
       {
         "name": "mood1",
         "label": "检定心境1",
-        "required": false,
-        "completion": {
-          "source": "characterAttribute"
-        }
+        "required": false
       },
       {
         "name": "mood2",
         "label": "检定心境2",
-        "required": false,
-        "completion": {
-          "source": "characterAttribute"
-        }
+        "required": false
       },
       {
         "name": "mood3",
         "label": "检定心境3",
-        "required": false,
-        "completion": {
-          "source": "characterAttribute"
-        }
+        "required": false
       },
       {
         "name": "modifier",
@@ -45,10 +36,7 @@
         "label": "大失败湿格",
         "pattern": "^[wW].+$",
         "position": "any",
-        "required": false,
-        "completion": {
-          "source": "characterAttribute"
-        }
+        "required": false
       },
       {
         "name": "overflow",

@@ -6,15 +6,18 @@ import { createPanel } from '../src/panel.ts';
 function fixture() {
     const data = new Map([
         ['角色.玩家', ['甲', '乙']],
-        ['dreamPointer', 2],
+        ['梦的指针', 2],
     ]);
     for (const name of ['甲', '乙']) {
         const rows = ['一', '二', '三', '四'].map((alias, i) => ({
-            别名: alias,
-            区域: i === 3 ? 'growth' : 'pool',
+            简称: alias,
+            心境: alias,
+            面向: '亮面',
+            状态: '湿格',
+            区域: i === 3 ? '成长圈' : '潮汐池',
         }));
         data.set('角色.' + name + '.心境表', rows);
-        for (const r of rows) data.set('角色.' + name + '.' + r.别名, 1);
+        data.set('角色.' + name + '.渗透豁免', '');
     }
     const messages = [];
     const ei = {
@@ -27,15 +30,17 @@ function fixture() {
         read: async (k) => structuredClone(data.get(k)),
         assign: async (k, v) => {
             if (typeof k === 'string') data.set(k, v);
-            else for (const [key, value] of Object.entries(k)) data.set(key, value);
+            else
+                for (const [key, value] of Object.entries(k)) {
+                    const [, , field, alias] = key.split('.');
+                    if (field === '心境表' && alias)
+                        data
+                            .get(key.split('.').slice(0, 3).join('.'))
+                            .find((r) => r.简称 === alias).状态 = value;
+                    else data.set(key, value);
+                }
         },
         msg: (m) => messages.push(m),
-        st: async (name, exp) => {
-            for (const pair of exp.split(',')) {
-                const [alias, value] = pair.split('=');
-                data.set('角色.' + name + '.' + alias, Number(value));
-            }
-        },
     };
     return { data, ei, messages };
 }
@@ -81,10 +86,10 @@ test('渗透结算中断可续做，成长圈、其他角色不受影响', async
     );
     assert.equal(card.fragments.length, 1);
     assert.equal((await panel.character('乙')).fragments.length, 0);
-    assert.equal(data.get('dreamPointer'), 3);
+    assert.equal(data.get('梦的指针'), 3);
     await assert.rejects(panel.retryInfiltration('甲'));
     await panel.advancePointer(-1);
-    assert.equal(data.get('dreamPointer'), 2);
+    assert.equal(data.get('梦的指针'), 2);
     panel.dispose();
 });
 test('DK 可手动修正、重置授权、直接结算渗透', async () => {
@@ -168,14 +173,14 @@ test('DK 初始化只补缺项，重复打开和 PL 打开不写入', async () =
         {
             scope: 'scope',
             patch: {
-                dreamDepth: 4,
-                actorScope: { room: null, viewers: {} },
+                梦境深度: 4,
+                角色可见范围: { 头像栏: null, 个人名单: {} },
             },
         },
     ]);
     (await createPanel(ei)).dispose();
     assert.equal(writes.length, 1);
-    assert.equal(data.get('dreamPointer'), 2);
+    assert.equal(data.get('梦的指针'), 2);
 });
 test('真实宿主的未知变量文本和已解码的范围对象', async () => {
     const { ei, data } = fixture();
@@ -183,7 +188,7 @@ test('真实宿主的未知变量文本和已解码的范围对象', async () =>
     const panel = await createPanel(ei);
     assert.deepEqual(await panel.visibleActors(), ['甲', '乙']);
     assert.deepEqual((await panel.character('甲')).fragments, []);
-    data.set('actorScope', { room: ['乙'], viewers: {} });
+    data.set('角色可见范围', { 头像栏: ['乙'], 个人名单: {} });
     assert.deepEqual(await panel.visibleActors(), ['乙']);
     panel.dispose();
 });
@@ -203,10 +208,10 @@ test('风干和晾干按观看者自发，DK 指定角色代发', async () => {
 test('本人和 DK 共用原生单列表，重复描述独立编辑、删除与撤销', async () => {
     const { ei, data } = fixture();
     const panel = await createPanel(ei);
-    const key = '角色.甲.fragments';
+    const key = '角色.甲.怪诞碎片';
     await panel.saveFragment('甲', { description: '雨' });
     await panel.saveFragment('甲', { index: 0, original: '雨', description: '雾' });
-    assert.deepEqual(data.get(key), [{ description: '雾' }]);
+    assert.deepEqual(data.get(key), [{ 描述: '雾' }]);
     await panel.removeFragment('甲', { index: 0, description: '雾' });
     assert.deepEqual(data.get(key), []);
     assert.ok(panel.canUndoDelete('甲'));
@@ -215,27 +220,27 @@ test('本人和 DK 共用原生单列表，重复描述独立编辑、删除与�
     await assert.rejects(panel.undoDelete('甲'));
     ei.me = '甲';
     await panel.undoDelete('甲');
-    assert.deepEqual(data.get(key), [{ description: '雾' }]);
+    assert.deepEqual(data.get(key), [{ 描述: '雾' }]);
     await panel.saveFragment('甲', { index: 0, original: '雾', description: '雨' });
     ei.me = 'GM';
     await panel.saveFragment('甲', { description: '雨' });
-    assert.deepEqual(data.get(key), [{ description: '雨' }, { description: '雨' }]);
+    assert.deepEqual(data.get(key), [{ 描述: '雨' }, { 描述: '雨' }]);
     await panel.removeFragment('甲', { index: 0, description: '雨' });
     await panel.undoDelete('甲');
-    assert.deepEqual(data.get(key), [{ description: '雨' }, { description: '雨' }]);
+    assert.deepEqual(data.get(key), [{ 描述: '雨' }, { 描述: '雨' }]);
     data.get(key)[1].note = '保留';
     await panel.saveFragment('甲', { index: 1, original: '雨', description: '雪' });
-    assert.deepEqual(data.get(key), [{ description: '雨' }, { description: '雪', note: '保留' }]);
+    assert.deepEqual(data.get(key), [{ 描述: '雨' }, { 描述: '雪', note: '保留' }]);
     await assert.rejects(panel.removeFragment('甲', { index: 1, description: '雨' }), /变动/);
     for (const key of ['夜次', '场景类型', '节拍']) await assert.rejects(panel.setRoom(key, 1));
     panel.dispose();
 });
 test('宿主只返回表格占位符时从第 1 行读取描述', async () => {
     const { ei, data } = fixture();
-    const key = '角色.甲.fragments';
+    const key = '角色.甲.怪诞碎片';
     data.set(key, '[object Object],[object Object]');
-    data.set(key + '.1.description', '甲');
-    data.set(key + '.2.description', '乙');
+    data.set(key + '.1.描述', '甲');
+    data.set(key + '.2.描述', '乙');
     const panel = await createPanel(ei);
     assert.deepEqual(
         (await panel.character()).fragments.map((f) => f.description),
@@ -248,15 +253,16 @@ test('房间 NPC 仅返回模板单元格，缺少碎片时返回双问号', asy
     ei.me = 'GM';
     ei.now = { players: [], npcs: ['测试游离者1', '测试游离者2'] };
     data.set('角色.玩家', []);
-    data.set('actorScope', { room: ei.now.npcs, viewers: {} });
+    data.set('角色可见范围', { 头像栏: ei.now.npcs, 个人名单: {} });
     ei.read = async (key) => data.get(key) ?? '??';
     ei.parse = async (template) =>
         ({
-            '心境表.1.区域': 'pool',
-            '心境表.1.别名': '潮',
-            '心境表.1.原句': '潮水',
-            '心境表.1.面向': '亮',
-            潮: '0',
+            '心境表.1.区域': '潮汐池',
+            '心境表.1.简称': '潮',
+            '心境表.1.心境': '潮水',
+            '心境表.1.面向': '亮面',
+            '心境表.1.状态': '正常',
+            渗透豁免: '',
         })[template.slice(2, -1).split('.').slice(2).join('.')] ?? '??';
     const panel = await createPanel(ei);
     for (const name of await panel.visibleActors()) {
@@ -269,7 +275,7 @@ test('房间 NPC 仅返回模板单元格，缺少碎片时返回双问号', asy
 });
 test('风干只处理选中顺序第一项，保留其余选择，不跳过干燥首项', async () => {
     const { ei, data, messages } = fixture();
-    data.set('角色.甲.一', 0);
+    data.get('角色.甲.心境表')[0].状态 = '正常';
     const panel = await createPanel(ei);
     const card = await panel.character();
     panel.actOnSelection(card, 2);
@@ -287,8 +293,8 @@ test('风干只处理选中顺序第一项，保留其余选择，不跳过干�
 });
 test('干湿交错按点击顺序检定干格，留下湿格风干，沉底时不发送', async () => {
     const { ei, data, messages } = fixture();
-    data.set('角色.甲.一', 0);
-    data.set('角色.甲.三', 0);
+    data.get('角色.甲.心境表')[0].状态 = '正常';
+    data.get('角色.甲.心境表')[2].状态 = '正常';
     const panel = await createPanel(ei);
     const card = await panel.character();
     for (const alias of ['三', '二', '一']) panel.toggleMood(alias);
@@ -296,20 +302,20 @@ test('干湿交错按点击顺序检定干格，留下湿格风干，沉底时�
     assert.deepEqual(panel.selection, ['二']);
     panel.actOnSelection(card, 3);
     assert.deepEqual(panel.selection, []);
-    data.set('角色.甲.一', 2);
+    data.get('角色.甲.心境表')[0].状态 = '沉底';
     panel.toggleMood('一');
     const updated = await panel.character();
     assert.throws(() => panel.actOnSelection(updated));
     assert.deepEqual(messages, ['.tide 三 一', '.wind 二']);
     panel.dispose();
 });
-test('旧事件不阻塞，PL 双击只写一次属性和一次碎片指针批次', async () => {
+test('旧事件不阻塞，PL 双击只写一次心境、碎片与指针批次', async () => {
     const { ei, data, messages } = fixture();
     data.set('潮汐当前渗透', JSON.stringify({ name: '乙' }));
     data.set('潮汐渗透提议_甲', '旧数据');
-    data.set('dreamPointer', '2');
+    data.set('梦的指针', '2');
     const calls = [];
-    for (const key of ['st', 'assign']) {
+    for (const key of ['assign']) {
         const original = ei[key];
         ei[key] = (...args) => {
             calls.push([key, ...args]);
@@ -328,11 +334,17 @@ test('旧事件不阻塞，PL 双击只写一次属性和一次碎片指针批�
     await assert.rejects(panel.settleInfiltration('甲', aliases, '雨'), /重新选择/);
     assert.deepEqual(
         calls.map((c) => c[0]),
-        ['st', 'assign'],
+        ['assign'],
     );
-    assert.deepEqual(calls[1][1]['角色.甲.fragments'], [{ description: '雨' }]);
-    assert.deepEqual(Object.keys(calls[1][1]), ['角色.甲.fragments', 'dreamPointer']);
-    assert.equal(data.get('dreamPointer'), 3);
+    assert.deepEqual(calls[0][1]['角色.甲.怪诞碎片'], [{ 描述: '雨' }]);
+    assert.deepEqual(Object.keys(calls[0][1]), [
+        '角色.甲.心境表.三.状态',
+        '角色.甲.心境表.一.状态',
+        '角色.甲.心境表.二.状态',
+        '角色.甲.怪诞碎片',
+        '梦的指针',
+    ]);
+    assert.equal(data.get('梦的指针'), 3);
     assert.deepEqual(messages, ['【甲】获得了怪诞碎片【雨】']);
     assert.equal((await panel.character()).fragments.length, 1);
     panel.dispose();
@@ -341,7 +353,7 @@ test('旧事件不阻塞，PL 双击只写一次属性和一次碎片指针批�
 test('批次已写入但回执丢失时，补记不重复推进指针或沉底', async () => {
     const { ei, data, messages } = fixture();
     const panel = await createPanel(ei);
-    data.set('角色.甲.fragments', [{ description: '海' }]);
+    data.set('角色.甲.怪诞碎片', [{ 描述: '海' }]);
     const assign = ei.assign;
     ei.assign = async (...args) => {
         await assign(...args);
@@ -349,13 +361,13 @@ test('批次已写入但回执丢失时，补记不重复推进指针或沉底',
     };
     await assert.rejects(panel.settleInfiltration('甲', ['一', '二', '三'], '海'), /断线/);
     assert.ok(panel.needsFragmentRetry('甲'));
-    ei.st = async () => {
+    ei.assign = async () => {
         throw Error('不应重复沉底');
     };
     await panel.retryInfiltration('甲');
     assert.equal(panel.needsFragmentRetry('甲'), false);
-    assert.equal(data.get('dreamPointer'), 3);
-    assert.deepEqual(data.get('角色.甲.fragments'), [{ description: '海' }, { description: '海' }]);
+    assert.equal(data.get('梦的指针'), 3);
+    assert.deepEqual(data.get('角色.甲.怪诞碎片'), [{ 描述: '海' }, { 描述: '海' }]);
     assert.equal(messages.length, 1);
     panel.dispose();
 });
@@ -375,48 +387,48 @@ test('手动新增碎片按提交身份公告，修改、删除和写入失败�
     assert.deepEqual(messages, ['【甲】获得了怪诞碎片【雾】', '%乙%【乙】获得了怪诞碎片【沉船】']);
     panel.dispose();
 });
-test('头像仅检查可见角色的潮汐池，不取碎片和成长圈属性', async () => {
+test('头像仅检查可见角色的潮汐池，不取碎片或逐格属性', async () => {
     const { ei, data } = fixture();
     const panel = await createPanel(ei);
     const read = ei.read;
     ei.read = async (key) => {
-        assert.doesNotMatch(key, /fragments|角色.乙.四/);
+        assert.doesNotMatch(key, /怪诞碎片|角色.乙.四/);
         return read(key);
     };
     assert.equal(await panel.needsInfiltration('乙'), true);
-    data.set('角色.乙.一', 2);
+    data.get('角色.乙.心境表')[0].状态 = '沉底';
     assert.equal(await panel.needsInfiltration('乙'), false);
     await assert.rejects(panel.needsInfiltration('丙'));
     panel.dispose();
 });
 
-test('单击晾干按真实规则分批，原湿格先干、沉底只浮起一次，成长圈不变', async () => {
+test('单击晾干只发一次指令，原湿格恢复正常、沉底变湿格，成长圈不变', async () => {
     const dry = commands.dry;
     const { ei, data, messages } = fixture();
-    const rows = Array.from({ length: 14 }, (_, i) => ({
-        别名: '长'.repeat(110) + i,
-        原句: '心境' + i,
-        区域: i === 13 ? 'growth' : 'pool',
+    const rows = Array.from({ length: 13 }, (_, i) => ({
+        简称: '格' + i,
+        心境: '心境' + i,
+        区域: i === 12 ? '成长圈' : '潮汐池',
+        面向: '暗面',
+        状态: i < 2 || i === 12 ? '湿格' : '沉底',
     }));
     data.set('角色.甲.心境表', rows);
-    rows.forEach((r, i) =>
-        data.set('角色.甲.' + r.别名, i === 0 ? 3 : i === 1 || i === 13 ? 1 : 2),
-    );
+    data.set('角色.甲.渗透豁免', '格0');
     ei.msg = (msg) => {
         messages.push(msg);
         const { effects } = dry({ phase: msg.split(' ')[1] }, '甲', (name, key) =>
             data.get('角色.' + name + '.' + key),
         );
-        for (const effect of effects) void ei.st('甲', effect.value);
+        for (const effect of effects) data.set('角色.甲.' + effect.path, effect.value);
     };
     const panel = await createPanel(ei);
     const job = panel.autoDry();
     await assert.rejects(panel.autoDry(), /正在晾干/);
     await job;
-    assert.deepEqual(messages, ['.dry wet', '.dry sunk', '.dry sunk']);
+    assert.deepEqual(messages, ['.dry']);
     assert.deepEqual(
         (await panel.character()).moods.map((m) => m.state),
-        [0, 0, ...Array(11).fill(3), 1],
+        [0, 0, ...Array(10).fill(3), 1],
     );
     panel.dispose();
 });
@@ -424,7 +436,7 @@ test('单击晾干按真实规则分批，原湿格先干、沉底只浮起一�
 test('DK 晾干跳过空阶段，等待期间切换目标不会向新角色发指令', async () => {
     const { ei, data, messages } = fixture();
     ei.me = 'GM';
-    for (const key of ['一', '二', '三']) data.set('角色.乙.' + key, 2);
+    for (const row of data.get('角色.乙.心境表').slice(0, 3)) row.状态 = '沉底';
     const panel = await createPanel(ei);
     panel.selectTarget('乙');
     ei.msg = (msg) => {
@@ -432,14 +444,14 @@ test('DK 晾干跳过空阶段，等待期间切换目标不会向新角色发�
         panel.selectTarget('甲');
     };
     await assert.rejects(panel.autoDry(), /角色已切换/);
-    assert.deepEqual(messages, ['%乙%.dry sunk']);
+    assert.deepEqual(messages, ['%乙%.dry']);
     panel.dispose();
 });
 
 test('沉底后晾干不再渗透，风干后重新检定才计入渗透', async () => {
     const { ei, data, messages } = fixture();
     const aliases = ['一', '二', '三'];
-    data.get('角色.甲.心境表').forEach((row) => (row.原句 = row.别名));
+
     function run(command, args = {}) {
         const script = commands[command];
         const { effects } = script(
@@ -449,7 +461,7 @@ test('沉底后晾干不再渗透，风干后重新检定才计入渗透', async
             () => ({ result: 6 }),
             () => ({}),
         );
-        for (const effect of effects) void ei.st('甲', effect.value);
+        for (const effect of effects) data.set('角色.甲.' + effect.path, effect.value);
     }
     ei.me = 'GM';
     const dk = await createPanel(ei);
@@ -464,7 +476,7 @@ test('沉底后晾干不再渗透，风干后重新检定才计入渗透', async
     dk.dispose();
 
     ei.me = '甲';
-    data.set('角色.甲.一', '3');
+
     const pl = await createPanel(ei);
     assert.deepEqual((await pl.character()).wet, []);
     await assert.rejects(pl.settleInfiltration('甲', aliases, '海雾'));
@@ -495,7 +507,7 @@ test('明确名单固定，默认名单跟随 PC，空授权与未设置不同',
     await panel.setScope(null, ['甲', '乙', '向导']);
     const { rendered } = await panel.scopeSettings();
     await panel.setScope('甲', rendered);
-    assert.deepEqual(data.get('actorScope'), { room: rendered, viewers: { 甲: rendered } });
+    assert.deepEqual(data.get('角色可见范围'), { 头像栏: rendered, 个人名单: { 甲: rendered } });
     data.set('角色.玩家', ['甲', '乙', '丙']);
     await panel.setScope(null, [...rendered, '丙']);
     ei.me = '甲';
@@ -509,26 +521,26 @@ test('明确名单固定，默认名单跟随 PC，空授权与未设置不同',
     assert.deepEqual(await panel.visibleActors(), []);
     ei.me = 'GM';
     await panel.setScope('甲', null);
-    assert.deepEqual(data.get('actorScope').viewers, {});
+    assert.deepEqual(data.get('角色可见范围').个人名单, {});
     panel.dispose();
 });
 
 test('查看心境即可读碎片，撤回名单即失效，不能替他人操作', async () => {
     const { ei, data } = fixture();
-    data.set('角色.乙.fragments', [{ description: '雨' }]);
+    data.set('角色.乙.怪诞碎片', [{ 描述: '雨' }]);
     const panel = await createPanel(ei);
     assert.equal((await panel.character('乙')).fragments[0].description, '雨');
-    const scope = { room: null, viewers: { 甲: ['乙'] } };
-    data.set('actorScope', scope);
+    const scope = { 头像栏: null, 个人名单: { 甲: ['乙'] } };
+    data.set('角色可见范围', scope);
     const [card] = await panel.overview();
     assert.equal(card.fragments[0].description, '雨');
     await assert.rejects(panel.saveFragment('乙', { description: '门' }));
     await assert.rejects(panel.saveFragment('乙', { index: 0, original: '雨', description: '雾' }));
     await assert.rejects(panel.removeFragment('乙', card.fragments[0]));
     await assert.rejects(panel.settleInfiltration('乙', ['一', '二', '三'], '雨'));
-    scope.viewers.甲 = ['甲'];
+    scope.个人名单.甲 = ['甲'];
     await assert.rejects(panel.character('乙'));
-    assert.deepEqual(data.get('角色.乙.fragments'), [{ description: '雨' }]);
+    assert.deepEqual(data.get('角色.乙.怪诞碎片'), [{ 描述: '雨' }]);
     panel.dispose();
 });
 
@@ -536,7 +548,7 @@ test('范围只接受原生名单对象，格式错误不放宽权限或覆盖�
     const { ei, data } = fixture();
     ei.me = 'GM';
     const panel = await createPanel(ei);
-    const initial = data.get('actorScope');
+    const initial = data.get('角色可见范围');
     for (const invalid of [
         '',
         JSON.stringify(initial),
@@ -544,10 +556,10 @@ test('范围只接受原生名单对象，格式错误不放宽权限或覆盖�
         { room: null, viewers: { 甲: '乙' } },
     ]) {
         await assert.rejects(panel.saveSettings({ config: invalid }), /角色可见范围格式有误/);
-        assert.deepEqual(data.get('actorScope'), initial);
-        data.set('actorScope', invalid);
+        assert.deepEqual(data.get('角色可见范围'), initial);
+        data.set('角色可见范围', invalid);
         await assert.rejects(panel.visibleActors(), /角色可见范围格式有误/);
-        data.set('actorScope', initial);
+        data.set('角色可见范围', initial);
     }
     panel.dispose();
 });
@@ -555,8 +567,8 @@ test('范围只接受原生名单对象，格式错误不放宽权限或覆盖�
 test('清空选择不发指令，撤销按角色和删除逆序恢复原记录，失败后可重试', async () => {
     const { ei, messages, data } = fixture();
     ei.me = 'GM';
-    const entries = ['甲', '乙', '丙'].map((description) => ({ description }));
-    data.set('角色.甲.fragments', entries);
+    const entries = ['甲', '乙', '丙'].map((description) => ({ 描述: description }));
+    data.set('角色.甲.怪诞碎片', entries);
     const panel = await createPanel(ei);
     panel.selectTarget('甲');
     panel.toggleMood('一');
@@ -574,12 +586,12 @@ test('清空选择不发指令，撤销按角色和删除逆序恢复原记录�
     await assert.rejects(panel.undoDelete('甲'), /RATE_LIMITED/);
     ei.assign = assign;
     await panel.undoDelete('甲');
-    assert.deepEqual(data.get('角色.甲.fragments'), [entries[0], entries[2]]);
+    assert.deepEqual(data.get('角色.甲.怪诞碎片'), [entries[0], entries[2]]);
     ei.me = '乙';
     await assert.rejects(panel.undoDelete('甲'), /DK/);
     ei.me = 'GM';
     await panel.undoDelete('甲');
-    assert.deepEqual(data.get('角色.甲.fragments'), entries);
+    assert.deepEqual(data.get('角色.甲.怪诞碎片'), entries);
     assert.equal(panel.canUndoDelete('甲'), false);
     assert.deepEqual(messages, []);
     panel.dispose();
@@ -591,16 +603,16 @@ test('两版范围快捷项可往返保存，立绘只合并修改的行', async
     ei.now.npcs = ['向导'];
     const panel = await createPanel(ei);
     const { portraitRow } = await import('../src/platform/settings.ts');
-    const untouched = { ...portraitRow('乙'), scale: 0.9 };
-    data.set('portraits', [untouched]);
+    const untouched = { 角色: '乙', 图片: '', 缩放: 0.9, 水平偏移: 0, 垂直偏移: 0 };
+    data.set('角色立绘', [untouched]);
     await panel.saveSettings({
         config: { room: ['甲', '向导'], viewers: { 甲: ['甲', '向导'] } },
         image: 'echois-image',
         rows: [portraitRow('甲')],
     });
     const { config } = await panel.scopeSettings();
-    assert.deepEqual(data.get('portraits'), [untouched, portraitRow('甲')]);
-    assert.equal(data.get('defaultPortrait'), 'echois-image');
+    assert.deepEqual(data.get('角色立绘'), [untouched, { ...untouched, 角色: '甲', 缩放: 1 }]);
+    assert.equal(data.get('默认立绘'), 'echois-image');
     await panel.setScope('甲', config.viewers.甲);
     ei.me = '甲';
     assert.deepEqual(await panel.visibleActors(), ['甲', '向导']);
@@ -680,4 +692,37 @@ test('检定的本地选择、取消和清空都不触发宿主读取或刷新',
     assert.equal(changes, 0);
     scope.stop();
     panel.dispose();
+});
+
+test('手动改格同步豁免，超过 16 条路径时保留整表扩展列', async () => {
+    const { ei, data } = fixture();
+    const key = '角色.甲.心境表';
+    const rows = Array.from({ length: 18 }, (_, i) => ({
+        简称: '格' + i,
+        心境: '句' + i,
+        区域: i < 12 ? '潮汐池' : '成长圈',
+        面向: '暗面',
+        状态: '湿格',
+        备注: '保留',
+    }));
+    data.set(key, rows);
+    const panel = await createPanel(ei);
+    await panel.setMoods('甲', ['格0'], 3);
+    assert.equal(data.get('角色.甲.渗透豁免'), '格0');
+    await panel.setMoods(
+        '甲',
+        rows.map((r) => r.简称),
+        0,
+    );
+    assert.equal(data.get('角色.甲.渗透豁免'), '');
+    assert.ok(data.get(key).every((r) => r.状态 === '正常' && r.备注 === '保留'));
+    panel.dispose();
+});
+
+test('旧名单未重建时不初始化成默认公开', async () => {
+    const { ei, data } = fixture();
+    ei.me = 'GM';
+    data.set('actorScope', { room: [], viewers: {} });
+    await assert.rejects(createPanel(ei), /重建角色可见范围/);
+    assert.equal(data.has('角色可见范围'), false);
 });

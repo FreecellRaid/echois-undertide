@@ -4,6 +4,7 @@ import { Book2Icon } from "@solar-icons/vue/bold-duotone/book-2";
 import {
     moodAspects,
     moodStates,
+    moodTextLimit,
     shorten,
     type MoodState,
     type Slot,
@@ -26,6 +27,7 @@ const text = computed({
     get: () => props.slot.text,
     set: (value) => emit("edit", { text: value }),
 });
+const textLength = computed(() => [...text.value.trim()].length);
 const aspect = computed({
     get: () => props.slot.aspect,
     set: (value) => emit("edit", { aspect: value }),
@@ -93,11 +95,20 @@ function updateAlias(event: Event) {
             <textarea
                 v-model="text"
                 class="slot-text"
-                maxlength="500"
+                :aria-invalid="textLength > moodTextLimit"
                 data-field="text"
                 :aria-label="label + ' ' + (index + 1) + ' 心境词条'"
-                placeholder="点击填写或修改心境，可在上方输入简称便于检定"
+                placeholder="用一句话写下心境，最多 50 字"
             />
+            <small
+                v-if="textLength >= moodTextLimit"
+                :class="{ error: textLength > moodTextLimit }"
+                role="status"
+            >
+                {{ textLength }} / {{ moodTextLimit }} 字{{
+                    textLength > moodTextLimit ? "，请缩短心境" : ""
+                }}
+            </small>
         </div>
     </div>
 </template>

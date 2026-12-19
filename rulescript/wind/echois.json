@@ -3,7 +3,7 @@
   "id": "2IBLRPbYzA",
   "fields": {
     "title": "风干",
-    "content": "`.wind 心境1` 风干一个湿格，状态从 1(潮湿) 或 3(潮湿但不渗透) 变为 0，沉底和未打湿的心境不能风干。",
+    "content": "`.wind 心境1` 风干一个湿格，恢复正常，沉底和未打湿的心境不能风干。",
     "ruleId": "TaZbRby3gj",
     "command": "wind",
     "isCheck": false,
@@ -11,10 +11,7 @@
       {
         "name": "mood",
         "label": "要风干的心境",
-        "required": true,
-        "completion": {
-          "source": "characterAttribute"
-        }
+        "required": true
       },
       {
         "name": "overflow",

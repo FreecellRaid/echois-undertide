@@ -11,3 +11,10 @@ declare function defineJudge<T>(
     },
     context: T,
 ): unknown;
+
+type SetFieldEffect = {
+    type: "setField";
+    target: "self";
+    path: string;
+    value: string | import("@undertide/core").TableRow[];
+};

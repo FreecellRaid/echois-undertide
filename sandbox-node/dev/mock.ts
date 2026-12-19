@@ -1,3 +1,4 @@
+import { decodeMoodTable, exemptions, stateLabels, dryingSteps, canWind } from '@undertide/core';
 import { fixture } from './fixture';
 
 type Variables = Record<string, EIJson>;
@@ -148,36 +149,24 @@ export function installMock() {
                 ? clone(resolve(exact[1]))
                 : template.replace(/\$\{([^{}]+)\}/g, (_, path) => String(resolve(path) ?? ''));
         },
-        async st(name, text) {
-            for (const pair of text.split(',')) {
-                const [alias, value] = pair.split('=');
-                write(presets, '角色.' + name + '.' + alias, Number(value));
-            }
-            for (const notify of listeners) notify();
-        },
         msg(text) {
             console.info('[EI.msg]', text);
-            const wind = /^(?:%([^%]+)%)?\.wind (.+)$/.exec(text);
-            if (wind) {
-                const key = '角色.' + (wind[1] || fixture.me) + '.' + wind[2];
-                if ([1, 3].includes(Number(get(key)))) write(presets, key, 0);
-                for (const notify of listeners) notify();
-                return;
+            const result = /^(?:%([^%]+)%)?\.(wind|dry)(?: (.+))?$/.exec(text);
+            if (!result) return;
+            const [, actor, command, arg] = result;
+            const base = '角色.' + (actor || fixture.me) + '.';
+            const moods = decodeMoodTable(get(base + '心境表'), get(base + '渗透豁免'));
+            for (const m of moods) {
+                if (command === 'wind') {
+                    if (m.alias === arg && canWind(m.state)) m.state = 0;
+                } else if (m.region === 'pool') {
+                    const step = dryingSteps.find((s) => s.matches(m.state));
+                    if (step && (!arg || arg === 'all' || step.phase === arg))
+                        m.state = step.target;
+                }
+                m.row.状态 = stateLabels[m.state];
             }
-            const dry = /^(?:%([^%]+)%)?\.dry (wet|sunk)$/.exec(text);
-            if (!dry) return;
-            const name = dry[1] || fixture.me;
-            const wet = dry[2] === 'wet';
-            const rows = get('角色.' + name + '.心境表');
-            if (!Array.isArray(rows)) return;
-            for (const row of rows) {
-                if (!row || typeof row !== 'object' || Array.isArray(row) || row.区域 !== 'pool')
-                    continue;
-                const key = '角色.' + name + '.' + row.别名;
-                const state = Number(get(key));
-                if (wet && (state === 1 || state === 3)) write(presets, key, 0);
-                if (!wet && state === 2) write(presets, key, 3);
-            }
+            write(presets, base + '渗透豁免', exemptions(moods));
             for (const notify of listeners) notify();
         },
         toast(text) {

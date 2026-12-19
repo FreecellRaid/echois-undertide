@@ -17,28 +17,26 @@ function game() {
     assert.deepEqual(result.errors, []);
     const { name, scope, attributes } = payload(preset, draft, result);
     assert.equal(scope.心境表.length, 18);
-    const data = { "角色.玩家": [name], dreamPointer: 0 };
+    const data = { "角色.玩家": [name], 梦的指针: 0 };
     const key = (field) => "角色." + name + "." + field;
     data[key("心境表")] = scope.心境表;
-    for (const [alias, attr] of Object.entries(attributes)) data[key(alias)] = attr.value;
-    function apply(actor, expr) {
-        assert.equal(actor, name);
-        for (const item of expr.split(",")) {
-            const [field, value] = item.split("=");
-            assert.ok(attributes[field]);
-            assert.ok(+value >= attributes[field].min && +value <= attributes[field].max);
-            data[key(field)] = Number(value);
-        }
-    }
+    data[key("渗透豁免")] = scope.渗透豁免;
+    assert.deepEqual(Object.keys(attributes), ["锚点状态"]);
     const ei = {
         me: name,
         isGM: false,
         now: { players: [name] },
         read: async (k) => structuredClone(data[k]),
-        assign: async (patch) => Object.assign(data, patch),
+        assign: async (patch) => {
+            for (const [k, v] of Object.entries(patch)) {
+                const alias = k.split(".")[3];
+                if (k.startsWith(key("心境表.")))
+                    data[key("心境表")].find((r) => r.简称 === alias).状态 = v;
+                else data[k] = v;
+            }
+        },
         subscribe: () => () => {},
         msg: () => {},
-        st: apply,
     };
     function execute(command, args = {}, faces = []) {
         const output = commands[command](
@@ -56,9 +54,10 @@ function game() {
             },
         );
         for (const effect of output.effects) {
-            assert.equal(effect.type, "modifyAttr");
+            assert.equal(effect.type, "setField");
             assert.equal(effect.target, "self");
-            apply(name, effect.value);
+            assert.ok(JSON.stringify(effect.value).length <= 2048);
+            data[key(effect.path)] = structuredClone(effect.value);
         }
         return output;
     }
@@ -97,7 +96,10 @@ test("大失败只结算一次指定额外湿格，重判只计算展示", () =>
     const out = execute("tide", { mood1: "心0", wetOnFailure: "w心1" }, [1]);
     assert.equal(out.judge(out.result).badge, "大失败");
     assert.equal(out.judge(6).badge, "大成功");
-    assert.equal(out.effects[0].value, "心0=1,心1=1");
+    assert.deepEqual(
+        out.effects[0].value.filter((r) => r.状态 === "湿格").map((r) => r.简称),
+        ["心0", "心1"],
+    );
     assert.throws(() => execute("tide", { mood1: "心1" }), /正常心境/);
 });
 
@@ -106,7 +108,7 @@ test("硬撑、援助骰和随机额外湿格", () => {
     assert.throws(() => execute("tide", { modifier: "m2" }), /硬撑/);
     const out = execute("tide", {}, [2, 3]);
     assert.equal(out.result, 1);
-    assert.equal(out.effects[0].value, "心2=1");
+    assert.equal(out.effects[0].value[2].状态, "湿格");
     const roll = execute("tide", { mood1: "心1", modifier: "m2" }, [2, 5, 3]);
     assert.equal(roll.result, 5);
     assert.equal(roll.skillValue, 3);

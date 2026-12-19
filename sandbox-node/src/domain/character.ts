@@ -1,11 +1,11 @@
-import { countsForInfiltration, parseMoodState } from '@undertide/core';
+import { countsForInfiltration } from '@undertide/core';
 import messages from '../resources/messages.json' with { type: 'json' };
-import { check, path, type Storage } from '../platform/storage.ts';
+import { check, type Storage } from '../platform/storage.ts';
 import type { Card, FragmentRow } from '../types/models.ts';
 import type { createScope } from './scope.ts';
 export function createCharacters(
     ei: EIApi,
-    { roleField, moodRows }: Storage,
+    { moodRows }: Storage,
     { visibleActors, rosterConfig }: ReturnType<typeof createScope>,
     actor: () => string,
     gm: () => void,
@@ -24,21 +24,14 @@ export function createCharacters(
     async function readCard(name: string, allowed: () => Promise<string[]>): Promise<Card> {
         const viewer = ei.me;
         check((await allowed()).includes(name), messages.accessDenied);
-        const [table, records] = await Promise.all([moodRows(name), fragments(name)]);
-        const moods = await Promise.all(
-            table.map(async (row) => {
-                const state = parseMoodState(row.region, await roleField(path(name, row.alias)));
-                check(state !== undefined, messages.invalidMood + row.alias);
-                return { ...row, state };
-            }),
-        );
+        const [moods, records] = await Promise.all([moodRows(name), fragments(name)]);
         check(viewer === ei.me && (await allowed()).includes(name), messages.permissionChanged);
         // Only ordinary pool wets count toward infiltration. Resurfaced moods can still dry.
         const wet = moods.filter(countsForInfiltration).map((m) => m.alias);
         return {
             name,
             moods,
-            fragments: records.map(({ description }, index) => ({ index, description })),
+            fragments: records.map((record, index) => ({ ...record, index })),
             wet,
             infiltrationDue: wet.length >= 3,
         };
@@ -49,12 +42,8 @@ export function createCharacters(
         async needsInfiltration(name: string) {
             const viewer = ei.me;
             check((await visibleActors()).includes(name), messages.accessDenied);
-            const pool = (await moodRows(name)).filter((row) => row.region === 'pool');
-            const states = await Promise.all(pool.map((row) => roleField(path(name, row.alias))));
-            return (
-                viewer === ei.me &&
-                states.filter((value) => parseMoodState('pool', value) === 1).length >= 3
-            );
+            const moods = await moodRows(name);
+            return viewer === ei.me && moods.filter(countsForInfiltration).length >= 3;
         },
         async overview() {
             const viewer = ei.me;

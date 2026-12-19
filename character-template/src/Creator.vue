@@ -8,6 +8,7 @@ import MoodZone from "./components/MoodZone.vue";
 import MoodPicker from "./components/MoodPicker.vue";
 import {
     draw,
+    restoreDraft,
     evaluate,
     initial,
     payload,
@@ -18,7 +19,7 @@ import {
     type State,
     type Zone,
 } from "./model";
-import { usePlatform, useCreatorData, restoreDraft } from "./platform";
+import { usePlatform, useCreatorData } from "./platform";
 
 const state = ref<State>();
 const undo = reactive<Partial<Record<Zone, Slot[]>>>({});

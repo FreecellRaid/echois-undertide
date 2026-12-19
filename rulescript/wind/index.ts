@@ -1,5 +1,5 @@
 import { canWind } from "@undertide/core";
-import { requireMood, readMoods, moodState, moodEffects, moodAssignment } from "../mood-state.ts";
+import { findMood, readMoods, moodEffects } from "../mood-state.ts";
 
 export default function run() {
     const input = String(cmdArgs.mood ?? "").trim();
@@ -7,10 +7,12 @@ export default function run() {
         throw new Error("用法：.wind 心境");
     }
 
-    const mood = requireMood(readMoods(), input);
-    if (!canWind(moodState(mood))) throw new Error("风干只适用于湿格：" + mood.alias);
+    const moods = readMoods();
+    const mood = findMood(moods, input);
+    if (!mood) throw new Error("未找到心境：" + input);
+    if (!canWind(mood.state)) throw new Error("风干只适用于湿格：" + mood.alias);
     return {
         text: "风干：" + mood.alias + "恢复正常",
-        effects: moodEffects([moodAssignment(mood, 0)]),
+        effects: moodEffects(moods, new Map([[mood, 0]])),
     };
 }

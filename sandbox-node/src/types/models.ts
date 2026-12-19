@@ -1,7 +1,6 @@
-import type { MoodState, Zone } from '@undertide/core';
+import type { MoodState, DecodedMood } from '@undertide/core';
 export type { MoodState };
-export type MoodRow = { alias: string; text: string; aspect: string; region: Zone };
-export type Mood = MoodRow & { state: MoodState };
+export type Mood = DecodedMood;
 export type FragmentRow = { description: string };
 export type Fragment = FragmentRow & { index: number };
 export type Card = {

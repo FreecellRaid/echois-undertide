@@ -44,7 +44,10 @@ export function createScope(
 ) {
     async function rosterConfig() {
         const [roster, stored] = await Promise.all([roleField(fields.players), read(scopeKey)]);
-        const config = stored ?? { room: null, viewers: {} };
+        const config =
+            stored == null
+                ? { room: null, viewers: {} }
+                : { room: stored.头像栏, viewers: stored.个人名单 };
         validateScope(config);
         const pcs: string[] = Array.isArray(roster) ? roster : ei.now.players;
         const npcs = ei.now.npcs ?? [];

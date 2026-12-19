@@ -1,13 +1,13 @@
-import { moodFields } from '@undertide/core';
+import { moodFields, decodeMoodTable, validMoodAlias } from '@undertide/core';
 import fields from '../resources/fields.json' with { type: 'json' };
 import messages from '../resources/messages.json' with { type: 'json' };
-import type { MoodRow } from '../types/models.ts';
+
 export type Storage = ReturnType<typeof createStorage>;
 // EI keys, validation and single-field reads shared by both layouts.
-const progressDefaults = { dreamDepth: 4, dreamPointer: 0 };
+const progressDefaults = { 梦境深度: 4, 梦的指针: 0 };
 const roomKeys = Object.keys(progressDefaults);
-const scopeKey = 'actorScope';
-export const fragmentKey = 'fragments';
+const scopeKey = '角色可见范围';
+export const fragmentKey = '怪诞碎片';
 
 function check(value: unknown, message: string): asserts value {
     if (!value) throw new Error(message);
@@ -17,7 +17,7 @@ function part(name: string) {
     return name;
 }
 function token(name: string) {
-    check(typeof name === 'string' && /^[\p{L}\p{M}\p{N}_]+$/u.test(name), messages.unsafeAlias);
+    check(typeof name === 'string' && validMoodAlias(name), messages.unsafeAlias);
     return name;
 }
 function number(value: number, min = 0) {
@@ -40,8 +40,14 @@ const readList = (value: unknown) => {
 
 export { roomKeys, scopeKey, check, part, token, number, path, readList };
 export async function initializeSandbox(ei: EIApi) {
+    // 旧名单不能直接当作默认公开范围。
+    if (
+        optionalValue(await ei.read(scopeKey, 'scope')) == null &&
+        optionalValue(await ei.read('actorScope', 'scope')) != null
+    )
+        throw new Error('请 DK 先重建角色可见范围，再打开面板');
     if (ei.isGM) {
-        const defaults = { ...progressDefaults, [scopeKey]: { room: null, viewers: {} } };
+        const defaults = { ...progressDefaults, [scopeKey]: { 头像栏: null, 个人名单: {} } };
         const missing: Record<string, EIJson> = {};
         for (const [key, value] of Object.entries(defaults)) {
             // A declared variable may intentionally contain null or an empty string.
@@ -66,59 +72,32 @@ export function createStorage(ei: EIApi) {
             throw e;
         }
     }
-    async function moodRows(name: string): Promise<MoodRow[]> {
-        function decode(row: Record<string, string>, i: number): MoodRow {
-            const region = row[moodFields.region],
-                alias = row[moodFields.alias];
-            check(
-                (region === 'pool' || region === 'growth') && alias,
-                name + messages.rowNumber + (i + 1) + messages.invalidRow,
-            );
-            return {
-                region,
-                alias,
-                text: row[moodFields.text] ?? alias,
-                aspect: row[moodFields.aspect] ?? '',
-            };
-        }
+    async function moodRows(name: string) {
         const base = path(name, moodFields.moods);
-        const raw = await roleField(base);
-        if (Array.isArray(raw)) return raw.map(decode);
+        const [raw, exempt] = await Promise.all([
+            roleField(base),
+            roleField(path(name, moodFields.exemptions)),
+        ]);
         if (
-            typeof raw === 'string' &&
-            raw.trim().startsWith('[') &&
-            !raw.startsWith('[object Object]')
+            Array.isArray(raw) ||
+            (typeof raw === 'string' &&
+                raw.trim().startsWith('[') &&
+                !raw.startsWith('[object Object]'))
         )
-            return readList(raw).map(decode);
+            return decodeMoodTable(readList(raw), exempt);
         const count = typeof raw === 'string' ? raw.split('[object Object]').length - 1 : 0;
-        async function cellRow(i: number): Promise<MoodRow | null> {
-            const prefix = base + '.' + i + '.';
-            const region = await roleField(prefix + moodFields.region);
-            if (!region && !count) return null;
-            check(
-                ['pool', 'growth'].includes(region),
-                name + messages.rowNumber + i + messages.invalidRegion,
-            );
-            const [alias, text, aspect] = await Promise.all(
-                [moodFields.alias, moodFields.text, moodFields.aspect].map((k) =>
-                    roleField(prefix + k),
-                ),
-            );
-            check(alias, name + messages.rowNumber + i + messages.missingAlias);
-            return { region, alias, text: text ?? alias, aspect: aspect ?? '' };
-        }
-        if (count)
-            return (
-                await Promise.all(Array.from({ length: count }, (_, i) => cellRow(i + 1)))
-            ).filter((row) => row !== null);
         const rows = [];
-        for (let i = 1; i <= 18; i++) {
-            const row = await cellRow(i);
-            if (!row) break;
-            rows.push(row);
+        for (let i = 1; i <= (count || 18); i++) {
+            const prefix = base + '.' + i + '.';
+            const 简称 = await roleField(prefix + '简称');
+            if (!简称 && !count) break;
+            const [心境, 区域, 面向, 状态] = await Promise.all(
+                ['心境', '区域', '面向', '状态'].map((k) => roleField(prefix + k)),
+            );
+            rows.push({ 简称, 心境, 区域, 面向, 状态 });
         }
-        if (!rows.length && raw) throw Error(name + messages.unreadableMoods);
-        return rows;
+        if (!rows.length && !raw) return [];
+        return decodeMoodTable(rows, exempt);
     }
     return { read, write, batch, roleField, moodRows };
 }

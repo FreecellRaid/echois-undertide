@@ -1,10 +1,9 @@
 import { moodFields } from '@undertide/core';
 import fields from '../resources/fields.json' with { type: 'json' };
 
-import { fragmentKey, roomKeys, scopeKey, path, type Storage } from './storage.ts';
+import { fragmentKey, roomKeys, scopeKey, path } from './storage.ts';
 export function subscribePanel(
     ei: EIApi,
-    { moodRows }: Storage,
     actor: () => string,
     visibleActors: () => Promise<string[]>,
     changed: () => void,
@@ -29,15 +28,9 @@ export function subscribePanel(
             return;
         const bind = (key: string, cb: () => void) =>
             cardOffs.push(ei.subscribe(path(name, key), cb));
-        const refresh = () => {
-            void watchCharacter(name).catch(changed);
-            changed();
-        };
-        bind(moodFields.moods, refresh);
+        bind(moodFields.moods, changed);
+        bind(moodFields.exemptions, changed);
         bind(fragmentKey, changed);
-        const rows = await moodRows(name);
-        if (generation !== generationAtStart) return;
-        for (const key of new Set(rows.map((r) => r.alias))) bind(key, changed);
     }
     const follow = () => {
         void watchCharacter(actor()).catch(changed);

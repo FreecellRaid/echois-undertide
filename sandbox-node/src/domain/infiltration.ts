@@ -18,13 +18,11 @@ export function createInfiltration({
     storage,
     commands,
     character,
-    fragments,
 }: {
     ei: EIApi;
     storage: Storage;
     commands: ReturnType<typeof createCommands>;
     character: ReadCard;
-    fragments: (name: string) => Promise<FragmentRow[]>;
 }) {
     const unfinished = new Map<string, Pending>();
     let busy = false;
@@ -34,13 +32,17 @@ export function createInfiltration({
     }
     async function commit(name: string, pending: Pending) {
         const { viewer, entry } = pending;
-        const records = await fragments(name);
-        const pointer = number(Number((await storage.read('dreamPointer')) ?? 0));
+        const current = await character(name);
+        const records = current.fragments.map(({ index, ...record }) => record);
+        const pointer = number(Number((await storage.read('梦的指针')) ?? 0));
         const attempt = pending.attempt;
         // A lost acknowledgement must not append the same row or advance twice.
         const applied =
             attempt &&
             pointer > attempt.pointer &&
+            pending.aliases.every((a) =>
+                current.moods.some((m) => m.alias === a && m.state === 2),
+            ) &&
             records[attempt.index]?.description === entry.description;
         authorize(name, viewer);
         if (!applied) {
@@ -48,11 +50,19 @@ export function createInfiltration({
                 !attempt || (pointer === attempt.pointer && records.length === attempt.index),
                 messages.settlementConflict,
             );
+            check(
+                pending.aliases.every((a) => current.wet.includes(a)),
+                attempt ? messages.wetChanged : messages.selectWet,
+            );
             const patch = {
+                ...Object.fromEntries(
+                    pending.aliases.map((a) => [path(name, '心境表') + '.' + a + '.状态', '沉底']),
+                ),
                 [path(name, fragmentKey)]: checkedTable([...records, entry]),
-                dreamPointer: number(pointer + 1),
+                梦的指针: number(pointer + 1),
             };
             pending.attempt = { pointer, index: records.length };
+            unfinished.set(name, pending);
             await storage.batch(patch);
         }
         unfinished.delete(name);
@@ -65,16 +75,9 @@ export function createInfiltration({
         check(!busy, messages.settling);
         busy = true;
         try {
-            const card = await character(name);
             const saved = unfinished.get(name);
             if (retry) {
                 check(saved && saved.viewer === viewer, messages.noPending);
-                check(
-                    saved.aliases.every((a) =>
-                        card.moods.some((m) => m.alias === a && m.state === 2),
-                    ),
-                    messages.changedSunk,
-                );
                 return await commit(name, saved);
             }
             check(!saved, messages.retryFirst);
@@ -83,15 +86,11 @@ export function createInfiltration({
                 Array.isArray(aliases) &&
                     aliases.length === 3 &&
                     new Set(aliases).size === 3 &&
-                    aliases.every((a) => card.wet.includes(a)),
+                    aliases.every((a) => typeof a === 'string'),
                 messages.selectWet,
             );
             const entry = { description: text.trim() };
-            checkedTable([...(await fragments(name)), entry]);
-            authorize(name, viewer);
-            await commands.setMoods(name, aliases, 2, true);
-            unfinished.set(name, { viewer, entry, aliases: [...aliases] });
-            await commit(name, unfinished.get(name)!);
+            await commit(name, { viewer, entry, aliases: [...aliases] });
         } finally {
             busy = false;
         }

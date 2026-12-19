@@ -1,13 +1,5 @@
 import { canRoll } from "@undertide/core";
-import {
-    readMoods,
-    findMood,
-    requireMood,
-    moodState,
-    moodAssignment,
-    moodEffects,
-    type Mood,
-} from "../mood-state.ts";
+import { readMoods, findMood, moodEffects, type Mood } from "../mood-state.ts";
 
 export default function run() {
     // Validate the actual tokens rather than treating a filled positional slot as an error.
@@ -38,7 +30,8 @@ export default function run() {
             if (extraMood || token.length === 1) {
                 throw new Error("请用 w心境 指定一个大失败额外湿格");
             }
-            extraMood = requireMood(moods, token.slice(1));
+            extraMood = findMood(moods, token.slice(1));
+            if (!extraMood) throw new Error("未找到额外心境");
             continue;
         }
         if (!mood) throw new Error("未找到心境：" + token);
@@ -57,8 +50,8 @@ export default function run() {
     }
 
     function prepareWet(mood: Mood) {
-        if (!canRoll(moodState(mood))) throw new Error("检定只能使用正常心境：" + mood.alias);
-        return moodAssignment(mood, 1);
+        if (!canRoll(mood.state)) throw new Error("检定只能使用正常心境：" + mood.alias);
+        return mood;
     }
 
     const assignments = Array.from(selected, prepareWet);
@@ -82,14 +75,14 @@ export default function run() {
             addedWet = extraMood.alias;
         } else {
             const candidates = moods.filter(
-                (mood) => mood.region === "pool" && !selected.has(mood) && canRoll(moodState(mood)),
+                (mood) => mood.region === "pool" && !selected.has(mood) && canRoll(mood.state),
             );
             if (candidates.length > 0) {
                 const index =
                     candidates.length === 1 ? 0 : Number(roll("1d" + candidates.length).result) - 1;
                 const chosen = candidates[index];
                 if (!chosen) throw new Error("无法随机选取大失败额外湿格");
-                assignments.push(moodAssignment(chosen, 1));
+                assignments.push(chosen);
                 addedWet = chosen.alias;
             }
         }
@@ -103,7 +96,7 @@ export default function run() {
         skill: pushing ? "硬撑" : "潮汐池判定",
         skillValue: count,
         hidden: !!cmdArgs.isHidden,
-        effects: moodEffects(assignments),
+        effects: moodEffects(moods, new Map(assignments.map((m) => [m, 1]))),
         judge: defineJudge(
             ({ result, context }) => {
                 const badge =

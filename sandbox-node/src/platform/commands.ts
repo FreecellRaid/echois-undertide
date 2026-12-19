@@ -1,4 +1,4 @@
-import { dryingSteps } from '@undertide/core';
+import { moodPatch, dryingSteps, type DecodedMood } from '@undertide/core';
 import messages from '../resources/messages.json' with { type: 'json' };
 import type { ReadCard, MoodState } from '../types/models.ts';
 import type { Storage } from './storage.ts';
@@ -8,9 +8,9 @@ export function createCommands(
     ei: EIApi,
     actor: () => string,
     character: ReadCard,
-    roleField: Storage['roleField'],
+    storage: Storage,
 ) {
-    // EI.st and EI.msg share the same throttle. A failed notice must not retry the write.
+    // Chat messages share a throttle. A failed notice must not retry the write.
     let nextNotice = 0;
     async function announceFragment(name: string, description: string) {
         const gmSender = ei.isGM;
@@ -60,43 +60,28 @@ export function createCommands(
             ensureTarget();
             const { moods } = await character(name);
             const pool = moods.filter((m) => m.region === 'pool');
-            // Never enter the wet phase again after raising a sunk mood.
-            for (const { matches, target, phase } of dryingSteps) {
-                let remaining = pool.filter((m) => matches(m.state));
-                async function pending() {
-                    ensureTarget();
-                    const states = await Promise.all(
-                        remaining.map((m) => roleField(path(name, m.alias))),
-                    );
-                    ensureTarget();
-                    return remaining.filter(({ state }, i) => {
-                        const value = states[i];
-                        if (value === state || value === String(state)) return true;
-                        check(
-                            value === target ||
-                                value === String(target) ||
-                                (target === 3 && (value === 1 || value === '1')),
-                            messages.dryingConflict,
-                        );
-                        return false;
-                    });
-                }
-                while (remaining.length) {
-                    const delay = nextNotice - Date.now();
-                    if (delay > 0) await wait(delay);
-                    remaining = await pending();
-                    if (!remaining.length) break;
-                    ensureTarget();
-                    send('.dry ' + phase);
-                    // EI.msg has no receipt. Never repeat a command without observed progress.
-                    const deadline = Date.now() + 8000;
-                    const before = remaining.length;
-                    while (remaining.length === before) {
-                        check(Date.now() < deadline, messages.dryingTimeout);
-                        await wait(350);
-                        remaining = await pending();
-                    }
-                }
+            const expected = pool.flatMap((m) => {
+                const step = dryingSteps.find((s) => s.matches(m.state));
+                return step ? [{ alias: m.alias, target: step.target }] : [];
+            });
+            if (!expected.length) return;
+            const delay = nextNotice - Date.now();
+            if (delay > 0) await wait(delay);
+            ensureTarget();
+            send('.dry');
+            const deadline = Date.now() + 8000;
+            while (true) {
+                ensureTarget();
+                const fresh = await storage.moodRows(name);
+                ensureTarget();
+                if (
+                    expected.every((e) =>
+                        fresh.some((m) => m.alias === e.alias && m.state === e.target),
+                    )
+                )
+                    return;
+                check(Date.now() < deadline, messages.dryingTimeout);
+                await wait(350);
             }
         } finally {
             drying = false;
@@ -109,29 +94,25 @@ export function createCommands(
         if (extraWet) args.push('w' + token(extraWet));
         send(['.tide', ...args].join(' '));
     }
-    async function setMoods(name: string, aliases: string[], state: MoodState, requireWet = false) {
-        check(ei.isGM || name === ei.me, messages.ownActorOnly);
+    async function setMoods(name: string, aliases: string[], state: MoodState) {
+        const viewer = ei.me;
+        check(ei.isGM || name === viewer, messages.ownActorOnly);
         check([0, 1, 2, 3].includes(state), messages.unknownState);
-        const card = await character(name);
-        check(
-            aliases.length && aliases.every((a) => card.moods.some((m) => m.alias === a)),
-            messages.moodMissing,
-        );
-        if (requireWet)
-            check(
-                aliases.every((a) => card.wet.includes(a)),
-                messages.wetChanged,
-            );
-        if (state === 3)
-            check(
-                aliases.every((a) => card.moods.some((m) => m.alias === a && m.region === 'pool')),
-                messages.poolOnly,
-            );
-        const expression = aliases.map((a) => token(a) + '=' + state).join(',');
-        check(expression.length <= 200, messages.expressionTooLong);
-        check(ei.isGM || name === ei.me, messages.viewerChanged);
-        await ei.st(name, expression);
-        nextNotice = Date.now() + 1100;
+        const { moods } = await character(name);
+        const updates = new Map<DecodedMood, MoodState>();
+        check(aliases.length, messages.moodMissing);
+        for (const alias of aliases) {
+            const m = moods.find((row) => row.alias === alias);
+            check(m, messages.moodMissing);
+            check(state < 2 || m.region === 'pool', messages.poolOnly);
+            updates.set(m, state);
+        }
+        check(viewer === ei.me, messages.viewerChanged);
+        const patch = Object.entries(moodPatch(moods, updates)).map(([key, value]) => [
+            path(name, key),
+            value,
+        ]);
+        await storage.batch(Object.fromEntries(patch));
     }
     return {
         send,
