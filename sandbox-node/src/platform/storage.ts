@@ -7,6 +7,7 @@ export type Storage = ReturnType<typeof createStorage>;
 const progressDefaults = { 梦境深度: 4, 梦的指针: 0 };
 const roomKeys = Object.keys(progressDefaults);
 const scopeKey = '角色可见范围';
+export const moodRowLimit = 18;
 export const fragmentKey = '怪诞碎片';
 
 function check(value: unknown, message: string): asserts value {
@@ -87,7 +88,7 @@ export function createStorage(ei: EIApi) {
             return decodeMoodTable(readList(raw), exempt);
         const count = typeof raw === 'string' ? raw.split('[object Object]').length - 1 : 0;
         const rows = [];
-        for (let i = 1; i <= (count || 18); i++) {
+        for (let i = 1; i <= (count || moodRowLimit); i++) {
             const prefix = base + '.' + i + '.';
             const 简称 = await roleField(prefix + '简称');
             if (!简称 && !count) break;

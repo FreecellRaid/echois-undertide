@@ -647,3 +647,59 @@ test('每次打开添加角色都更新候选，保留名单草稿并忽略上�
     assert.equal(settings.dirty.value, false);
     panel.dispose();
 });
+
+test('整表占位串不变时，按行通知检定和风干，多格与豁免合并刷新', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { ei, data, messages } = fixture();
+    const base = '角色.甲.心境表';
+    const rows = data.get(base);
+    data.set(base, String(rows));
+    rows.forEach((row, i) => {
+        for (const [k, v] of Object.entries(row)) data.set(base + '.' + (i + 1) + '.' + k, v);
+    });
+    const listeners = new Map();
+    ei.subscribe = (key, cb) => {
+        assert.ok(!listeners.has(key));
+        listeners.set(key, cb);
+        return () => listeners.delete(key);
+    };
+    const panel = await createPanel(ei);
+    let updates = 0;
+    panel.onChange(() => updates++);
+    assert.equal(listeners.size, 26);
+    const update = (key, value) => {
+        data.set(key, value);
+        listeners.get(key)(value);
+    };
+    update(base + '.1.状态', '正常');
+    t.mock.timers.tick(20);
+    assert.equal(updates, 1);
+    assert.deepEqual((await panel.character()).wet, ['二', '三']);
+    update(base + '.1.状态', '湿格');
+    t.mock.timers.tick(20);
+    assert.equal(updates, 2);
+    assert.equal((await panel.character()).infiltrationDue, true);
+    update(base + '.2.状态', '正常');
+    update(base + '.3.状态', '正常');
+    update('角色.甲.渗透豁免', '一');
+    t.mock.timers.tick(20);
+    assert.equal(updates, 3);
+    assert.deepEqual((await panel.character()).wet, []);
+    assert.deepEqual(messages, []);
+    const previous = listeners.get(base + '.1.状态');
+    previous();
+    await panel.watchCharacter('乙');
+    previous();
+    t.mock.timers.tick(20);
+    assert.equal(updates, 3);
+    assert.equal(listeners.size, 26);
+    assert.ok(![...listeners.keys()].some((k) => k.startsWith('角色.甲.')));
+    for (let i = 1; i <= 18; i++) assert.ok(listeners.has('角色.乙.心境表.' + i + '.状态'));
+    listeners.get('角色.乙.心境表.18.状态')();
+    t.mock.timers.tick(20);
+    assert.equal(updates, 4);
+    listeners.get('角色.乙.心境表')();
+    listeners.get('角色.乙.怪诞碎片')();
+    panel.dispose();
+    assert.equal(listeners.size, 0);
+});
