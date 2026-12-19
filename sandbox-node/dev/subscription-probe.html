@@ -1,0 +1,244 @@
+<!-- 源代码 https://github.com/FreecellRaid/echois-undertide/blob/main/sandbox-node/dev/subscription-probe.html -->
+<!doctype html>
+<html lang="zh-CN">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="ei-design-size" content="800x480" />
+    <title>心境表订阅测试</title>
+    <style>
+        body {
+            margin: 0;
+            background: #102334;
+            color: #ecf7ff;
+            font: 16px/1.5 system-ui;
+            padding: 16px;
+        }
+        header,
+        section {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+        strong {
+            font-size: 21px;
+        }
+        small {
+            color: #9adad2;
+        }
+        button,
+        select {
+            background: #203d54;
+            color: inherit;
+            border: 1px solid #53738b;
+            border-radius: 6px;
+            padding: 7px;
+            font: inherit;
+            max-width: 190px;
+        }
+        button {
+            cursor: pointer;
+            background: #156765;
+        }
+        button:disabled {
+            opacity: 0.5;
+        }
+        article {
+            background: #19364b;
+            border-radius: 9px;
+            padding: 10px;
+            flex: 1;
+            min-width: 140px;
+            overflow-wrap: anywhere;
+        }
+        b {
+            color: #73efd8;
+            font-size: 22px;
+        }
+        output {
+            display: block;
+            font-size: 14px;
+        }
+        pre {
+            background: #091b2a;
+            padding: 10px;
+            height: 135px;
+            overflow: auto;
+            white-space: pre-wrap;
+            margin: 6px 0;
+            font: 14px/1.6 monospace;
+        }
+    </style>
+    <header><strong>心境表订阅测试</strong><small>只读 · 切换角色或心境会重新计数</small></header>
+    <section>
+        <select id="actor" aria-label="角色"></select>
+        <select id="row" aria-label="心境"></select>
+        <button id="read" disabled>手动回读</button>
+        <button id="clear">清零记录</button>
+    </section>
+    <section id="stats"></section>
+    <div id="snapshot">等待 EI 就绪…</div>
+    <pre id="log" aria-live="polite"></pre>
+    <small
+        >在聊天栏检定或风干所选心境，等待几秒再手动回读。回读不计入订阅次数。日志最新在上。</small
+    >
+    <script>
+        const el = (id) => document.getElementById(id);
+        const actor = el('actor'),
+            row = el('row'),
+            read = el('read');
+        let version = 0,
+            offs = [],
+            counters = [];
+        function log(text) {
+            const line = new Date().toTimeString().slice(0, 8) + '  ' + text;
+            el('log').textContent = (line + '\n' + el('log').textContent)
+                .split('\n')
+                .slice(0, 80)
+                .join('\n');
+        }
+        function clearLog() {
+            el('log').textContent = '';
+            for (const c of counters) {
+                c.count = 0;
+                c.label.textContent = '0';
+                c.value.textContent = '等待回调';
+            }
+        }
+        function stop() {
+            version++;
+            for (const off of offs) off();
+            offs = [];
+            counters = [];
+            el('stats').replaceChildren();
+            read.disabled = true;
+            clearLog();
+        }
+        function describe(value, index) {
+            let table = value;
+            if (typeof table === 'string') {
+                if (table.includes('[object Object]') && !table.includes('{')) return '对象占位串';
+                try {
+                    table = JSON.parse(table);
+                } catch {}
+            }
+            if (Array.isArray(table))
+                return (
+                    (typeof value === 'string' ? 'JSON' : '数组') +
+                    ' ' +
+                    table.length +
+                    ' 行 · ' +
+                    (table[index]?.状态 ?? '无状态')
+                );
+            return typeof value + ' ' + String(value).slice(0, 45);
+        }
+        function observe() {
+            stop();
+            const id = version,
+                base = '角色.' + actor.value + '.心境表',
+                n = Number(row.value),
+                alias = row.selectedOptions[0]?.dataset.alias;
+            if (!n) return;
+            const paths = [
+                ['整表', base],
+                ['行号', base + '.' + n + '.状态'],
+            ];
+            if (alias) paths.push(['简称', base + '.' + alias + '.状态']);
+            for (const [title, path] of paths) {
+                const box = document.createElement('article'),
+                    label = document.createElement('b'),
+                    value = document.createElement('output');
+                label.textContent = '0';
+                value.textContent = '等待回调';
+                box.append(title + '  ', label, ' 次', value);
+                el('stats').append(box);
+                const c = { label, value, count: 0 };
+                counters.push(c);
+                try {
+                    offs.push(
+                        EI.subscribe(path, (v) => {
+                            if (id !== version) return;
+                            label.textContent = String(++c.count);
+                            value.textContent = describe(v, n - 1);
+                            log(title + ' #' + c.count + '  ' + value.textContent);
+                        }),
+                    );
+                } catch (e) {
+                    value.textContent = '订阅失败';
+                    log(title + ' ' + e.message);
+                }
+            }
+            async function sample(reason) {
+                if (id !== version) return;
+                read.disabled = true;
+                const values = await Promise.allSettled(
+                    paths.map(async ([, path]) => EI.read(path)),
+                );
+                if (id !== version) return;
+                const text = paths
+                    .map(
+                        ([title], i) =>
+                            title +
+                            ' ' +
+                            (values[i].status === 'fulfilled'
+                                ? describe(values[i].value, n - 1)
+                                : values[i].reason.message),
+                    )
+                    .join(' ｜ ');
+                el('snapshot').textContent = reason + ' · ' + text;
+                log(reason + '  ' + text);
+                read.disabled = false;
+            }
+            read.onclick = () => sample('手动回读');
+            el('snapshot').textContent = '正在读取初值…';
+            sample('初值');
+        }
+        async function load() {
+            stop();
+            row.replaceChildren();
+            const id = version;
+            if (!actor.value) {
+                el('snapshot').textContent = '未找到角色';
+                return;
+            }
+            el('snapshot').textContent = '正在读取简称…';
+            const base = '角色.' + actor.value + '.心境表';
+            const names = await Promise.allSettled(
+                Array.from({ length: 18 }, async (_, i) => EI.read(base + '.' + (i + 1) + '.简称')),
+            );
+            if (id !== version) return;
+            names.forEach((r, i) => {
+                const alias =
+                    r.status === 'fulfilled' &&
+                    typeof r.value === 'string' &&
+                    !['??', '未知变量'].includes(r.value) &&
+                    /^[\p{L}\p{N}_]+$/u.test(r.value)
+                        ? r.value
+                        : '';
+                const option = new Option(i + 1 + ' · ' + (alias || '未读到简称'), String(i + 1));
+                option.dataset.alias = alias;
+                row.add(option);
+            });
+            observe();
+        }
+        async function init() {
+            await EI.ready;
+            const players = await EI.read('角色.玩家').catch(() => null);
+            const names = new Set([
+                ...(EI.isGM ? [] : [EI.me]),
+                ...(Array.isArray(players) ? players : EI.now.players),
+                ...(EI.now.npcs || []),
+            ]);
+            for (const name of names)
+                if (name && !name.includes('.')) actor.add(new Option(name, name));
+            actor.onchange = load;
+            row.onchange = observe;
+            el('clear').onclick = clearLog;
+            await load();
+        }
+        init().catch(
+            (e) => (el('snapshot').textContent = '请在回声岛代码节点中运行。' + e.message),
+        );
+    </script>
+</html>
