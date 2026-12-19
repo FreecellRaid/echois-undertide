@@ -3,7 +3,7 @@
   "id": "w2czaSt5an",
   "fields": {
     "title": "潮汐池判定",
-    "content": "- 检定最多选三个心境，填写角色卡中的简称，用空格分割，如`.tide 心境1 心境2 心境3`，检定结束后，所用心境自动打湿。\n- `m` 骰数修正，用于【援助】与【印记】附加 ，可取任意整数，如 `.tide 心境1 m2` 表示受到 2 个援助加骰，`.tide 心境1 m-1`表示受到 1 个印记影响减骰，若扣到只剩一颗或更少，则按硬撑投一颗。\n- `w` 预选大失败额外湿格，如`.tide 心境1 w心境2`表示大失败时打湿心境2。大失败且未预选时，从未用的正常潮汐池格随机选一个打湿。\n- `.tide` 裸指令为【硬撑】检定，硬撑不能加援助骰，但依然可以预选大失败湿格",
+    "content": "- 检定最多选三个心境，填写角色卡中的简称，用空格分割，如`.tide 心境1 心境2 心境3`，检定结束后，所用心境自动变为湿格。\n- `m` 骰数修正，用于【援助】与【印记】附加 ，可取任意整数，如 `.tide 心境1 m2` 表示受到 2 个援助加骰，`.tide 心境1 m-1`表示受到 1 个印记影响减骰，若扣到只剩一颗或更少，则按硬撑投一颗。\n- `w` 预选大失败额外湿格，如`.tide 心境1 w心境2`表示，使用心境1进行检定，大失败时打湿心境2。大失败且未预选时，从未用的正常潮汐池格随机选一个打湿。\n- `.tide` 裸指令为【硬撑】检定，硬撑不能加援助骰，但依然可以预选大失败湿格",
     "ruleId": "TaZbRby3gj",
     "command": "tide",
     "isCheck": true,
@@ -11,17 +11,29 @@
       {
         "name": "mood1",
         "label": "检定心境1",
-        "required": false
+        "required": false,
+        "completion": {
+          "source": "characterAttribute",
+          "objectPath": "心境表.简称"
+        }
       },
       {
         "name": "mood2",
         "label": "检定心境2",
-        "required": false
+        "required": false,
+        "completion": {
+          "source": "characterAttribute",
+          "objectPath": "心境表.简称"
+        }
       },
       {
         "name": "mood3",
         "label": "检定心境3",
-        "required": false
+        "required": false,
+        "completion": {
+          "source": "characterAttribute",
+          "objectPath": "心境表.简称"
+        }
       },
       {
         "name": "modifier",
@@ -36,7 +48,11 @@
         "label": "大失败湿格",
         "pattern": "^[wW].+$",
         "position": "any",
-        "required": false
+        "required": false,
+        "completion": {
+          "source": "characterAttribute",
+          "objectPath": "心境表.简称"
+        }
       },
       {
         "name": "overflow",
