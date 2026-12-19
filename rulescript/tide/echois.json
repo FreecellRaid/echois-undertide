@@ -13,8 +13,7 @@
         "label": "检定心境1",
         "required": false,
         "completion": {
-          "source": "characterAttribute",
-          "objectPath": "心境表.简称"
+          "source": "characterAttribute"
         }
       },
       {
@@ -22,8 +21,7 @@
         "label": "检定心境2",
         "required": false,
         "completion": {
-          "source": "characterAttribute",
-          "objectPath": "心境表.简称"
+          "source": "characterAttribute"
         }
       },
       {
@@ -31,8 +29,7 @@
         "label": "检定心境3",
         "required": false,
         "completion": {
-          "source": "characterAttribute",
-          "objectPath": "心境表.简称"
+          "source": "characterAttribute"
         }
       },
       {
@@ -50,8 +47,7 @@
         "position": "any",
         "required": false,
         "completion": {
-          "source": "characterAttribute",
-          "objectPath": "心境表.简称"
+          "source": "characterAttribute"
         }
       },
       {

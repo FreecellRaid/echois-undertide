@@ -13,8 +13,7 @@
         "label": "要风干的心境",
         "required": true,
         "completion": {
-          "source": "characterAttribute",
-          "objectPath": "心境表.简称"
+          "source": "characterAttribute"
         }
       },
       {

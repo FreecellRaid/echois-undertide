@@ -7,6 +7,8 @@ test("建卡 → 检定 → 渗透 → 晾干 → 风干，成长圈不参与渗
     const { ei, execute } = game();
     const panel = await createPanel(ei);
     t.after(() => panel.dispose());
+    // 故意改错索引，确认所有结算都只读心境表。
+    await ei.assign({ "角色.甲.心0": 99 });
     const states = async () => (await panel.character()).moods.map((m) => m.state);
     execute("tide", { mood1: "心0", mood2: "第1句", mood3: "心12" }, [2, 3, 6]);
     assert.equal(await panel.needsInfiltration("甲"), false);
@@ -28,4 +30,5 @@ test("建卡 → 检定 → 渗透 → 晾干 → 风干，成长圈不参与渗
     assert.deepEqual((await states()).slice(0, 3), [0, 3, 3]);
     execute("dry", { phase: "wet" });
     assert.deepEqual((await states()).slice(0, 3), [0, 0, 0]);
+    assert.equal(await ei.read("角色.甲.心0"), 99);
 });

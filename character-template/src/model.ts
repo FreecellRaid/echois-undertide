@@ -2,6 +2,7 @@ import {
     aspectLabels,
     encodeMoodTable,
     moodTableError,
+    moodFields,
     validMoodAlias,
     moodAliasLimit,
     moodTextLimit,
@@ -57,6 +58,17 @@ export type State = Record<ProfileKey, string> &
     Record<Zone, Slot[]> & { anchorStatus: AnchorStatus };
 export const profileKeys = Object.keys(profileFields) as ProfileKey[];
 export const zoneKeys = Object.keys(zones) as Zone[];
+// 属性读取优先于角色变量，未填写的资料和以后才添加的碎片也要预留。
+const reservedAliases = new Set(
+    [
+        ...Object.values(profileFields),
+        "版本",
+        moodFields.moods,
+        moodFields.exemptions,
+        "怪诞碎片",
+        "锚点状态",
+    ].map(norm),
+);
 const blank = (): Slot => ({ aspect: "亮", text: "", alias: "", moodState: 0 });
 const count = (preset: Preset, zone: Zone) =>
     zone === "pool" ? preset.poolSize : preset.growthSize;
@@ -88,7 +100,7 @@ function evaluate(preset: Preset, state: State) {
     const seenTexts = new Set<string>();
     const used = new Set<string>();
     const explicit = state.pool.map((slot) => norm(slot.alias)).filter(Boolean);
-    const protectedNames = new Set(explicit);
+    const protectedNames = new Set([...reservedAliases, ...explicit]);
     let lights = 0;
     for (const zone of zoneKeys) {
         state[zone].forEach((slot, index) => {
@@ -104,7 +116,9 @@ function evaluate(preset: Preset, state: State) {
             if (!text && !entered) return;
             if ([...text].length > moodTextLimit)
                 errors.push(label + "的心境超过 " + moodTextLimit + " 字");
-            if (entered && !validMoodAlias(entered))
+            if (reservedAliases.has(norm(entered)))
+                errors.push(label + "的简称与角色字段「" + entered + "」同名，请更换简称");
+            else if (entered && !validMoodAlias(entered))
                 errors.push(
                     label +
                         "的简称须为 1–8 字的文字、数字或下划线，不能为纯数字、以 w 开头或使用 m 加数字等保留名称",
@@ -160,7 +174,7 @@ function draw(
             ? low + Math.floor(Math.random() * (high - low + 1))
             : Math.floor(Math.random() * (size + 1));
     const result: Slot[] = [],
-        taken = new Set<string>(),
+        taken = new Set(reservedAliases),
         texts = new Set();
     for (const aspect of ["亮", "暗"] as const) {
         let needed = aspect === "亮" ? lights : size - lights;
@@ -192,20 +206,16 @@ function payload(preset: Preset, state: State, result: ReturnType<typeof evaluat
     const scope = {
         ...profile,
         心境表: result.table,
-        // 用最终简称和平台从 1 开始的行号，空槽不占行。
-        心境索引: Object.fromEntries(result.table.map((row, i) => [row.简称, i + 1])),
+        锚点状态: state.anchor.trim() ? state.anchorStatus : 0,
         渗透豁免: result.rows
             .filter((row) => row.moodState === 3)
             .map((row) => row.alias)
             .join(" "),
     };
-    const attributes = {
-        锚点状态: {
-            value: state.anchor.trim() ? state.anchorStatus : 0,
-            min: 0,
-            max: 2,
-        },
-    };
+    // 只为平台补全提供属性名。检定和结算始终以心境表为准。
+    const attributes = Object.fromEntries(
+        result.table.map((row, i) => [row.简称, { value: i + 1, category: "心境索引" }]),
+    );
     return {
         type: "echoisland-character-result",
         version: 1,

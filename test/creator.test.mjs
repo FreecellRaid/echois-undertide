@@ -21,7 +21,7 @@ test("五列按简称索引，草稿恢复后保留面向和渗透资格", () =>
     d.pool[1].moodState = 2;
     d.growth[1].alias = "糖0";
     const card = build(restoreDraft(preset, d));
-    assert.deepEqual(Object.keys(card.attributes), ["锚点状态"]);
+    assert.equal(card.scope.锚点状态, 0);
     const rows = card.scope.心境表;
     assert.equal(rows.length, 13);
     assert.deepEqual(Object.keys(rows[0]), ["简称", "心境", "区域", "面向", "状态"]);
@@ -75,14 +75,40 @@ test("每次提交都按最终简称和行号重建心境索引，跳过空槽",
     d.pool[0].alias = "";
     d.growth[2].alias = "糖1";
     const first = structuredClone(build(d));
-    assert.equal(first.scope.心境索引.橘子糖0, 1);
-    assert.equal(first.scope.心境索引.糖12, 13);
-    assert.equal(Object.keys(first.scope.心境索引).length, 13);
+    assert.ok(!("心境索引" in first.scope));
+    assert.deepEqual(first.attributes.橘子糖0, { value: 1, category: "心境索引" });
+    assert.deepEqual(first.attributes.糖12, { value: 13, category: "心境索引" });
+    assert.equal(Object.keys(first.attributes).length, 13);
     assert.deepEqual(first.creatorState, d);
     const edited = restoreDraft(preset, first.creatorState);
     edited.pool[0].alias = "换名";
     edited.growth[2].alias = "";
-    const { 心境表, 心境索引 } = build(edited).scope;
-    assert.equal(心境索引.换名, 1);
-    assert.deepEqual(心境索引, Object.fromEntries(心境表.map((row, i) => [row.简称, i + 1])));
+    const { scope, attributes } = build(edited);
+    assert.equal(attributes.换名.value, 1);
+    assert.deepEqual(
+        Object.keys(attributes),
+        scope.心境表.map((row) => row.简称),
+    );
+});
+
+test("角色变量不会被简称属性遮蔽，锚点状态只写入角色变量", () => {
+    const d = draft();
+    for (const name of ["版本", "性别", "现实锚点", "锚点状态", "心境表", "渗透豁免", "怪诞碎片"]) {
+        d.pool[0].alias = name;
+        assert.throws(() => build(d), /与角色字段/);
+    }
+    d.pool[0].alias = "";
+    d.pool[0].text = "心境表";
+    d.growth[0].alias = "姓名";
+    assert.throws(() => build(d), /与角色字段/);
+    d.growth[0].alias = "";
+    d.anchor = "电子表";
+    for (const status of [0, 1, 2]) {
+        d.anchorStatus = status;
+        const { scope, attributes } = build(d);
+        assert.equal(scope.锚点状态, status);
+        assert.equal(scope.现实锚点, "电子表");
+        assert.equal(scope.心境表[0].简称, "心境表2");
+        assert.ok(!("锚点状态" in attributes));
+    }
 });

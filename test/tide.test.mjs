@@ -1,3 +1,4 @@
+import config from "../rulescript/tide/echois.json" with { type: "json" };
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { game } from "./game.mjs";
@@ -23,4 +24,13 @@ test("硬撑、援助骰和随机额外湿格", () => {
     const roll = execute("tide", { mood1: "心1", modifier: "m2" }, [2, 5, 3]);
     assert.equal(roll.result, 5);
     assert.equal(roll.skillValue, 3);
+});
+
+test(".tide 只为心境参数启用角色属性名补全", () => {
+    const args = config.fields.cmdArgs.filter((arg) => arg.completion);
+    assert.deepEqual(
+        args.map((arg) => arg.name),
+        ["mood1", "mood2", "mood3", "wetOnFailure"],
+    );
+    for (const arg of args) assert.deepEqual(arg.completion, { source: "characterAttribute" });
 });

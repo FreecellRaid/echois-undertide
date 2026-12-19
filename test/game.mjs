@@ -19,7 +19,11 @@ export function game() {
     const key = (field) => "角色." + name + "." + field;
     data[key("心境表")] = scope.心境表;
     data[key("渗透豁免")] = scope.渗透豁免;
-    assert.deepEqual(Object.keys(attributes), ["锚点状态"]);
+    assert.deepEqual(
+        Object.keys(attributes),
+        scope.心境表.map((row) => row.简称),
+    );
+    for (const [alias, attr] of Object.entries(attributes)) data[key(alias)] = attr.value;
     const ei = {
         me: name,
         isGM: false,
@@ -55,6 +59,7 @@ export function game() {
             assert.equal(effect.type, "setField");
             assert.equal(effect.target, "self");
             assert.ok(JSON.stringify(effect.value).length <= 2048);
+            assert.ok(["心境表", "渗透豁免"].includes(effect.path));
             data[key(effect.path)] = structuredClone(effect.value);
         }
         return output;
