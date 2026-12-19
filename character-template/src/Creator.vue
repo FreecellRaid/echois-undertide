@@ -24,25 +24,18 @@ import { usePlatform, useCreatorData } from "./platform";
 const state = ref<State>();
 const undo = reactive<Partial<Record<Zone, Slot[]>>>({});
 const message = ref("");
-const includeMoodIndex = ref(false);
 const pickerOpen = ref(false);
 const activeSlot = ref({ zone: "pool" as Zone, index: 0 });
 const pickerTrigger = shallowRef<HTMLElement>();
 let restoring = false;
 
 let pendingDraft: Record<string, unknown> | undefined;
-const { preset, moods, keywords, presetError, libraryErrors } = useCreatorData(
-    (config) => {
-        state.value = pendingDraft
-            ? restoreDraft(config, pendingDraft)
-            : initial(config);
-        pendingDraft = undefined;
-    },
-);
+const { preset, moods, keywords, presetError, libraryErrors } = useCreatorData((config) => {
+    state.value = pendingDraft ? restoreDraft(config, pendingDraft) : initial(config);
+    pendingDraft = undefined;
+});
 const result = computed(() =>
-    preset.value && state.value
-        ? evaluate(preset.value, state.value)
-        : undefined,
+    preset.value && state.value ? evaluate(preset.value, state.value) : undefined,
 );
 
 function snapshot(state: State): State {
@@ -50,7 +43,6 @@ function snapshot(state: State): State {
 }
 
 const platform = usePlatform((data) => {
-    includeMoodIndex.value = false;
     if (!preset.value) {
         pendingDraft = data;
         return;
@@ -84,13 +76,7 @@ function editSlot(zone: Zone, index: number, change: Partial<Slot>) {
 function redraw(zone: Zone, keywordOnly: boolean) {
     if (!preset.value || !state.value) return;
     try {
-        const next = draw(
-            preset.value,
-            zone,
-            keywordOnly,
-            moods.value,
-            keywords.value,
-        );
+        const next = draw(preset.value, zone, keywordOnly, moods.value, keywords.value);
         undo[zone] = state.value[zone];
         state.value[zone] = next;
     } catch (error) {
@@ -135,12 +121,7 @@ function submit() {
         message.value = errors.join("；");
         return;
     }
-    const card = payload(
-        config,
-        snapshot(current),
-        evaluation,
-        includeMoodIndex.value,
-    );
+    const card = payload(config, snapshot(current), evaluation);
     if (new TextEncoder().encode(JSON.stringify(card)).length > 100000) {
         message.value = "角色数据大小超过回声岛限制，请缩短人物描述";
         return;
@@ -148,9 +129,7 @@ function submit() {
     if (platform.embedded) {
         platform.save(card.creatorState);
         platform.submit(card);
-        message.value = includeMoodIndex.value
-            ? "已发送含心境索引的角色卡，请在回声岛确认是否保存成功"
-            : "角色卡已发送至回声岛";
+        message.value = "角色卡已发送至回声岛";
     } else message.value = "本地校验通过，在回声岛角色模板中打开即可提交";
 }
 </script>
@@ -165,9 +144,7 @@ function submit() {
         <main>
             <p v-if="libraryErrors.length" class="error" role="status">
                 无法加载
-                {{
-                    libraryErrors.join("、")
-                }}，对应的选词或重抽暂不可用。仍可手动填写心境。
+                {{ libraryErrors.join("、") }}，对应的选词或重抽暂不可用。仍可手动填写心境。
             </p>
             <CharacterProfile
                 :profile="state"
@@ -198,28 +175,12 @@ function submit() {
                 @undo="undoDraw(zone)"
             />
             <footer class="anchor-submission" tabindex="-1">
-                <div class="submit-info">
-                    <label>
-                        <input
-                            v-model="includeMoodIndex"
-                            type="checkbox"
-                            @change="message = ''"
-                        />
-                        试传心境索引
-                    </label>
-                    <small v-if="includeMoodIndex">
-                        附带简称和行号。若平台拒收，请取消勾选后再提交。
-                    </small>
-                    <p role="status">{{ message }}</p>
-                </div>
+                <p class="submit-message" role="status">{{ message }}</p>
                 <button class="submit-button" @click="submit">
                     <CheckCircleIcon aria-hidden="true" />提交角色卡
                 </button>
             </footer>
-            <div
-                class="icon-credit"
-                title="https://creativecommons.org/licenses/by/4.0/"
-            >
+            <div class="icon-credit" title="https://creativecommons.org/licenses/by/4.0/">
                 模板图标来自 Solar Icons · CC BY 4.0
             </div>
         </main>
@@ -272,20 +233,7 @@ footer::after {
     justify-content: center;
     gap: 12px;
 }
-.submit-info label {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin: 0;
-}
-.submit-info input {
-    width: auto;
-    accent-color: var(--ink);
-}
-.submit-info p {
-    margin: 0;
-}
-.submit-info {
+.submit-message {
     min-width: 0;
     margin: 0 0 10px;
     white-space: pre-line;

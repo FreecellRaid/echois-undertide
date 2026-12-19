@@ -71,8 +71,7 @@ const initial = (preset: Preset): State => ({
     pool: Array.from({ length: count(preset, "pool") }, blank),
     growth: Array.from({ length: count(preset, "growth") }, blank),
 });
-const shorten = (s: string, n: number = moodAliasLimit) =>
-    [...s].slice(0, n).join("");
+const shorten = (s: string, n: number = moodAliasLimit) => [...s].slice(0, n).join("");
 function uniqueAlias(base: string, used: Set<string>) {
     base = shorten(base.replace(/[^\p{L}\p{M}\p{N}_]/gu, "") || "心境");
     if (!validMoodAlias(base)) base = shorten("心" + base);
@@ -98,8 +97,7 @@ function evaluate(preset: Preset, state: State) {
             const label = zones[zone] + "第 " + (index + 1) + " 格";
             if (zone === "pool") {
                 if (!text) errors.push(label + "未填写心境");
-                else if (seenTexts.has(norm(text)))
-                    errors.push(label + "的心境重复");
+                else if (seenTexts.has(norm(text))) errors.push(label + "的心境重复");
                 seenTexts.add(norm(text));
                 if (text && slot.aspect === "亮") lights++;
             }
@@ -112,9 +110,7 @@ function evaluate(preset: Preset, state: State) {
                         "的简称须为 1–8 字的文字、数字或下划线，不能为纯数字、以 w 开头或使用 m 加数字等保留名称",
                 );
             const alias =
-                entered && zone === "pool"
-                    ? entered
-                    : uniqueAlias(entered || text, protectedNames);
+                entered && zone === "pool" ? entered : uniqueAlias(entered || text, protectedNames);
             if (used.has(norm(alias))) errors.push(label + "的简称重复");
             if (restoreMoodState(zone, slot.moodState) !== slot.moodState)
                 errors.push(label + "的状态无效");
@@ -137,9 +133,7 @@ function evaluate(preset: Preset, state: State) {
         filled === count(preset, "pool") &&
         Math.abs(2 * lights - filled) > preset.maxAspectDifference
     )
-        errors.push(
-            "潮汐池亮暗数量差须在 " + preset.maxAspectDifference + " 以内",
-        );
+        errors.push("潮汐池亮暗数量差须在 " + preset.maxAspectDifference + " 以内");
     return { rows, table, errors, filled, lights };
 }
 function shuffled<T>(items: T[]) {
@@ -170,15 +164,12 @@ function draw(
         texts = new Set();
     for (const aspect of ["亮", "暗"] as const) {
         let needed = aspect === "亮" ? lights : size - lights;
-        for (const row of shuffled<Mood | Keyword>(
-            keywordOnly ? keywords : moods,
-        )) {
+        for (const row of shuffled<Mood | Keyword>(keywordOnly ? keywords : moods)) {
             if (!needed) break;
             if (row.aspect !== aspect) continue;
             const alias = shorten("keyword" in row ? row.keyword : row.alias);
             const text = "keyword" in row ? "" : row.text;
-            if (taken.has(norm(alias)) || (text && texts.has(norm(text))))
-                continue;
+            if (taken.has(norm(alias)) || (text && texts.has(norm(text)))) continue;
             taken.add(norm(alias));
             texts.add(norm(text));
             result.push({ aspect, alias, text, moodState: 0 });
@@ -188,36 +179,26 @@ function draw(
     }
     return shuffled(result);
 }
-function payload(
-    preset: Preset,
-    state: State,
-    result: ReturnType<typeof evaluate>,
-    includeMoodIndex = false,
-) {
-    const scope: Record<
-        string,
-        string | number | Record<string, string>[] | Record<string, number>
-    > = {
+function payload(preset: Preset, state: State, result: ReturnType<typeof evaluate>) {
+    const profile: Record<string, string | number> = {
         版本: preset.version,
     };
     for (const key of profileKeys) {
         if (key === "name") continue;
         const value = state[key].trim();
-        if (value)
-            scope[profileFields[key]] = key === "age" ? Number(value) : value;
+        if (value) profile[profileFields[key]] = key === "age" ? Number(value) : value;
     }
     if (result.errors.length) throw new Error(result.errors.join("；"));
-    scope.心境表 = result.table;
-    // 试验平台能否接收对象。按最终表格编号，跳过空槽并使用去重后的简称。
-    if (includeMoodIndex) {
-        scope.心境索引 = Object.fromEntries(
-            result.table.map((row, i) => [row.简称, i + 1]),
-        );
-    }
-    scope.渗透豁免 = result.rows
-        .filter((row) => row.moodState === 3)
-        .map((row) => row.alias)
-        .join(" ");
+    const scope = {
+        ...profile,
+        心境表: result.table,
+        // 用最终简称和平台从 1 开始的行号，空槽不占行。
+        心境索引: Object.fromEntries(result.table.map((row, i) => [row.简称, i + 1])),
+        渗透豁免: result.rows
+            .filter((row) => row.moodState === 3)
+            .map((row) => row.alias)
+            .join(" "),
+    };
     const attributes = {
         锚点状态: {
             value: state.anchor.trim() ? state.anchorStatus : 0,
@@ -235,26 +216,12 @@ function payload(
     };
 }
 
-export {
-    profileFields,
-    zones,
-    count,
-    initial,
-    shorten,
-    norm,
-    evaluate,
-    draw,
-    payload,
-};
+export { profileFields, zones, count, initial, shorten, norm, evaluate, draw, payload };
 
-export function restoreDraft(
-    preset: Preset,
-    data: Record<string, unknown>,
-): State {
+export function restoreDraft(preset: Preset, data: Record<string, unknown>): State {
     const next = initial(preset);
     for (const key of profileKeys) next[key] = String(data[key] ?? "");
-    if (isAnchorStatus(data.anchorStatus))
-        next.anchorStatus = data.anchorStatus;
+    if (isAnchorStatus(data.anchorStatus)) next.anchorStatus = data.anchorStatus;
     for (const zone of zoneKeys) {
         next[zone] = next[zone].map((empty, index) => {
             const slots = data[zone];

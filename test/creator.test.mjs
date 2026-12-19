@@ -70,22 +70,19 @@ test("整表按序列化长度校验", () => {
     assert.throws(() => build(d), /2048/);
 });
 
-test("试传索引按最终行号生成，取消后不影响角色卡或草稿", () => {
+test("每次提交都按最终简称和行号重建心境索引，跳过空槽", () => {
     const d = draft();
     d.pool[0].alias = "";
     d.growth[2].alias = "糖1";
-    const trial = () => structuredClone(payload(preset, d, evaluate(preset, d), true));
-    const first = trial();
-    const { 心境索引, ...scope } = first.scope;
-    assert.equal(心境索引.橘子糖0, 1);
-    assert.equal(心境索引.糖12, 13);
-    assert.equal(Object.keys(心境索引).length, 13);
-    assert.deepEqual(scope, build(d).scope);
+    const first = structuredClone(build(d));
+    assert.equal(first.scope.心境索引.橘子糖0, 1);
+    assert.equal(first.scope.心境索引.糖12, 13);
+    assert.equal(Object.keys(first.scope.心境索引).length, 13);
     assert.deepEqual(first.creatorState, d);
-    d.pool[0].alias = "换名";
-    d.growth[2].alias = "";
-    assert.deepEqual(
-        trial().scope.心境索引,
-        Object.fromEntries(build(d).scope.心境表.map((row, i) => [row.简称, i + 1])),
-    );
+    const edited = restoreDraft(preset, first.creatorState);
+    edited.pool[0].alias = "换名";
+    edited.growth[2].alias = "";
+    const { 心境表, 心境索引 } = build(edited).scope;
+    assert.equal(心境索引.换名, 1);
+    assert.deepEqual(心境索引, Object.fromEntries(心境表.map((row, i) => [row.简称, i + 1])));
 });
