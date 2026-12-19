@@ -214,7 +214,7 @@ function payload(preset: Preset, state: State, result: ReturnType<typeof evaluat
     };
     // 只为平台补全提供属性名。检定和结算始终以心境表为准。
     const attributes = Object.fromEntries(
-        result.table.map((row, i) => [row.简称, { value: i + 1, category: "心境索引" }]),
+        result.table.map((row) => [row.简称, { value: 0, category: "心境索引" }]),
     );
     return {
         type: "echoisland-character-result",

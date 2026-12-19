@@ -70,21 +70,21 @@ test("整表按序列化长度校验", () => {
     assert.throws(() => build(d), /2048/);
 });
 
-test("每次提交都按最终简称和行号重建心境索引，跳过空槽", () => {
+test("每次提交都按最终简称重建心境索引，属性值统一为 0，跳过空槽", () => {
     const d = draft();
     d.pool[0].alias = "";
     d.growth[2].alias = "糖1";
     const first = structuredClone(build(d));
     assert.ok(!("心境索引" in first.scope));
-    assert.deepEqual(first.attributes.橘子糖0, { value: 1, category: "心境索引" });
-    assert.deepEqual(first.attributes.糖12, { value: 13, category: "心境索引" });
+    assert.deepEqual(first.attributes.橘子糖0, { value: 0, category: "心境索引" });
+    assert.deepEqual(first.attributes.糖12, { value: 0, category: "心境索引" });
     assert.equal(Object.keys(first.attributes).length, 13);
     assert.deepEqual(first.creatorState, d);
     const edited = restoreDraft(preset, first.creatorState);
     edited.pool[0].alias = "换名";
     edited.growth[2].alias = "";
     const { scope, attributes } = build(edited);
-    assert.equal(attributes.换名.value, 1);
+    assert.equal(attributes.换名.value, 0);
     assert.deepEqual(
         Object.keys(attributes),
         scope.心境表.map((row) => row.简称),
