@@ -706,3 +706,77 @@ test('整表占位串不变时，按行通知检定和风干，多格与豁免�
     panel.dispose();
     assert.equal(listeners.size, 0);
 });
+
+test('DK 读到改名、恢复正常、沉底或成长圈的失效豁免，只清空整份名单一次', async () => {
+    await Promise.all(
+        ['改名', '正常', '沉底', '成长圈'].map(async (change) => {
+            const { ei, data, messages } = fixture();
+            ei.me = 'GM';
+            const panel = await createPanel(ei);
+            const key = '角色.甲.渗透豁免';
+            const table = data.get('角色.甲.心境表');
+            data.set(key, '一 二');
+            if (change === '改名') table[1].简称 = '新名';
+            else if (change === '成长圈') table[1].区域 = change;
+            else table[1].状态 = change;
+            const before = structuredClone(table);
+            const writes = [];
+            const assign = ei.assign;
+            ei.assign = async (key, value) => {
+                writes.push([key, value]);
+                await assign(key, value);
+            };
+            const [card, due] = await Promise.all([
+                panel.character('甲'),
+                panel.needsInfiltration('甲'),
+            ]);
+            assert.deepEqual(writes, [[key, '']]);
+            assert.equal(data.get(key), '');
+            assert.equal(card.moods[0].state, 1);
+            assert.equal(due, change === '改名');
+            assert.equal(card.infiltrationDue, due);
+            assert.deepEqual(data.get('角色.甲.心境表'), before);
+            assert.deepEqual(messages, []);
+            panel.dispose();
+        }),
+    );
+});
+
+test('玩家按空名单显示失效豁免，旁观和本人均不自动写入，坏表保留原错误', async () => {
+    const { ei, data } = fixture();
+    const panel = await createPanel(ei);
+    for (const name of ['甲', '乙']) {
+        const key = '角色.' + name + '.渗透豁免';
+        data.set(key, '一 旧名');
+        assert.deepEqual((await panel.character(name)).wet, ['一', '二', '三']);
+        assert.equal(data.get(key), '一 旧名');
+    }
+    ei.me = 'GM';
+    data.get('角色.甲.心境表')[0].状态 = '错误';
+    await assert.rejects(panel.character('甲'), /第1行无效/);
+    assert.equal(data.get('角色.甲.渗透豁免'), '一 旧名');
+    panel.dispose();
+});
+
+test('逐格读取时复查分步更新的豁免，保留已同步的新名单', async () => {
+    const { ei, data } = fixture();
+    ei.me = 'GM';
+    const panel = await createPanel(ei);
+    const base = '角色.甲.心境表';
+    const key = '角色.甲.渗透豁免';
+    const rows = data.get(base);
+    data.set(base, String(rows));
+    rows.forEach((row, i) => {
+        for (const [k, v] of Object.entries(row)) data.set(base + '.' + (i + 1) + '.' + k, v);
+    });
+    data.set(key, '旧名');
+    const read = ei.read;
+    let passes = 0;
+    ei.read = async (k) => {
+        if (k === base + '.4.状态' && ++passes === 2) data.set(key, '一');
+        return read(k);
+    };
+    assert.deepEqual((await panel.character('甲')).wet, ['二', '三']);
+    assert.equal(data.get(key), '一');
+    panel.dispose();
+});
