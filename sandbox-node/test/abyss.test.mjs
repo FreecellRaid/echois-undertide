@@ -1,7 +1,7 @@
-import { frameMonitor, paintMotion } from '../src/ui/abyss/scene/waterMotion.ts';
-import test from 'node:test';
-import { describe } from '../src/ui/abyss/scene/interaction.ts';
-import { fitViewport } from '../src/ui/abyss/useViewport.ts';
+import { frameMonitor, paintMotion } from "../src/ui/abyss/scene/waterMotion.ts";
+import test from "node:test";
+import { describe } from "../src/ui/abyss/scene/interaction.ts";
+import { fitViewport } from "../src/ui/abyss/useViewport.ts";
 import {
     orbit,
     bottomTrack,
@@ -11,8 +11,8 @@ import {
     crackConfig,
     sceneLeft,
     waterConfig,
-} from '../src/ui/abyss/config.ts';
-import assert from 'node:assert/strict';
+} from "../src/ui/abyss/config.ts";
+import assert from "node:assert/strict";
 import {
     bottomPoint,
     bubbleStyle,
@@ -23,18 +23,18 @@ import {
     fishPaint,
     fishShape,
     position,
-} from '../src/ui/abyss/scene/geometry.ts';
-import { lightAngle } from '../src/ui/abyss/scene/useLight.ts';
-import { lightWater, washPixels } from '../src/ui/abyss/scene/ocean.ts';
-import { portraitRow } from '../src/platform/settings.ts';
+} from "../src/ui/abyss/scene/geometry.ts";
+import { lightAngle } from "../src/ui/abyss/scene/useLight.ts";
+import { lightWater, washPixels } from "../src/ui/abyss/scene/ocean.ts";
+import { portraitRow } from "../src/platform/settings.ts";
 
-test('同一句心境或碎片保持图形，不同文本能改变轮廓', () => {
+test("同一句心境或碎片保持图形，不同文本能改变轮廓", () => {
     for (const generate of [fishShape, crack]) {
-        assert.deepEqual(generate('海风', 0), generate('海风', 0));
-        assert.notDeepEqual(generate('潮汐', 0), generate('海风', 0));
+        assert.deepEqual(generate("海风", 0), generate("海风", 0));
+        assert.notDeepEqual(generate("潮汐", 0), generate("海风", 0));
     }
 });
-test('满池游动一圈时闭合，两侧的鱼错开穿过中心', () => {
+test("满池游动一圈时闭合，两侧的鱼错开穿过中心", () => {
     for (let t = 0; t < 360; t++) {
         const phase = t / 360;
         const a = position(phase, 12),
@@ -47,8 +47,8 @@ test('满池游动一圈时闭合，两侧的鱼错开穿过中心', () => {
         assert.ok(Math.hypot(a.x - end.x, a.y - end.y) < 0.01);
     }
 });
-test('上方气泡稳定散布，随文案变化，新增气泡不重排已有气泡', () => {
-    const moods = Array.from({ length: 6 }, (_, i) => ({ alias: '潮' + i, text: '潮水' + i }));
+test("上方气泡稳定散布，随文案变化，新增气泡不重排已有气泡", () => {
+    const moods = Array.from({ length: 6 }, (_, i) => ({ alias: "潮" + i, text: "潮水" + i }));
     const points = scatterBubbles(moods);
     assert.deepEqual(points.slice(0, 5), scatterBubbles(moods.slice(0, 5)));
     for (const [i, p] of points.entries()) {
@@ -57,8 +57,8 @@ test('上方气泡稳定散布，随文案变化，新增气泡不重排已有�
         for (const q of points.slice(0, i)) assert.ok(Math.hypot(p.x - q.x, p.y - q.y) > 100);
     }
 });
-test('裂缝从边缘伸入海中，分段轮廓稳定且有变化', () => {
-    const list = Array.from({ length: 20 }, (_, i) => ({ description: '裂缝' + i }));
+test("裂缝从边缘伸入海中，分段轮廓稳定且有变化", () => {
+    const list = Array.from({ length: 20 }, (_, i) => ({ description: "裂缝" + i }));
     const points = scatterCracks(list);
     assert.deepEqual(scatterCracks(list), points);
     for (const { x, y, description, edge } of points) {
@@ -66,10 +66,10 @@ test('裂缝从边缘伸入海中，分段轮廓稳定且有变化', () => {
         const offset = [0, y, right - sceneLeft + crackConfig.sideExtension - x, 900 - y][edge];
         if (edge === 0) assert.equal(x + sceneLeft, 0);
         else assert.ok(offset >= crackConfig.edgeInset[0] && offset <= crackConfig.edgeInset[1]);
-        assert.ok(crack(description).split(' Z').length > crackConfig.segments[0]);
+        assert.ok(crack(description).split(" Z").length > crackConfig.segments[0]);
     }
 });
-test('鼠标只改变各束光的方向，光源固定在人物横向中心', () => {
+test("鼠标只改变各束光的方向，光源固定在人物横向中心", () => {
     const origin = 755,
         starts = [],
         rotations = [];
@@ -101,17 +101,17 @@ test('鼠标只改变各束光的方向，光源固定在人物横向中心', ()
             ) < 0.001,
         );
 });
-test('立绘以角色为首列，默认行无需嵌套字段', () => {
-    assert.deepEqual(Object.entries(portraitRow('小满')), [
-        ['actor', '小满'],
-        ['image', ''],
-        ['scale', 1],
-        ['offsetX', 0],
-        ['offsetY', 0],
+test("立绘以角色为首列，默认行无需嵌套字段", () => {
+    assert.deepEqual(Object.entries(portraitRow("小满")), [
+        ["actor", "小满"],
+        ["image", ""],
+        ["scale", 1],
+        ["offsetX", 0],
+        ["offsetY", 0],
     ]);
 });
 
-test('大鱼和小鱼沿同一条轨迹，每圈从人物身前和身后各通过一次', () => {
+test("大鱼和小鱼沿同一条轨迹，每圈从人物身前和身后各通过一次", () => {
     for (const count of [1, 5, 12]) {
         const passes = [];
         let prev = position(0.1, count);
@@ -125,7 +125,7 @@ test('大鱼和小鱼沿同一条轨迹，每圈从人物身前和身后各通�
         assert.deepEqual(passes, [false, true]);
     }
 });
-test('沉底心境在底部连续往返，每圈两次转向，满池时相向鱼错开', () => {
+test("沉底心境在底部连续往返，每圈两次转向，满池时相向鱼错开", () => {
     const count = 12;
     const dx = bottomTrack.straightLength / 2 + bottomTrack.turnRadius;
     const dy = bottomTrack.turnRadius + bottomTrack.bob;
@@ -159,15 +159,15 @@ test('沉底心境在底部连续往返，每圈两次转向，满池时相向�
     assert.equal(turns, 2);
     assert.ok(Math.abs(last.x - bottomPoint(0, 0, 2).x) < 0.001);
 });
-test('成长气泡的尺寸和漂移按心境固定', () => {
-    assert.deepEqual(bubbleStyle('勇气'), bubbleStyle('勇气'));
-    assert.notDeepEqual(bubbleStyle('勇气'), bubbleStyle('回声'));
+test("成长气泡的尺寸和漂移按心境固定", () => {
+    assert.deepEqual(bubbleStyle("勇气"), bubbleStyle("勇气"));
+    assert.notDeepEqual(bubbleStyle("勇气"), bubbleStyle("回声"));
 });
-test('心境鱼和气泡的随机尺寸遵守配置', () => {
+test("心境鱼和气泡的随机尺寸遵守配置", () => {
     for (let i = 0; i < 40; i++) {
         const text = String(i);
         const size = fishShape(text).size;
-        const diameter = parseFloat(bubbleStyle(text)['--diameter']);
+        const diameter = parseFloat(bubbleStyle(text)["--diameter"]);
         assert.ok(size >= fishConfig.scale[0] && size <= fishConfig.scale[1]);
         assert.ok(
             diameter >= growthConfig.size[0] - 0.05 && diameter <= growthConfig.size[1] + 0.05,
@@ -175,7 +175,7 @@ test('心境鱼和气泡的随机尺寸遵守配置', () => {
     }
 });
 
-test('低分辨率底图在两端比例下均铺满左侧，右侧渐隐至纸面', () => {
+test("低分辨率底图在两端比例下均铺满左侧，右侧渐隐至纸面", () => {
     for (const height of [225, 300]) {
         const width = 400;
         const data = new Uint8ClampedArray(width * height * 4);
@@ -195,7 +195,7 @@ test('低分辨率底图在两端比例下均铺满左侧，右侧渐隐至纸�
     }
 });
 
-test('左侧裂缝从画布最左端延伸，海域右缘与顶部垂直对齐', () => {
+test("左侧裂缝从画布最左端延伸，海域右缘与顶部垂直对齐", () => {
     const top = waterEdges(0),
         middle = waterEdges(450),
         bottom = waterEdges(900);
@@ -210,18 +210,18 @@ test('左侧裂缝从画布最左端延伸，海域右缘与顶部垂直对齐',
     );
 });
 
-test('心境鱼提示随豁免标记更新，恢复普通湿格时移除豁免提示', () => {
-    const mood = { alias: '拾贝', aspect: '暗', text: '海浪遗落的贝壳', state: 3 };
-    assert.match(describe(mood), /\*潮湿/);
+test("心境鱼提示随豁免标记更新，恢复普通湿格时移除豁免提示", () => {
+    const mood = { alias: "拾贝", aspect: "暗", text: "海浪遗落的贝壳", state: 3 };
+    assert.match(describe(mood), /\*湿格/);
     const ordinary = describe({ ...mood, state: 1 });
     assert.match(ordinary, /湿格/);
-    assert.doesNotMatch(ordinary, /\*潮湿/);
+    assert.doesNotMatch(ordinary, /\*湿格/);
 });
 
-test('心境鱼用面向确定颜色，用状态确定填充', () => {
+test("心境鱼用面向确定颜色，用状态确定填充", () => {
     for (const [aspect, color] of [
-        ['亮', fishConfig.lightColor],
-        ['暗', fishConfig.darkColor],
+        ["亮", fishConfig.lightColor],
+        ["暗", fishConfig.darkColor],
     ]) {
         const [dry, wet, sunk, raised] = [0, 1, 2, 3].map((state) => fishPaint({ aspect, state }));
         for (const paint of [dry, wet, sunk, raised]) assert.equal(paint.stroke, color);
@@ -229,12 +229,12 @@ test('心境鱼用面向确定颜色，用状态确定填充', () => {
         assert.equal(dry.fillOpacity, 1);
         assert.equal(wet.fill, color);
         assert.ok(wet.fillOpacity > 0 && wet.fillOpacity < 1);
-        assert.equal(sunk.fill, 'none');
+        assert.equal(sunk.fill, "none");
         assert.deepEqual(raised, sunk);
     }
 });
 
-test('深海手记在 16:9 到 4:3 之间铺满，更窄时等比居中', () => {
+test("深海手记在 16:9 到 4:3 之间铺满，更窄时等比居中", () => {
     for (const [w, h] of [
         [1600, 900],
         [1280, 800],
@@ -255,7 +255,7 @@ test('深海手记在 16:9 到 4:3 之间铺满，更窄时等比居中', () => 
     });
 });
 
-test('持续掉帧才降档，恢复可见后丢弃之前的样本', () => {
+test("持续掉帧才降档，恢复可见后丢弃之前的样本", () => {
     const slow = frameMonitor();
     for (let i = 0; i < 180; i++) assert.equal(slow(1000 / 60), false);
     slow(0);
@@ -265,19 +265,19 @@ test('持续掉帧才降档，恢复可见后丢弃之前的样本', () => {
     assert.equal(slow(50), true);
     assert.equal(slow(50), false);
 });
-test('静态档清除动态水纹后不继续绘制', () => {
+test("静态档清除动态水纹后不继续绘制", () => {
     const calls = [];
     paintMotion(
         { canvas: { width: 400, height: 225 }, clearRect: (...a) => calls.push(a) },
         2,
-        'still',
+        "still",
         4,
         1,
     );
     assert.deepEqual(calls, [[0, 0, 400, 225]]);
 });
 
-test('超宽画布继续向左拓宽，角色栏最多左移一个栏宽', () => {
+test("超宽画布继续向左拓宽，角色栏最多左移一个栏宽", () => {
     for (const [w, extra, shift] of [
         [1600, 0, 0],
         [1750, 75, 75],
@@ -295,7 +295,7 @@ test('超宽画布继续向左拓宽，角色栏最多左移一个栏宽', () =>
         }
     }
 });
-test('左侧扩展连续采样海水，原有底图和右侧渐隐位置不变', () => {
+test("左侧扩展连续采样海水，原有底图和右侧渐隐位置不变", () => {
     function render(width) {
         const image = { width, height: 225, data: new Uint8ClampedArray(width * 225 * 4) };
         washPixels(image, 4);
