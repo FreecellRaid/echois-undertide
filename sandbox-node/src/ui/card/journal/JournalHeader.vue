@@ -1,20 +1,20 @@
 <script setup lang="ts">
 import labels from '../../../resources/labels.json' with { type: 'json' };
 
-defineProps<{ title?: string; name: string; wetCount?: number }>();
+defineProps<{ title?: string; name: string; wetCount?: number; dreaming?: boolean }>();
 </script>
 <template>
     <header>
         <div v-if="title">{{ title }}</div>
         <div class="identity">
-            <h2 :title="name">{{ name || labels.title }}</h2>
+            <h2 :title="name">{{ dreaming ? labels.infiltration : name || labels.title }}</h2>
             <div
                 v-if="name && wetCount !== undefined"
                 class="meter"
                 :title="labels.wetCount + wetCount"
             >
                 <span>
-                    {{ labels.infiltration }}
+                    {{ dreaming ? labels.damp : labels.infiltration }}
                     <b>{{ Math.min(3, wetCount) }} / 3</b>
                 </span>
                 <i v-for="n in 3" :key="n" :class="{ filled: n <= wetCount }"></i>

@@ -20,7 +20,7 @@ const ready = computed(
 </script>
 <template>
     <aside class="dream">
-        <JournalHeader :name="name" :wet-count="card?.wet.length" />
+        <JournalHeader dreaming :name="name" :wet-count="card?.wet.length" />
         <template v-if="!retryNeeded">
             <h2>{{ labels.chooseThree }} · {{ draft.chosen.length }} / 3</h2>
             <div class="chosen">

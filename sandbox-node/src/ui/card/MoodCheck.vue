@@ -14,17 +14,17 @@ const groups = computed(() =>
         .map((region) => ({
             region,
             title: region === 'pool' ? labels.pool : labels.growth,
-            items: props.snapshot.moods.filter((m) => m.region === region),
+            items: props.snapshot.moods.filter(
+                (m) =>
+                    m.region === region &&
+                    (!props.dreaming || props.snapshot.wet.includes(m.alias)),
+            ),
         }))
         .filter((g) => g.items.length),
 );
 function disabled(alias: string, state: number) {
     if (props.editing || !canAct.value || busy.value || retryNeeded.value) return true;
-    if (props.dreaming)
-        return (
-            !props.snapshot.wet.includes(alias) ||
-            (picked.value.length === 3 && !picked.value.includes(alias))
-        );
+    if (props.dreaming) return picked.value.length === 3 && !picked.value.includes(alias);
     return state === 2 && !picked.value.includes(alias);
 }
 function pick(alias: string) {
