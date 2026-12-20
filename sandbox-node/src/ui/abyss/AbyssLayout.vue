@@ -105,10 +105,16 @@ aside {
 .rail {
     position: relative;
     z-index: 12;
+    /* 让头像之间和下方的空白区域透传给海面裂痕。 */
+    pointer-events: none;
     right: v-bind("viewport.railShift + 'px'");
     /* 保留原设置区的 56px，头像起点不随按钮移位。 */
     padding: 86px 0 var(--footer-bottom);
     align-items: center;
+}
+.rail :deep(button),
+.rail :deep(.face i) {
+    pointer-events: auto;
 }
 .tools {
     display: grid;
