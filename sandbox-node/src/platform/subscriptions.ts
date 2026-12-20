@@ -1,7 +1,7 @@
 import { moodFields } from '@undertide/core';
 import fields from '../resources/fields.json' with { type: 'json' };
 
-import { fragmentKey, moodRowLimit, roomKeys, scopeKey, path } from './storage.ts';
+import { fragmentKey, roomKeys, scopeKey, path } from './storage.ts';
 export function subscribePanel(
     ei: EIApi,
     actor: () => string,
@@ -38,14 +38,10 @@ export function subscribePanel(
             }, 16);
         }
         const bind = (key: string) => cardOffs.push(ei.subscribe(key, scheduleRefresh));
-        const table = path(name, moodFields.moods);
         try {
-            bind(table);
+            bind(path(name, moodFields.moods));
             bind(path(name, moodFields.exemptions));
             bind(path(name, fragmentKey));
-            // 房间整表可能只返回对象占位串。同样行数下的状态变化要看单元格。
-            for (let row = 1; row <= moodRowLimit; row++)
-                bind(table + '.' + row + '.' + moodFields.status);
         } catch (error) {
             clearCard();
             throw error;

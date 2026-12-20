@@ -1,7 +1,7 @@
 import messages from '../resources/messages.json' with { type: 'json' };
 import type { Fragment, FragmentRow, Edit } from '../types/models.ts';
 import type { Storage } from '../platform/storage.ts';
-import { fragmentKey, check, path, readList } from '../platform/storage.ts';
+import { fragmentKey, check, path } from '../platform/storage.ts';
 
 export function checkedTable(rows: FragmentRow[]) {
     const table = rows.map(({ description, ...rest }) => ({ 描述: description, ...rest }));
@@ -17,20 +17,9 @@ export function createFragments(
 ) {
     const deleted = new Map<string, { entry: FragmentRow; index: number }[]>();
     async function fragments(name: string): Promise<FragmentRow[]> {
-        const key = path(name, fragmentKey);
-        const raw = await roleField(key);
-        // Some hosts stringify the table. In that case read its 1-based cells.
-        const count =
-            typeof raw === 'string' && raw.startsWith('[object Object]')
-                ? raw.split('[object Object]').length - 1
-                : 0;
-        const rows = count
-            ? await Promise.all(
-                  Array.from({ length: count }, async (_, i) => ({
-                      描述: await roleField(key + '.' + (i + 1) + '.描述'),
-                  })),
-              )
-            : readList(raw);
+        const rows = await roleField(path(name, fragmentKey));
+        if (rows == null || rows === '') return [];
+        check(Array.isArray(rows), messages.expectedList);
         return rows.map((row) => {
             check(row && typeof row.描述 === 'string', messages.invalidFragments);
             const { 描述, ...rest } = row;

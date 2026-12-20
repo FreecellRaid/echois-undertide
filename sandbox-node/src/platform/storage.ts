@@ -7,7 +7,6 @@ export type Storage = ReturnType<typeof createStorage>;
 const progressDefaults = { 梦境深度: 4, 梦的指针: 0 };
 const roomKeys = Object.keys(progressDefaults);
 const scopeKey = '角色可见范围';
-export const moodRowLimit = 18;
 export const fragmentKey = '怪诞碎片';
 
 function check(value: unknown, message: string): asserts value {
@@ -31,15 +30,7 @@ function path(actor: string, key: string) {
 function optionalValue<T>(value: T) {
     return value === fields.missingValue || value === '??' ? undefined : value;
 }
-const readList = (value: unknown) => {
-    value = optionalValue(value);
-    if (value == null || value === '') return [];
-    if (typeof value === 'string') value = JSON.parse(value);
-    check(Array.isArray(value), messages.expectedList);
-    return value;
-};
-
-export { roomKeys, scopeKey, check, part, token, number, path, readList };
+export { roomKeys, scopeKey, check, part, token, number, path };
 export async function initializeSandbox(ei: EIApi) {
     // 旧名单不能直接当作默认公开范围。
     if (
@@ -62,43 +53,11 @@ export function createStorage(ei: EIApi) {
     const read = async (key: string) => optionalValue(await ei.read(key, 'scope'));
     const write = (key: string, value: EIJson) => ei.assign(key, value, 'scope');
     const batch = (patch: Record<string, EIJson>) => ei.assign(patch, 'scope');
-    async function roleField(key: string) {
-        const value = optionalValue(await ei.read(key));
-        if (value != null || !ei.parse || /[{}$]/u.test(key)) return value;
-        try {
-            return optionalValue(await ei.parse('${' + key + '}'));
-        } catch (e) {
-            if ((e as EIError).code === 'INVALID_PATH' || (e as EIError).code === 'PARSE_ERROR')
-                return undefined;
-            throw e;
-        }
-    }
-    async function readTable(name: string) {
-        const base = path(name, moodFields.moods);
-        const raw = await roleField(base);
-        if (
-            Array.isArray(raw) ||
-            (typeof raw === 'string' &&
-                raw.trim().startsWith('[') &&
-                !raw.startsWith('[object Object]'))
-        )
-            return readList(raw);
-        const count = typeof raw === 'string' ? raw.split('[object Object]').length - 1 : 0;
-        const rows = [];
-        for (let i = 1; i <= (count || moodRowLimit); i++) {
-            const prefix = base + '.' + i + '.';
-            const 简称 = await roleField(prefix + '简称');
-            if (!简称 && !count) break;
-            const [心境, 区域, 面向, 状态] = await Promise.all(
-                ['心境', '区域', '面向', '状态'].map((k) => roleField(prefix + k)),
-            );
-            rows.push({ 简称, 心境, 区域, 面向, 状态 });
-        }
-        return !rows.length && !raw ? null : rows;
-    }
+    const roleField = async (key: string) => optionalValue(await ei.read(key));
+    const readTable = (name: string) => roleField(path(name, moodFields.moods));
 
     function decodeSnapshot(table: unknown, exempt: unknown) {
-        if (table === null) return { moods: [], stale: null };
+        if (table == null || table === '') return { moods: [], stale: null };
         try {
             return { moods: decodeMoodTable(table, exempt), stale: null };
         } catch (error) {
@@ -114,7 +73,7 @@ export function createStorage(ei: EIApi) {
         // 指令对心境表和名单的写入可能先后到达，复查后只清理仍失效的原名单。
         await new Promise((resolve) => setTimeout(resolve, 250));
         const key = path(name, moodFields.exemptions);
-        // 占位串模式要逐格读表，最后再取名单，避免写回读表前的旧值。
+        // 复查时最后取名单，避免清除读表期间同步的新值。
         const latest = decodeSnapshot(await readTable(name), await roleField(key));
         if (latest.stale === stale && !disposed && ei.me === 'GM') {
             try {

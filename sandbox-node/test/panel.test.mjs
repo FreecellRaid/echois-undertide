@@ -195,35 +195,31 @@ test('本人和 DK 共用原生单列表，重复描述独立编辑、删除与�
     for (const key of ['夜次', '场景类型', '节拍']) await assert.rejects(panel.setRoom(key, 1));
     panel.dispose();
 });
-test('宿主只返回表格占位符时从第 1 行读取描述', async () => {
+test('角色表格返回占位串时拒绝写入，不再按单元格拼表', async () => {
     const { ei, data } = fixture();
     const key = '角色.甲.怪诞碎片';
-    data.set(key, '[object Object],[object Object]');
-    data.set(key + '.1.描述', '甲');
-    data.set(key + '.2.描述', '乙');
+    data.set(key, '[object Object]');
     const panel = await createPanel(ei);
-    assert.deepEqual(
-        (await panel.character()).fragments.map((f) => f.description),
-        ['甲', '乙'],
-    );
+    await assert.rejects(panel.saveFragment('甲', { description: '雨' }), /预期为列表/);
+    assert.equal(data.get(key), '[object Object]');
+    data.delete(key);
+    data.set('角色.甲.心境表', '[object Object]');
+    await assert.rejects(panel.character(), /请检查角色的心境表/);
     panel.dispose();
 });
-test('房间 NPC 仅返回模板单元格，缺少碎片时返回双问号', async () => {
+test('房间 NPC 读取整张心境表，缺少碎片时返回双问号', async () => {
     const { ei, data } = fixture();
     ei.me = 'GM';
     ei.now = { players: [], npcs: ['测试游离者1', '测试游离者2'] };
     data.set('角色.玩家', []);
     data.set('角色可见范围', { 头像栏: ei.now.npcs, 个人名单: {} });
     ei.read = async (key) => data.get(key) ?? '??';
-    ei.parse = async (template) =>
-        ({
-            '心境表.1.区域': '潮汐池',
-            '心境表.1.简称': '潮',
-            '心境表.1.心境': '潮水',
-            '心境表.1.面向': '亮面',
-            '心境表.1.状态': '正常',
-            渗透豁免: '',
-        })[template.slice(2, -1).split('.').slice(2).join('.')] ?? '??';
+    for (const name of ei.now.npcs) {
+        data.set('角色.' + name + '.心境表', [
+            { 简称: '潮', 心境: '潮水', 区域: '潮汐池', 面向: '亮面', 状态: '正常' },
+        ]);
+        data.set('角色.' + name + '.渗透豁免', '');
+    }
     const panel = await createPanel(ei);
     for (const name of await panel.visibleActors()) {
         const card = await panel.character(name);
@@ -648,15 +644,10 @@ test('每次打开添加角色都更新候选，保留名单草稿并忽略上�
     panel.dispose();
 });
 
-test('整表占位串不变时，按行通知检定和风干，多格与豁免合并刷新', async (t) => {
+test('仅订阅整表即可刷新行数不变的检定和风干，多格与豁免合并刷新', async (t) => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
     const { ei, data, messages } = fixture();
     const base = '角色.甲.心境表';
-    const rows = data.get(base);
-    data.set(base, String(rows));
-    rows.forEach((row, i) => {
-        for (const [k, v] of Object.entries(row)) data.set(base + '.' + (i + 1) + '.' + k, v);
-    });
     const listeners = new Map();
     ei.subscribe = (key, cb) => {
         assert.ok(!listeners.has(key));
@@ -666,21 +657,25 @@ test('整表占位串不变时，按行通知检定和风干，多格与豁免�
     const panel = await createPanel(ei);
     let updates = 0;
     panel.onChange(() => updates++);
-    assert.equal(listeners.size, 26);
+    assert.equal(listeners.size, 8);
     const update = (key, value) => {
         data.set(key, value);
         listeners.get(key)(value);
     };
-    update(base + '.1.状态', '正常');
+    const setStates = (states) => {
+        const rows = structuredClone(data.get(base));
+        states.forEach((state, i) => (rows[i].状态 = state));
+        update(base, rows);
+    };
+    setStates(['正常']);
     t.mock.timers.tick(20);
     assert.equal(updates, 1);
     assert.deepEqual((await panel.character()).wet, ['二', '三']);
-    update(base + '.1.状态', '湿格');
+    setStates(['湿格']);
     t.mock.timers.tick(20);
     assert.equal(updates, 2);
     assert.equal((await panel.character()).infiltrationDue, true);
-    update(base + '.2.状态', '正常');
-    update(base + '.3.状态', '正常');
+    setStates(['湿格', '正常', '正常']);
     update('角色.甲.渗透豁免', '一');
     t.mock.timers.tick(20);
     assert.equal(updates, 3);
@@ -689,16 +684,16 @@ test('整表占位串不变时，按行通知检定和风干，多格与豁免�
     assert.equal(exempt.moods[0].state, 3);
     assert.equal(exempt.moods[3].state, 1);
     assert.deepEqual(messages, []);
-    const previous = listeners.get(base + '.1.状态');
+    const previous = listeners.get(base);
     previous();
     await panel.watchCharacter('乙');
     previous();
     t.mock.timers.tick(20);
     assert.equal(updates, 3);
-    assert.equal(listeners.size, 26);
+    assert.equal(listeners.size, 8);
     assert.ok(![...listeners.keys()].some((k) => k.startsWith('角色.甲.')));
-    for (let i = 1; i <= 18; i++) assert.ok(listeners.has('角色.乙.心境表.' + i + '.状态'));
-    listeners.get('角色.乙.心境表.18.状态')();
+    assert.ok(![...listeners.keys()].some((key) => key.startsWith('角色.乙.心境表.')));
+    listeners.get('角色.乙.心境表')();
     t.mock.timers.tick(20);
     assert.equal(updates, 4);
     listeners.get('角色.乙.心境表')();
@@ -758,22 +753,17 @@ test('玩家按空名单显示失效豁免，旁观和本人均不自动写入�
     panel.dispose();
 });
 
-test('逐格读取时复查分步更新的豁免，保留已同步的新名单', async () => {
+test('整表读取时复查分步更新的豁免，保留已同步的新名单', async () => {
     const { ei, data } = fixture();
     ei.me = 'GM';
     const panel = await createPanel(ei);
     const base = '角色.甲.心境表';
     const key = '角色.甲.渗透豁免';
-    const rows = data.get(base);
-    data.set(base, String(rows));
-    rows.forEach((row, i) => {
-        for (const [k, v] of Object.entries(row)) data.set(base + '.' + (i + 1) + '.' + k, v);
-    });
     data.set(key, '旧名');
     const read = ei.read;
     let passes = 0;
     ei.read = async (k) => {
-        if (k === base + '.4.状态' && ++passes === 2) data.set(key, '一');
+        if (k === base && ++passes === 2) data.set(key, '一');
         return read(k);
     };
     assert.deepEqual((await panel.character('甲')).wet, ['二', '三']);
