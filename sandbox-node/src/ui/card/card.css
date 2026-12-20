@@ -32,6 +32,11 @@
 * {
     box-sizing: border-box;
 }
+/* 节点低于布局最小高度时，允许滚动到下方的手记和操作按钮。 */
+#app {
+    height: 100dvh;
+    overflow: auto;
+}
 body {
     margin: 0;
     background: var(--paper);

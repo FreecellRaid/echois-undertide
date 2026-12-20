@@ -72,15 +72,14 @@ export function installMock() {
         return lookup(Object.hasOwn(presets, parts[0]) ? presets : state[scope], parts);
     };
     const listeners = new Set<() => void>();
-    let design = (
-        document.querySelector<HTMLMetaElement>('meta[name="ei-design-size"]')?.content ?? '800x450'
-    )
-        .split('x')
+    let design = document
+        .querySelector<HTMLMetaElement>('meta[name="ei-design-size"]')
+        ?.content.split('x')
         .map(Number);
     const viewport = () => ({
         w: innerWidth,
         h: innerHeight,
-        fit: Math.min(innerWidth / design[0], innerHeight / design[1]),
+        fit: design ? Math.min(innerWidth / design[0], innerHeight / design[1]) : 1,
         scale: 1,
         dpr: devicePixelRatio,
     });

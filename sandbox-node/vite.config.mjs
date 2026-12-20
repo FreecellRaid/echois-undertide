@@ -7,6 +7,11 @@ import { createRequire } from 'node:module';
 
 export default defineConfig(({ mode, command }) => {
     const abyss = mode === 'abyss';
+    // 开发预览和 CLI 打包共用尺寸策略。简版按节点实际宽度触发媒体查询。
+    const withDesignSize = (html) =>
+        abyss
+            ? html.replace('<head>', '<head>\n    <meta name="ei-design-size" content="1600x900">')
+            : html;
     const layout = abyss ? './src/ui/abyss/AbyssLayout.vue' : './src/ui/card/CardLayout.vue';
     const solar = createRequire(import.meta.url)('@iconify-json/solar/icons.json').icons;
     const icons = [
@@ -40,7 +45,7 @@ export default defineConfig(({ mode, command }) => {
             }),
             {
                 name: 'echois-frame-html',
-                apply: 'build',
+                transformIndexHtml: withDesignSize,
                 async writeBundle(options, bundle) {
                     const entry = Object.values(bundle).find(
                         (file) => file.type === 'chunk' && file.isEntry,
@@ -61,8 +66,7 @@ export default defineConfig(({ mode, command }) => {
                     );
                     const marker = '<script type="module" src="/src/main.ts"></script>';
                     if (!template.includes(marker)) this.error('index.html 缺少 src/main.ts 入口');
-                    const source = template
-                        .replace('1152x648', abyss ? '1600x900' : '1152x648')
+                    const source = withDesignSize(template)
                         .replace('</head>', () => inlineStyles + '</head>')
                         .replace(marker, () => `<script src="./${entry.fileName}"></script>`);
                     await writeFile(options.dir + '/index.html', source);
