@@ -185,7 +185,7 @@ h2::after,
 
 .slot-number {
     position: absolute;
-    left: -3px;
+    right: -3px;
     bottom: -14px;
     font: 700 76px/1 var(--serif);
     opacity: 0.1;
