@@ -16,7 +16,7 @@ export function subscribePanel(
     let cardOffs: (() => void)[] = [];
     let generation = 0;
     let pending: ReturnType<typeof setTimeout> | undefined;
-    // Observe one inspected card at a time to stay within EI's 32-path limit.
+    // 只有当前角色需要订阅完整卡片。
     function clearCard() {
         generation++;
         clearTimeout(pending);

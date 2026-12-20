@@ -6,7 +6,7 @@ import ActorAdd from './ActorAdd.vue';
 import { useInfiltrationFlags } from '../../../composables/useInfiltrationFlags.ts';
 const view = usePanelView();
 const { name, busy, selectActor } = view;
-const infiltrating = useInfiltrationFlags(view);
+const infiltrating = useInfiltrationFlags(view, 'abyss');
 const props = defineProps<{ settings: Settings }>();
 const { admin, roster, draft, focus, changedNames, setRoster, saving } = props.settings;
 function select(n: string) {

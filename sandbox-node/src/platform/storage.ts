@@ -84,12 +84,15 @@ export function createStorage(ei: EIApi) {
         }
         return latest.moods;
     }
-    async function moodRows(name: string) {
+    async function moodSnapshot(name: string) {
         const [table, exempt] = await Promise.all([
             readTable(name),
             roleField(path(name, moodFields.exemptions)),
         ]);
-        const { moods, stale } = decodeSnapshot(table, exempt);
+        return decodeSnapshot(table, exempt);
+    }
+    async function moodRows(name: string) {
+        const { moods, stale } = await moodSnapshot(name);
         if (!stale || disposed || ei.me !== 'GM') return moods;
         let pending = repairs.get(name);
         if (!pending) {
@@ -104,6 +107,7 @@ export function createStorage(ei: EIApi) {
         batch,
         roleField,
         moodRows,
+        moodSnapshot,
         dispose() {
             disposed = true;
         },

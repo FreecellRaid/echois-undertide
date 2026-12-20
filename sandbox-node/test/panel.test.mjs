@@ -770,3 +770,106 @@ test('整表读取时复查分步更新的豁免，保留已同步的新名单',
     assert.equal(data.get(key), '一');
     panel.dispose();
 });
+
+test('DK 的头像提示按空名单处理失效豁免，不写角色变量', async () => {
+    const { ei, data } = fixture();
+    ei.me = 'GM';
+    const panel = await createPanel(ei);
+    data.set('角色.乙.渗透豁免', '旧名');
+    assert.equal(await panel.needsInfiltration('乙'), true);
+    assert.equal(data.get('角色.乙.渗透豁免'), '旧名');
+    panel.dispose();
+});
+
+for (const [layout, limit] of [
+    ['card', 12],
+    ['abyss', 10],
+]) {
+    test(layout + ' 头像只刷新变动角色，超额轮询，切角和撤权释放订阅', async (t) => {
+        const { effectScope, ref, nextTick } = await import('vue');
+        const { useInfiltrationFlags } = await import('../src/composables/useInfiltrationFlags.ts');
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        const scope = effectScope();
+        const listeners = new Map();
+        const calls = [];
+        let show;
+        const host = {
+            onVisible(cb) {
+                show = cb;
+                return () => {
+                    show = null;
+                };
+            },
+            subscribe(key, cb) {
+                assert.ok(!listeners.has(key));
+                listeners.set(key, cb);
+                return () => listeners.delete(key);
+            },
+        };
+        const others = Array.from({ length: limit }, (_, i) => '玩家' + i);
+        const name = ref('甲');
+        const names = ref(['甲', ...others, '乙']);
+        const late = Promise.withResolvers();
+        let result = true;
+        const view = {
+            host,
+            name,
+            names,
+            viewer: ref('甲'),
+            card: ref({ name: '甲', infiltrationDue: false }),
+            needsInfiltration: async (n) => {
+                calls.push(n);
+                return result;
+            },
+        };
+        const flagged = scope.run(() => useInfiltrationFlags(view, layout));
+        const settle = () => new Promise(setImmediate);
+        await settle();
+        assert.equal(listeners.size, 2 * limit);
+        assert.deepEqual(calls.splice(0), [...others, '乙']);
+        assert.equal(flagged('甲'), false);
+        assert.equal(flagged('玩家0'), true);
+        result = false;
+        listeners.get('角色.玩家0.心境表')();
+        listeners.get('角色.玩家0.渗透豁免')();
+        t.mock.timers.tick(20);
+        await settle();
+        assert.deepEqual(calls.splice(0), ['玩家0']);
+        assert.equal(flagged('玩家0'), false);
+        assert.equal(flagged('玩家1'), true);
+        t.mock.timers.tick(6000);
+        await settle();
+        assert.deepEqual(calls.splice(0), ['乙']);
+        name.value = '玩家0';
+        names.value = ['甲', '玩家0', '乙'];
+        await nextTick();
+        await settle();
+        assert.deepEqual(calls.splice(0), ['甲', '乙']);
+        assert.equal(listeners.size, 4);
+        assert.equal(flagged('玩家1'), false);
+        t.mock.timers.tick(12000);
+        assert.deepEqual(calls, []);
+        result = late.promise;
+        const old = listeners.get('角色.乙.心境表');
+        old();
+        t.mock.timers.tick(20);
+        names.value = ['甲', '玩家0'];
+        result = false;
+        await nextTick();
+        late.resolve(true);
+        await settle();
+        assert.equal(flagged('乙'), false);
+        assert.equal(listeners.size, 2);
+        show(false);
+        await nextTick();
+        assert.equal(listeners.size, 0);
+        result = true;
+        show(true);
+        await settle();
+        assert.equal(flagged('甲'), true);
+        assert.equal(flagged('玩家0'), false);
+        scope.stop();
+        assert.equal(listeners.size, 0);
+        assert.equal(show, null);
+    });
+}

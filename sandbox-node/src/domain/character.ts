@@ -5,7 +5,7 @@ import type { Card, FragmentRow } from '../types/models.ts';
 import type { createScope } from './scope.ts';
 export function createCharacters(
     ei: EIApi,
-    { moodRows }: Storage,
+    { moodRows, moodSnapshot }: Storage,
     { visibleActors, rosterConfig }: ReturnType<typeof createScope>,
     actor: () => string,
     gm: () => void,
@@ -42,7 +42,7 @@ export function createCharacters(
         async needsInfiltration(name: string) {
             const viewer = ei.me;
             check((await visibleActors()).includes(name), messages.accessDenied);
-            const moods = await moodRows(name);
+            const { moods } = await moodSnapshot(name);
             return viewer === ei.me && moods.filter(countsForInfiltration).length >= 3;
         },
         async overview() {

@@ -35,13 +35,14 @@ export function useSession(panel: Panel, host: EIApi) {
             if (version !== revision) return;
         }
         const viewing = actors.includes(target) ? target : (actors[0] ?? '');
+        // 在异步切换订阅前同步更新可见名单，避免用旧权限绑定头像。
+        names.value = actors;
         if (name.value !== viewing) {
             card.value = null;
             name.value = viewing;
             if (!gm.value) await panel.watchCharacter(viewing);
             if (version !== revision) return;
         }
-        names.value = actors;
         const [next, room] = await Promise.all([
             viewing ? panel.character(viewing) : null,
             panel.progress(),
