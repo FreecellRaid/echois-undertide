@@ -18,7 +18,7 @@ test("风干只恢复选中的湿格，拒绝沉底心境", () => {
         run("格0").effects[0].value.map((r) => r.状态),
         ["正常", "湿格", "沉底"],
     );
-    assert.equal(run("心境0").text, "【格0】变为【正常】");
+    assert.equal(run("心境0").text, "进行风干\n【格0】变为【正常】");
     assert.throws(() => run("格2"), /湿格/);
 });
 

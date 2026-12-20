@@ -12,7 +12,7 @@ export default function run() {
     if (!mood) throw new Error("未找到心境：" + input);
     if (!canWind(mood.state)) throw new Error("风干只适用于湿格：" + mood.alias);
     return {
-        text: `【${mood.alias}】变为【正常】`,
+        text: `进行风干\n【${mood.alias}】变为【正常】`,
         effects: moodEffects(moods, new Map([[mood, 0]])),
     };
 }

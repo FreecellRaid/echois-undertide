@@ -12,6 +12,7 @@ test("晾干保留扩展列，拒绝超长表和无效状态", () => {
     }));
     const command = loadCommand("dry");
     const dry = () => command({}, "甲", (_, k) => (k === "心境表" ? structuredClone(table) : ""));
+    assert.equal(dry().text, "进行晾干\n没有需要晾干的潮汐池心境");
     assert.deepEqual(dry().effects, []);
     table[0].状态 = "湿格";
     table[0].备注 = "保留";
@@ -36,7 +37,7 @@ test("晾干仅汇总两类心境的实际变化，分阶段不重复计数", ()
     const dry = loadCommand("dry");
     const run = (phase) =>
         dry({ phase }, "甲", (_, key) => (key === "心境表" ? structuredClone(rows) : "格0"));
-    assert.equal(run("all").text, "2 个心境变为【湿格】，1 个心境变为【正常】");
-    assert.equal(run("wet").text, "0 个心境变为【湿格】，1 个心境变为【正常】");
-    assert.equal(run("sunk").text, "2 个心境变为【湿格】，0 个心境变为【正常】");
+    assert.equal(run("all").text, "进行晾干\n2 个心境变为【湿格】，1 个心境变为【正常】");
+    assert.equal(run("wet").text, "进行晾干\n0 个心境变为【湿格】，1 个心境变为【正常】");
+    assert.equal(run("sunk").text, "进行晾干\n2 个心境变为【湿格】，0 个心境变为【正常】");
 });
