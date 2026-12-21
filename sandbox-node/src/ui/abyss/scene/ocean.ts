@@ -127,16 +127,15 @@ export function lightWater(
     angle: number,
     time: number,
     intensity: number,
-    pointer: number,
-    quality: Quality = 'standard',
+    padding = 0,
 ) {
     const height = ctx.canvas.height;
-    ctx.clearRect(0, 0, width, height);
+    ctx.clearRect(0, 0, width + padding * 2, height);
     ctx.globalCompositeOperation = 'lighter';
     if (intensity > 0) {
         for (const shaft of shafts) {
             ctx.save();
-            ctx.translate(origin, lightConfig.sourceY);
+            ctx.translate(origin + padding, lightConfig.sourceY);
             ctx.rotate(angle + shaft.slope + Math.sin(time * 0.18 + shaft.phase) * 0.025);
             const swell = Math.sin(shaft.phase * 2 + time * 0.73);
             ctx.scale(shaft.spread * (1 + 0.14 * swell), shaft.length * (height / 900));
@@ -152,6 +151,17 @@ export function lightWater(
             ctx.restore();
         }
     }
+    ctx.globalCompositeOperation = 'source-over';
+}
+
+export function paintDust(
+    ctx: CanvasRenderingContext2D,
+    time: number,
+    pointer: number,
+    quality: Quality,
+) {
+    const height = ctx.canvas.height;
+    ctx.globalCompositeOperation = 'lighter';
     ctx.fillStyle = '#fff5bd';
     const count =
         quality === 'fine'

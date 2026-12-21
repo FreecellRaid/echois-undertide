@@ -90,9 +90,13 @@ test("鼠标只改变各束光的方向，光源固定在人物横向中心", ()
         rotate: (a) => rotations.push(a),
     };
     assert.equal(Math.abs(lightAngle(origin, origin, 1600)), 0);
-    for (const x of [0, 1600]) lightWater(ctx, origin, lightAngle(x, origin, 1600), 0, 1, 0);
+    lightWater(ctx, origin, lightAngle(0, origin, 1600), 0, 1);
+    lightWater(ctx, origin, lightAngle(1600, origin, 1600), 0, 1, margin);
     assert.equal(starts.length, lightConfig.beamCount * 2);
-    for (const p of starts) assert.deepEqual(p, [origin, lightConfig.sourceY]);
+    starts.forEach(([x, y], i) => {
+        const padding = i < lightConfig.beamCount ? 0 : margin;
+        assert.deepEqual([x - padding, y], [origin, lightConfig.sourceY]);
+    });
     for (let i = 0; i < lightConfig.beamCount; i++)
         assert.ok(
             Math.abs(
