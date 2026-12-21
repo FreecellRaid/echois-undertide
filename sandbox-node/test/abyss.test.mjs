@@ -1,4 +1,5 @@
-import { frameMonitor, paintMotion } from "../src/ui/abyss/scene/waterMotion.ts";
+import { margin, refract, slices } from "../src/ui/abyss/scene/refraction.ts";
+import { defaultQuality, frameMonitor, paintMotion } from "../src/ui/abyss/scene/waterMotion.ts";
 import test from "node:test";
 import { describe } from "../src/ui/abyss/scene/interaction.ts";
 import { fitViewport } from "../src/ui/abyss/useViewport.ts";
@@ -310,5 +311,38 @@ test("左侧扩展连续采样海水，原有底图和右侧渐隐位置不变",
             wide.subarray(row + 800, row + 2400),
             base.subarray(y * 1600, (y + 1) * 1600),
         );
+    }
+});
+
+test("默认使用精细画质，系统减少动态时使用静态", () => {
+    const prior = globalThis.matchMedia;
+    try {
+        globalThis.matchMedia = () => ({ matches: false });
+        assert.equal(defaultQuality(), "fine");
+        globalThis.matchMedia = () => ({ matches: true });
+        assert.equal(defaultQuality(), "still");
+    } finally {
+        if (prior === undefined) delete globalThis.matchMedia;
+        else globalThis.matchMedia = prior;
+    }
+});
+
+test("折射横条在两档画质下完整覆盖海域，移动不越过底图留边", () => {
+    const height = 1079;
+    const bands = slices(height);
+    assert.ok(bands.some((b) => b.offset(0) !== b.offset(1)));
+    for (const fine of [true, false]) {
+        let row = 0;
+        const ctx = {
+            canvas: { width: 1800, height },
+            clearRect() {},
+            drawImage(_, x, y, w, h, dx, dy, dw, dh) {
+                assert.ok(x >= 0 && x <= 2 * margin);
+                assert.deepEqual([y, w, dx, dy, dw, dh], [row, 1800, 0, row, 1800, h]);
+                row += h;
+            },
+        };
+        refract(ctx, {}, bands, 2, fine);
+        assert.equal(row, height);
     }
 });

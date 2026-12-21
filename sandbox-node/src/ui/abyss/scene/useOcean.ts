@@ -1,3 +1,4 @@
+import { margin, refract, slices } from './refraction.ts';
 import { useTemplateRef, computed, watch, onMounted, onBeforeUnmount, type Ref } from 'vue';
 import { fishConfig, orbit, bottomTrack } from '../config.ts';
 import { fishShape, position, bottomPoint } from './geometry.ts';
@@ -43,6 +44,10 @@ export function useOcean(
         nextMotion = 0,
         active = false,
         pendingPaint = true;
+    const original = document.createElement('canvas');
+    let bands = slices(0);
+    const portraitBands = slices(375);
+    const strips = new Map<number, SVGRectElement>();
     const monitor = frameMonitor();
     watch(
         () => props.quality,
@@ -68,6 +73,19 @@ export function useOcean(
                 Number(progress.value.dreamDepth) || 0,
                 props.light,
             );
+            const ctx = sea.value!.getContext('2d')!;
+            if (quality === 'still') {
+                ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+                ctx.drawImage(original, -margin, 0);
+            } else {
+                refract(ctx, original, bands, time, quality === 'fine');
+                if (quality === 'fine') {
+                    for (const band of portraitBands) {
+                        const red = Math.round(128 - band.offset(time) * 6);
+                        strips.get(band.y)?.setAttribute('fill', 'rgb(' + red + ',128,0)');
+                    }
+                }
+            }
             nextMotion =
                 quality === 'still' ? Infinity : now + 1000 / (quality === 'fine' ? 20 : 15) - 1;
         }
@@ -130,7 +148,11 @@ export function useOcean(
         const width = 1600 + props.extension;
         if (sea.value.width !== width) sea.value.width = width;
         if (sea.value.height !== props.height) sea.value.height = props.height;
-        paintSea(sea.value, Number(progress.value.dreamDepth) || 0);
+        original.width = sea.value.width + margin * 2;
+        original.height = sea.value.height;
+        bands = slices(original.height);
+        nextMotion = 0;
+        paintSea(original, Number(progress.value.dreamDepth) || 0, margin);
     }
     watch(() => progress.value.dreamDepth, repaint);
     // Keep the existing wash visible during resize, then regenerate the grain once.
@@ -162,5 +184,5 @@ export function useOcean(
         cancelAnimationFrame(frame);
         off?.();
     });
-    return { fish, nodes, available, tilt, toggle, failed };
+    return { portraitBands, strips, fish, nodes, available, tilt, toggle, failed };
 }

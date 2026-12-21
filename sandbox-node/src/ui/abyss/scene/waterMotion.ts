@@ -3,7 +3,7 @@ import { randomFor } from '../../shared/random.ts';
 export const qualities = ['still', 'standard', 'fine'] as const;
 export type Quality = (typeof qualities)[number];
 export function defaultQuality(): Quality {
-    return matchMedia('(prefers-reduced-motion: reduce)').matches ? 'still' : 'standard';
+    return matchMedia('(prefers-reduced-motion: reduce)').matches ? 'still' : 'fine';
 }
 
 // 用宿主实际提供的帧数判断掉帧，不能把主动限帧或切回前台算作卡顿。

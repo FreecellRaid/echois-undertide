@@ -46,7 +46,7 @@ const sourceX = computed(
         (Number(current.value.offsetX) || 0) +
         lightConfig.sourceOffsetX,
 );
-const { nodes, fish, available, tilt, toggle, failed } = useOcean(
+const { portraitBands, strips, nodes, fish, available, tilt, toggle, failed } = useOcean(
     props,
     card,
     sourceX,
@@ -86,6 +86,10 @@ const portraitStyle = computed(() => {
     const scale = portraitConfig.scale * (Number(row.scale) || 1);
     return { transform: 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')' };
 });
+function bindStrip(y: number, el: unknown) {
+    if (el instanceof SVGRectElement) strips.set(y, el);
+    else strips.delete(y);
+}
 function bindFish(alias: string, el: unknown) {
     if (el instanceof HTMLElement) nodes.set(alias, el);
     else nodes.delete(alias);
@@ -132,7 +136,47 @@ async function choose(m: Mood, click: MouseEvent) {
             {{ failed ? labels.touchLight : tilt ? labels.disableTilt : labels.enableTilt }}
         </button>
         <canvas ref="foreground" class="near-shoal" width="1600" :height="height"></canvas>
+        <svg
+            v-if="quality === 'fine'"
+            width="0"
+            height="0"
+            aria-hidden="true"
+            style="position: absolute"
+        >
+            <defs>
+                <!-- 红通道控制横移，绿色保持中性，保留原图透明度和剪影动画。 -->
+                <g id="portrait-strips">
+                    <rect
+                        v-for="band in portraitBands"
+                        :key="band.y"
+                        :ref="(el) => bindStrip(band.y, el)"
+                        :y="band.y"
+                        width="265"
+                        :height="band.size"
+                        fill="rgb(128,128,0)"
+                    />
+                </g>
+                <filter id="portrait-water" color-interpolation-filters="sRGB">
+                    <feImage
+                        href="#portrait-strips"
+                        x="0"
+                        y="0"
+                        width="265"
+                        height="375"
+                        result="map"
+                    />
+                    <feDisplacementMap
+                        in="SourceGraphic"
+                        in2="map"
+                        scale="7"
+                        xChannelSelector="R"
+                        yChannelSelector="G"
+                    />
+                </filter>
+            </defs>
+        </svg>
         <PortraitLayer
+            :class="{ refracted: quality === 'fine' }"
             :source="source"
             :gender="gender"
             :inverted="dreaming"

@@ -30,6 +30,9 @@ defineProps<{ source: string; gender: string; inverted: boolean }>();
     object-fit: contain;
     animation: sink var(--sink-time) ease-in-out infinite alternate;
 }
+.refracted > * {
+    filter: url(#portrait-water);
+}
 @keyframes sink {
     from {
         transform: var(--sink-start);
