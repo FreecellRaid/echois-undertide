@@ -1,5 +1,9 @@
 import labels from '../../../resources/labels.json' with { type: 'json' };
 import type { Mood } from '../../../types/models.ts';
+const numerals = ['Ⅰ', 'Ⅱ', 'Ⅲ'];
+export function moodLabel(alias: string, selected: string[]) {
+    return numerals[selected.indexOf(alias)] ?? alias;
+}
 export function animateChoice(start: DOMRect) {
     const label = document.querySelector('.journal .pick:last-child strong');
     if (!label) return;

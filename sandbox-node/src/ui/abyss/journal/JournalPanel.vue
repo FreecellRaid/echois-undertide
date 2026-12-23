@@ -9,7 +9,7 @@ import JournalHeader from './JournalHeader.vue';
 import Progress from './Progress.vue';
 import Check from './Check.vue';
 import Fragments from './Fragments.vue';
-const { name, names, gm, card, selected } = usePanelView();
+const { name, names, gm, card, selected, action } = usePanelView();
 const active = ref('check');
 watch(
     () => selected.value.length,
@@ -32,7 +32,11 @@ watch(
                     label: labels.journalFragments,
                     count: card.fragments.length,
                 },
-                { value: 'check', label: messages.check, count: selected.length + ' / 3' },
+                {
+                    value: 'check',
+                    label: messages.check,
+                    count: action?.wind ? '1 / 1' : selected.length + ' / 3',
+                },
             ]"
         >
             <template #fragments><Fragments /></template>

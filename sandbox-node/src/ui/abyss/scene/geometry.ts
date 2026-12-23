@@ -152,6 +152,30 @@ export function scatterCracks(records: Fragment[]) {
     });
 }
 
+// 静观时给人物留出中间位置，沉底鱼独占下方两排。
+export function observationPoint(index: number, count: number, sunk: boolean) {
+    if (sunk) {
+        const columns = Math.min(6, count);
+        const row = Math.floor(index / columns);
+        const length = Math.min(columns, count - row * columns);
+        return {
+            x: bottomTrack.centerX + ((index % columns) - (length - 1) / 2) * 152,
+            y: bottomTrack.centerY + (count <= 6 ? -14 : row * 76 - 55),
+            direction: row ? -1 : 1,
+        };
+    }
+    const left = index < Math.ceil(count / 2);
+    const slot = left ? index : index - Math.ceil(count / 2);
+    const sideCount = left ? Math.ceil(count / 2) : Math.floor(count / 2);
+    const row = Math.floor(slot / 2);
+    const single = sideCount === slot + 1 && slot % 2 === 0;
+    return {
+        x: orbit.centerX + (left ? -1 : 1) * (single ? 310 : slot % 2 === 0 ? 400 : 220),
+        y: orbit.centerY + (row - (Math.ceil(sideCount / 2) - 1) / 2) * 118,
+        direction: left ? 1 : -1,
+    };
+}
+
 // Sample by distance so the shoal keeps its spacing near the turns.
 const track = [{ x: orbit.centerX, y: orbit.centerY, d: 0 }];
 for (let i = 1; i <= 480; i++) {

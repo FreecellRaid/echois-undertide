@@ -111,9 +111,9 @@ export async function createPanel(ei = window.EI) {
             check(name && name === card?.name, messages.confirmActor);
             const action = moodAction(card, selected);
             check(action, messages.invalidSelection);
-            if (action.wind) send('.wind ' + token(action.aliases[0]));
-            else sendRoll(action.aliases, action.aliases.length ? modifier : 0);
-            selected = selected.filter((a) => !action.aliases.includes(a));
+            if (action.wind) send('.wind ' + token(selected[0]));
+            else sendRoll(selected, selected.length ? modifier : 0);
+            selected = [];
         },
         wind(alias: string) {
             send('.wind ' + token(alias));

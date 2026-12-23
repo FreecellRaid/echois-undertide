@@ -229,40 +229,33 @@ test('房间 NPC 读取整张心境表，缺少碎片时返回双问号', async 
     }
     panel.dispose();
 });
-test('风干只处理选中顺序第一项，保留其余选择，不跳过干燥首项', async () => {
+test('硬撑、普通检定和单格风干互斥，失效或混选时不发送指令', async () => {
     const { ei, data, messages } = fixture();
-    data.get('角色.甲.心境表')[0].状态 = '正常';
+    const rows = data.get('角色.甲.心境表');
+    rows[0].状态 = rows[2].状态 = '正常';
     const panel = await createPanel(ei);
     const card = await panel.character();
     panel.actOnSelection(card, 2);
-    for (const alias of ['一', '四', '二']) panel.toggleMood(alias);
+    for (const alias of ['三', '一']) panel.toggleMood(alias);
     panel.actOnSelection(card, 2);
-    assert.deepEqual(panel.selection, ['四', '二']);
+    assert.deepEqual(panel.selection, []);
+    panel.toggleMood('四');
     panel.actOnSelection(card);
-    assert.deepEqual(panel.selection, ['二']);
     ei.me = 'GM';
     panel.selectTarget('甲');
     panel.toggleMood('二');
     panel.actOnSelection(card);
-    assert.deepEqual(messages, ['.tide', '.tide 一 m2', '.wind 四', '%甲%.wind 二']);
-    panel.dispose();
-});
-test('干湿交错按点击顺序检定干格，留下湿格风干，沉底时不发送', async () => {
-    const { ei, data, messages } = fixture();
-    data.get('角色.甲.心境表')[0].状态 = '正常';
-    data.get('角色.甲.心境表')[2].状态 = '正常';
-    const panel = await createPanel(ei);
-    const card = await panel.character();
-    for (const alias of ['三', '二', '一']) panel.toggleMood(alias);
-    panel.actOnSelection(card);
-    assert.deepEqual(panel.selection, ['二']);
-    panel.actOnSelection(card, 3);
-    assert.deepEqual(panel.selection, []);
-    data.get('角色.甲.心境表')[0].状态 = '沉底';
+    for (const aliases of [['二', '四'], ['三', '二'], ['二', '一']]) {
+        for (const alias of aliases) panel.toggleMood(alias);
+        assert.throws(() => panel.actOnSelection(card), /已失效/);
+        assert.deepEqual(panel.selection, aliases);
+        panel.clearSelection();
+    }
     panel.toggleMood('一');
+    rows[0].状态 = '沉底';
     const updated = await panel.character();
     assert.throws(() => panel.actOnSelection(updated));
-    assert.deepEqual(messages, ['.tide 三 一', '.wind 二']);
+    assert.deepEqual(messages, ['.tide', '.tide 三 一 m2', '.wind 四', '%甲%.wind 二']);
     panel.dispose();
 });
 test('旧事件不阻塞，PL 双击只写一次心境、碎片与指针批次', async () => {
@@ -531,11 +524,15 @@ test('切角保留各自的渗透草稿，换观看者则清空', async () => {
 });
 
 test('检定的本地选择、取消和清空都不触发宿主读取或刷新', async () => {
-    const { ei } = fixture();
+    const { ei, data, messages } = fixture();
+    const rows = data.get('角色.甲.心境表');
+    rows[0].状态 = rows[2].状态 = '正常';
+    data.set('角色.甲.渗透豁免', '二');
     const panel = await createPanel(ei);
-    const { effectScope, ref } = await import('vue');
+    const { effectScope, ref, nextTick } = await import('vue');
     const { useCheck } = await import('../src/composables/useCheck.ts');
     const card = ref(await panel.character());
+    const name = ref('甲');
     let reads = 0,
         changes = 0;
     const read = ei.read;
@@ -549,18 +546,55 @@ test('检定的本地选择、取消和清空都不触发宿主读取或刷新',
         useCheck({
             panel,
             card,
-            name: ref('甲'),
+            name,
             gm: ref(false),
             busy: ref(false),
             message: ref(''),
             canAct: ref(true),
         }),
     );
+    assert.equal(check.checkLabel.value, '硬撑检定');
     check.toggleMood('一');
+    check.modifier.value = 2;
     check.toggleMood('二');
+    check.toggleMood('四');
+    check.toggleMood('三');
+    assert.deepEqual(check.selected.value, ['一', '三']);
+    assert.equal(check.checkLabel.value, '潮汐池检定');
+    name.value = '乙';
+    await nextTick();
+    assert.deepEqual(check.selected.value, []);
+    name.value = '甲';
+    card.value = { ...card.value };
+    await nextTick();
+    assert.equal(check.modifier.value, 2);
     check.toggleMood('一');
-    assert.deepEqual(check.selected.value, ['二']);
+    assert.equal(check.modifier.value, 2);
+    check.toggleMood('三');
+    assert.equal(check.modifier.value, 0);
+    for (const wet of ['二', '四']) {
+        check.toggleMood(wet);
+        for (const alias of ['一', '二', '三', '四'])
+            if (alias !== wet) check.toggleMood(alias);
+        assert.deepEqual(check.selected.value, [wet]);
+        assert.equal(check.checkLabel.value, '风干');
+        check.actOnSelection();
+    }
+    check.toggleMood('三');
+    check.modifier.value = -1;
     check.clearSelection();
+    assert.equal(check.modifier.value, 0);
+    check.toggleMood('一');
+    check.modifier.value = 2;
+    const msg = ei.msg;
+    ei.msg = () => { throw Error('RATE_LIMITED'); };
+    check.actOnSelection();
+    assert.deepEqual(check.selected.value, ['一']);
+    assert.equal(check.modifier.value, 2);
+    ei.msg = msg;
+    check.actOnSelection();
+    assert.deepEqual(messages, ['.wind 二', '.wind 四', '.tide 一 m2']);
+    assert.equal(check.modifier.value, 0);
     assert.deepEqual(check.selected.value, []);
     assert.equal(reads, 0);
     assert.equal(changes, 0);

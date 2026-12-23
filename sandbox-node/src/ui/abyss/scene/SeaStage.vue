@@ -14,7 +14,7 @@ import CrackLayer from './CrackLayer.vue';
 import type { Quality } from './waterMotion.ts';
 import { useOcean } from './useOcean.ts';
 import { fishPaint } from './geometry.ts';
-import { animateChoice, describe } from './interaction.ts';
+import { animateChoice, describe, moodLabel } from './interaction.ts';
 const props = defineProps<{
     card: Card | null;
     settings: boolean;
@@ -30,7 +30,27 @@ const emit = defineEmits<{ slow: [] }>();
 const { current, gender, source } = props.portraits;
 const card = toRef(props, 'card');
 const view = usePanelView();
-const { selected: selection, toggleMood, canAct, busy } = view;
+const { selected: selection, toggleMood, canPick, canAct, busy, dreamDraft, retryNeeded } = view;
+const observing = ref(false);
+const portraitHover = ref(false);
+const portraitAction = computed(() =>
+    props.dreaming ? labels.repick : observing.value ? labels.resume : labels.observe,
+);
+const portraitDisabled = computed(
+    () =>
+        props.settings ||
+        !card.value ||
+        (props.dreaming && (busy.value || retryNeeded.value || !dreamDraft.value.chosen.length)),
+);
+function clickPortrait() {
+    if (portraitDisabled.value) return;
+    cracks.value?.clear();
+    if (props.dreaming) dreamDraft.value.chosen = [];
+    else observing.value = !observing.value;
+}
+function unavailable(alias: string) {
+    return props.settings || !canAct.value || !canPick(alias);
+}
 const selected = computed(() => (props.settings ? [] : selection.value));
 const hover = ref<string | null>(null);
 const hoveredMood = computed(() => card.value?.moods.find((m) => m.alias === hover.value));
@@ -51,15 +71,15 @@ const { portraitBands, strips, nodes, fish, available, tilt, toggle, failed } = 
     card,
     sourceX,
     hover,
+    observing,
     view,
     () => emit('slow'),
 );
-watch(
-    () => props.dreaming,
-    () => {
-        hover.value = null;
-    },
-);
+watch([() => props.dreaming, () => props.settings, () => card.value?.name], () => {
+    hover.value = null;
+    portraitHover.value = false;
+    observing.value = false;
+});
 const sceneStyle = {
     '--diver-color': portraitConfig.silhouetteColor,
     '--sink-time': portraitConfig.floatDuration + 's',
@@ -95,26 +115,24 @@ function bindFish(alias: string, el: unknown) {
     else nodes.delete(alias);
 }
 async function choose(m: Mood, click: MouseEvent) {
-    if (props.settings || !canAct.value || busy.value) return;
-    if (m.state !== 2 || selected.value.includes(m.alias)) {
-        const start = (click.currentTarget as HTMLElement).getBoundingClientRect();
-        const adding = !selected.value.includes(m.alias);
-        toggleMood(m.alias);
-        await nextTick();
-        if (
-            !adding ||
-            !selected.value.includes(m.alias) ||
-            matchMedia('(prefers-reduced-motion: reduce)').matches
-        )
-            return;
-        animateChoice(start);
-    }
+    if (busy.value || unavailable(m.alias)) return;
+    const start = (click.currentTarget as HTMLElement).getBoundingClientRect();
+    const adding = !selected.value.includes(m.alias);
+    toggleMood(m.alias);
+    await nextTick();
+    if (
+        !adding ||
+        !selected.value.includes(m.alias) ||
+        matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+        return;
+    animateChoice(start);
 }
 </script>
 <template>
     <div
         class="sea"
-        :class="{ altered: dreaming }"
+        :class="{ altered: dreaming, choosing: selected.length && !dreaming }"
         :style="sceneStyle"
         @click.self="cracks?.clear()"
     >
@@ -181,14 +199,25 @@ async function choose(m: Mood, click: MouseEvent) {
             :gender="gender"
             :inverted="dreaming"
             :style="portraitStyle"
+            :disabled="portraitDisabled"
+            :aria-label="portraitAction"
+            :aria-pressed="dreaming ? undefined : observing"
+            @mouseenter="portraitHover = true"
+            @mouseleave="portraitHover = false"
+            @focus="portraitHover = true"
+            @blur="portraitHover = false"
+            @click="clickPortrait"
         />
+        <SceneHint v-if="portraitHover && !portraitDisabled && !hover">{{
+            portraitAction
+        }}</SceneHint>
         <DreamStage v-if="dreaming && card" :key="card.name" :offset="portraitStyle.transform" />
         <template v-else>
             <CrackLayer
                 ref="cracks"
                 :key="card?.name"
                 :records="card?.fragments ?? []"
-                :hidden="!!hover"
+                :hidden="!!hover || (portraitHover && !portraitDisabled)"
             />
             <button
                 v-for="m in fish"
@@ -197,6 +226,7 @@ async function choose(m: Mood, click: MouseEvent) {
                 class="fish"
                 :aria-label="describe(m)"
                 :aria-pressed="selected.includes(m.alias)"
+                :aria-disabled="unavailable(m.alias)"
                 :style="{ '--pulse': m.speed + 's' }"
                 @mouseenter="hover = m.alias"
                 @mouseleave="hover = null"
@@ -208,11 +238,13 @@ async function choose(m: Mood, click: MouseEvent) {
                     <path class="tail" :d="m.tail" />
                     <path :d="m.body" />
                 </svg>
-                <span v-if="!selected.includes(m.alias)">{{ m.alias }}</span>
+                <span>{{ moodLabel(m.alias, selected) }}</span>
             </button>
             <BubbleLayer
                 :moods="card?.moods ?? []"
                 :selected="selected"
+                :observing="observing"
+                :unavailable="unavailable"
                 @hover="hover = $event"
                 @choose="choose"
             />
@@ -267,6 +299,12 @@ async function choose(m: Mood, click: MouseEvent) {
     position: absolute;
     display: grid;
     place-items: center;
+}
+.sea button[aria-disabled='true'] {
+    cursor: default;
+}
+.choosing button[aria-disabled='true']:not(:hover, :focus-visible) {
+    opacity: 0.56;
 }
 .sea .near-shoal {
     z-index: 4;

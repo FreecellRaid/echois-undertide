@@ -1,6 +1,14 @@
 <script setup lang="ts">
+import { ref, onBeforeUnmount } from 'vue';
 import { PopoverRoot, PopoverTrigger, PopoverPortal, PopoverContent } from 'reka-ui';
 
+const narrow = matchMedia('(max-width: 570px)');
+const side = ref<'right' | 'bottom'>(narrow.matches ? 'bottom' : 'right');
+function updateSide() {
+    side.value = narrow.matches ? 'bottom' : 'right';
+}
+narrow.addEventListener('change', updateSide);
+onBeforeUnmount(() => narrow.removeEventListener('change', updateSide));
 defineProps<{ label: string }>();
 const open = defineModel<boolean>('open', { required: true });
 </script>
@@ -12,7 +20,7 @@ const open = defineModel<boolean>('open', { required: true });
             <PopoverContent
                 as-child
                 :aria-label="label"
-                side="right"
+                :side="side"
                 :side-offset="16"
                 :collision-padding="12"
                 position-strategy="absolute"

@@ -8,7 +8,7 @@ import PanelTabs from '../components/PanelTabs.vue';
 import JournalHeader from './JournalHeader.vue';
 import Check from './Check.vue';
 import Fragments from './Fragments.vue';
-const { name, names, card, selected } = usePanelView();
+const { name, names, card, selected, action } = usePanelView();
 const active = ref('check');
 watch(
     () => selected.value.length,
@@ -25,7 +25,11 @@ watch(
             v-model="active"
             :label="labels.journalContent"
             :tabs="[
-                { value: 'check', label: messages.check, count: selected.length + ' / 3' },
+                {
+                    value: 'check',
+                    label: messages.check,
+                    count: action?.wind ? '1 / 1' : selected.length + ' / 3',
+                },
                 {
                     value: 'fragments',
                     label: labels.journalFragments,

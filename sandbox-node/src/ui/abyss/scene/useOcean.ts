@@ -1,7 +1,7 @@
 import { margin, refract, slices } from './refraction.ts';
 import { useTemplateRef, computed, watch, onMounted, onBeforeUnmount, type Ref } from 'vue';
 import { fishConfig, orbit, bottomTrack } from '../config.ts';
-import { fishShape, position, bottomPoint } from './geometry.ts';
+import { fishShape, position, bottomPoint, observationPoint } from './geometry.ts';
 import { paintSea, lightWater, paintDust, swim } from './ocean.ts';
 import type { Card } from '../../../types/models.ts';
 import type { PanelView } from '../../../composables/panel.ts';
@@ -19,6 +19,7 @@ export function useOcean(
     card: Ref<Card | null>,
     sourceX: Ref<number>,
     hover: Ref<string | null>,
+    observing: Ref<boolean>,
     { host, progress }: PanelView,
     onSlow: () => void,
 ) {
@@ -33,6 +34,7 @@ export function useOcean(
             .map((m) => ({ ...m, ...fishShape(m.text || m.alias) })),
     );
     const restingCount = computed(() => fish.value.filter((m) => m.state === 2).length);
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     let frame: number,
         off: (() => void) | undefined,
         time = 0,
@@ -98,7 +100,7 @@ export function useOcean(
         const dt = last ? Math.max(0, Math.min(0.05, (now - last) / 1000)) : 0;
         last = now;
         time += dt;
-        if (!hover.value) {
+        if (!hover.value && !observing.value) {
             phase += (dt * props.speed) / orbit.period;
             floorTime += dt * props.speed;
         }
@@ -109,19 +111,29 @@ export function useOcean(
             const node = nodes.get(m.alias);
             if (!node) return;
             const sinking = m.state === 2;
-            const point = sinking
-                ? bottomPoint(
-                      0.13 + floorTime / bottomTrack.period + floor++ / restingCount.value,
-                      floorTime,
-                      m.speed,
+            const index = sinking ? floor++ : i - floor;
+            const point = observing.value
+                ? observationPoint(
+                      index,
+                      sinking ? restingCount.value : fish.value.length - restingCount.value,
+                      sinking,
                   )
-                : position(phase + i / fish.value.length, fish.value.length);
+                : sinking
+                  ? bottomPoint(
+                        0.13 + floorTime / bottomTrack.period + index / restingCount.value,
+                        floorTime,
+                        m.speed,
+                    )
+                  : position(phase + i / fish.value.length, fish.value.length);
             const previous = locations.get(m.alias) ?? point;
-            const ease = 1 - Math.exp(-dt * 3);
+            const ease = reducedMotion.matches ? 1 : 1 - Math.exp(-dt * (observing.value ? 6 : 3));
             const x = previous.x + (point.x - previous.x) * ease,
                 y = previous.y + (point.y - previous.y) * ease;
             locations.set(m.alias, { x, y });
-            const bob = sinking ? 0 : Math.sin(time * m.speed * 0.56 + i) * fishConfig.bob;
+            const bob =
+                sinking || observing.value || reducedMotion.matches
+                    ? 0
+                    : Math.sin(time * m.speed * 0.56 + i) * fishConfig.bob;
             node.style.transform =
                 'translate(' +
                 (x - 73) +
@@ -131,7 +143,10 @@ export function useOcean(
                 m.size +
                 ')';
             node.style.setProperty('--dir', String(point.direction));
-            node.classList.toggle('near', 'front' in point && Boolean(point.front) && !sinking);
+            node.classList.toggle(
+                'near',
+                observing.value || ('front' in point && Boolean(point.front)),
+            );
         });
         const ctx = rays.value!.getContext('2d')!;
         const angle = props.dreaming ? 0 : step(dt);
@@ -139,19 +154,27 @@ export function useOcean(
         // 光束跟随指针刷新，横向位移沿用最近一次海水绘制的时间。
         if (quality !== 'still' && props.light > 0 && ctx.canvas.height === original.height) {
             if (beams.height !== original.height) beams.height = original.height;
-            lightWater(beams.getContext('2d')!, sourceX.value, angle, lightTime, props.light, margin);
+            lightWater(
+                beams.getContext('2d')!,
+                sourceX.value,
+                angle,
+                lightTime,
+                props.light,
+                margin,
+            );
             refract(ctx, beams, bands, refractionTime, quality === 'fine');
         } else {
             lightWater(ctx, sourceX.value, angle, lightTime, props.light);
         }
-        paintDust(
-            ctx,
-            lightTime,
-            Number(progress.value.dreamPointer) || 0,
-            quality,
-        );
+        paintDust(ctx, lightTime, Number(progress.value.dreamPointer) || 0, quality);
         if (!props.dreaming)
-            swim(ctx, foreground.value!.getContext('2d')!, phase, fish.value.length, time);
+            swim(
+                ctx,
+                foreground.value!.getContext('2d')!,
+                phase,
+                observing.value ? 0 : fish.value.length,
+                time,
+            );
     }
     function repaint() {
         pendingPaint = !active;

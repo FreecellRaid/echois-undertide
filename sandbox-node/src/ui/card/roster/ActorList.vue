@@ -49,4 +49,17 @@ function select(n: string) {
         --actor-width: 60px;
     }
 }
+@media (max-width: 570px) {
+    .faces {
+        --portrait-width: 34px;
+        --portrait-height: 36px;
+        grid-auto-flow: column;
+        grid-auto-columns: var(--actor-width);
+        align-items: start;
+        gap: 6px;
+        width: 100%;
+        padding: 4px 8px;
+        overflow-y: hidden;
+    }
+}
 </style>

@@ -22,7 +22,7 @@ watch(message, (text) => {
 const speed = ref(matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1),
     light = ref(1);
 const settings = useSettings(view, { speed, light });
-const { draft, effective, editing, portraits, saving, toggle, sceneCard } = settings;
+const { draft, effective, editing, portraits, saving, dirty, toggle, sceneCard } = settings;
 const dreaming = computed(
     () => !editing.value && Boolean(card.value?.infiltrationDue && canAct.value),
 );
@@ -35,7 +35,7 @@ const dreaming = computed(
             <div class="tools">
                 <button :disabled="busy || saving" @click="toggle">
                     <Solar icon="settings" />
-                    {{ editing ? labels.back : labels.settings }}
+                    {{ !editing ? labels.settings : dirty ? labels.saveAndBack : labels.back }}
                 </button>
             </div>
         </nav>
@@ -51,7 +51,7 @@ const dreaming = computed(
             :speed="draft?.speed ?? speed"
             :light="draft?.light ?? light"
         />
-        <TideMeter v-if="sceneCard" :count="sceneCard.wet.length" />
+        <TideMeter v-if="sceneCard && !dreaming" :count="sceneCard.wet.length" />
         <SettingsPanel v-if="editing" :settings="settings" />
         <button
             v-if="!editing && card && canAct && retryNeeded"
@@ -127,6 +127,7 @@ aside {
     display: flex;
     align-items: center;
     height: var(--footer-height);
+    white-space: nowrap;
     text-shadow: 0 1px 4px #102332;
     filter: drop-shadow(0 1px 2px #102332);
 }

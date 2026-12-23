@@ -6,14 +6,14 @@ import { usePanelView } from '../../composables/panel.ts';
 import NumberInput from '../shared/NumberInput.vue';
 import Solar from './components/Solar.vue';
 const props = defineProps<{ settings: Settings }>();
-const { editing, saving, toggle } = props.settings;
+const { editing, saving, toggle, dirty } = props.settings;
 const { gm, progress, busy, changeProgress } = usePanelView();
 </script>
 <template>
     <header class="topbar">
         <button class="toggle" v-if="gm" :disabled="busy || saving" @click="toggle">
             <Solar icon="settings" />
-            {{ editing ? labels.back : labels.settings }}
+            {{ !editing ? labels.settings : dirty ? labels.saveAndBack : labels.back }}
         </button>
         <h1 v-else>{{ labels.title }}</h1>
         <div class="gauges">
@@ -49,7 +49,7 @@ const { gm, progress, busy, changeProgress } = usePanelView();
 .toggle,
 h1 {
     justify-self: start;
-    width: 92px;
+    min-width: 92px;
     text-align: center;
 }
 h1 {
@@ -91,7 +91,7 @@ h1 {
     }
     .toggle,
     h1 {
-        width: 72px;
+        min-width: 72px;
     }
 }
 @media (max-width: 740px) {
@@ -107,7 +107,7 @@ h1 {
     }
     .toggle,
     h1 {
-        width: auto;
+        min-width: auto;
         padding-left: 4px;
         font-size: 14px;
     }

@@ -5,7 +5,7 @@ import labels from '../../resources/labels.json' with { type: 'json' };
 import type { Card } from '../../types/models.ts';
 import { usePanelView } from '../../composables/panel.ts';
 const props = defineProps<{ snapshot: Card; editing: boolean; dreaming: boolean }>();
-const { busy, canAct, selected, toggleMood, dreamDraft, retryNeeded } = usePanelView();
+const { busy, canAct, selected, canPick, toggleMood, dreamDraft, retryNeeded } = usePanelView();
 const picked = computed(() =>
     props.editing ? [] : props.dreaming ? dreamDraft.value.chosen : selected.value,
 );
@@ -22,10 +22,10 @@ const groups = computed(() =>
         }))
         .filter((g) => g.items.length),
 );
-function disabled(alias: string, state: number) {
+function disabled(alias: string) {
     if (props.editing || !canAct.value || busy.value || retryNeeded.value) return true;
     if (props.dreaming) return picked.value.length === 3 && !picked.value.includes(alias);
-    return state === 2 && !picked.value.includes(alias);
+    return !canPick(alias);
 }
 function pick(alias: string) {
     if (!props.dreaming) return toggleMood(alias);
@@ -36,7 +36,7 @@ function pick(alias: string) {
 }
 </script>
 <template>
-    <section class="moods" :class="{ dreaming }">
+    <section class="moods" :class="{ choosing: picked.length }">
         <div class="scroll">
             <section v-for="group in groups" :key="group.region">
                 <h2>
@@ -51,7 +51,7 @@ function pick(alias: string) {
                         :class="{ shade: m.aspect === fields.dark }"
                         :data-state="m.state"
                         :aria-pressed="picked.includes(m.alias)"
-                        :disabled="disabled(m.alias, m.state)"
+                        :disabled="disabled(m.alias)"
                         @click="pick(m.alias)"
                     >
                         <em class="slot-number" :aria-hidden="!picked.includes(m.alias)">
@@ -96,8 +96,8 @@ h2,
 }
 .scroll {
     /* 将滚动条移到栏间留白，保留心境网格的宽度。 */
-    margin-right: calc(var(--column-gap) / -2);
-    padding-right: calc(var(--column-gap) / 2);
+    margin-right: -3px;
+    padding-right: 3px;
     overflow: auto;
     min-height: 0;
     scrollbar-width: thin;
@@ -238,7 +238,7 @@ h2::after,
 .mood:disabled {
     opacity: 1;
 }
-.dreaming .mood:disabled:not([aria-pressed='true']) {
+.choosing .mood:disabled:not([aria-pressed='true']) {
     opacity: 0.55;
 }
 .mood:focus-visible {
@@ -274,9 +274,9 @@ h2::after,
     }
 }
 @media (max-width: 570px) {
-    /* 手记换行后，右边不再有栏间留白。 */
     .scroll {
         margin-right: 0;
+        padding: 0 10px;
     }
 }
 </style>

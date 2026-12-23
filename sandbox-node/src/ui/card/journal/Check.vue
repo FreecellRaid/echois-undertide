@@ -1,22 +1,30 @@
 <script setup lang="ts">
-import messages from '../../../resources/messages.json' with { type: 'json' };
 import labels from '../../../resources/labels.json' with { type: 'json' };
 
 import NumberInput from '../../shared/NumberInput.vue';
 import ActionBar from '../components/ActionBar.vue';
 import { usePanelView } from '../../../composables/panel.ts';
 import Solar from '../components/Solar.vue';
-import { ref, computed } from 'vue';
-const { card, busy, selected, canAct, toggleMood, action, actOnSelection, clearSelection, dry } =
-    usePanelView();
-const modifier = ref(0);
+import { computed } from 'vue';
+const {
+    card,
+    busy,
+    selected,
+    canAct,
+    toggleMood,
+    action,
+    actOnSelection,
+    clearSelection,
+    dry,
+    modifier,
+    checkLabel,
+} = usePanelView();
 const secondaryLabel = computed(() =>
     selected.value.length ? labels.clearSelection : labels.dryMood,
 );
 function clearOrDry() {
     if (!selected.value.length) return dry();
     clearSelection();
-    modifier.value = 0;
 }
 const available = computed(() =>
     card.value?.moods.some((m) => m.region === 'pool' && [1, 2, 3].includes(m.state)),
@@ -30,8 +38,8 @@ const picks = computed(() =>
 </script>
 <template>
     <div class="journal">
-        <p v-if="!picks.length">
-            {{ canAct ? labels.cardHelp : labels.viewing }}
+        <p v-if="canAct && !picks.length">
+            {{ labels.cardHelp }}
         </p>
         <TransitionGroup name="drift">
             <button v-for="m in picks" :key="m.alias" class="pick" @click="toggleMood(m.alias)">
@@ -54,16 +62,9 @@ const picks = computed(() =>
         </div>
 
         <ActionBar>
-            <button
-                class="gold"
-                :disabled="busy || !action"
-                @click="
-                    actOnSelection(modifier);
-                    modifier = 0;
-                "
-            >
+            <button class="gold" :disabled="busy || !action" @click="actOnSelection()">
                 <Solar :icon="action?.wind ? 'wind' : 'dice'" />
-                {{ action?.wind ? messages.wind : labels.poolCheck }}
+                {{ checkLabel }}
             </button>
             <button
                 class="secondary"

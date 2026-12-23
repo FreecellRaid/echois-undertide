@@ -32,9 +32,12 @@ const style = {
     '--blur': dreamConfig.blur + 'px',
     '--period': dreamConfig.period + 's',
 };
+function taken(alias: string) {
+    return chosen.value.length >= 3 || chosen.value.includes(alias);
+}
 function pick(alias: string) {
-    if (busy.value || chosen.value.length >= 3 || draft.value.chosen.includes(alias)) return;
-    draft.value.chosen.push(alias);
+    if (busy.value || retryNeeded.value || taken(alias)) return;
+    chosen.value.push(alias);
 }
 async function submit() {
     if (busy.value || retryNeeded.value || chosen.value.length !== 3 || !draft.value.text.trim())
@@ -53,15 +56,15 @@ async function submit() {
         >
             <p :key="line">{{ line }}</p>
         </div>
-        <div v-if="chosen.length < 3" class="school">
+        <div class="school">
             <button
                 v-for="f in fish"
                 :key="f.alias"
                 class="offering"
                 :style="{ '--x': f.x + 'px', '--y': f.y + 'px', '--face': f.x > 0 ? -1 : 1 }"
                 :aria-label="f.alias"
-                :class="{ taken: chosen.includes(f.alias) }"
-                :disabled="busy || chosen.includes(f.alias)"
+                :aria-hidden="taken(f.alias)"
+                :disabled="busy || retryNeeded || taken(f.alias)"
                 @click="pick(f.alias)"
             >
                 <svg viewBox="0 0 146 80" :style="f.paint">
@@ -165,6 +168,7 @@ async function submit() {
     }
 }
 .offering {
+    z-index: 4;
     position: absolute;
     left: 50%;
     top: 50%;
@@ -196,7 +200,7 @@ async function submit() {
     letter-spacing: 0.16em;
     text-shadow: 0 0 5px #000;
 }
-.offering.taken {
+.offering[aria-hidden='true'] {
     transform: scale(0.25);
     opacity: 0;
     pointer-events: none;

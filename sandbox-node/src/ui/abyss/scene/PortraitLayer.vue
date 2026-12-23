@@ -3,10 +3,10 @@ import Silhouette from './Silhouette.vue';
 defineProps<{ source: string; gender: string; inverted: boolean }>();
 </script>
 <template>
-    <div class="diver" :class="{ inverted }">
+    <button type="button" class="diver" :class="{ inverted }">
         <img v-if="source" :src="source" alt="" />
         <Silhouette v-else :gender="gender" />
-    </div>
+    </button>
 </template>
 <style scoped>
 .diver.inverted {
@@ -15,7 +15,7 @@ defineProps<{ source: string; gender: string; inverted: boolean }>();
 .diver {
     position: absolute;
     inset: 0;
-    pointer-events: none;
+    pointer-events: auto;
     transition: filter 1.1s;
     z-index: 3;
     margin: auto;
@@ -24,7 +24,19 @@ defineProps<{ source: string; gender: string; inverted: boolean }>();
     color: var(--diver-color);
     filter: drop-shadow(1px -2px 5px #b6e4dc33);
 }
+.diver:disabled {
+    pointer-events: none;
+    opacity: 1;
+}
+.diver:is(:hover, :focus-visible):enabled {
+    color: var(--diver-color);
+    filter: drop-shadow(0 0 10px #ffedacaa);
+}
+.diver.inverted:is(:hover, :focus-visible):enabled {
+    filter: invert(1) drop-shadow(0 0 12px #ff8fa6);
+}
 .diver > * {
+    pointer-events: none;
     width: 100%;
     height: 100%;
     object-fit: contain;

@@ -86,6 +86,9 @@ header {
     color: var(--accent);
 }
 @media (max-width: 570px) {
+    .plus span {
+        font-size: 24px;
+    }
     .popover {
         width: min(310px, 75vw);
     }

@@ -1,6 +1,12 @@
 {
     "actors": "角色",
     "back": "返回",
+    "saveAndBack": "保存并返回",
+    "resizeJournal": "拖动调整手记大小，双击恢复默认",
+    "observe": "静观心境",
+    "resume": "任思绪流动",
+    "repick": "重新选择心境",
+    "pushCheck": "硬撑检定",
     "settings": "设置",
     "retry": "点击核对并重试渗透结算",
     "speed": "游动速度",
@@ -16,10 +22,9 @@
     "writeFragment": "写下怪诞碎片",
     "sink": "沉入潮汐",
     "noneSelected": "未选择角色",
-    "cardHelp": "点选左侧心境，最多三项，未选择时进行【硬撑】检定。",
+    "cardHelp": "点选心境，最多三项。单选湿格可风干，未选时硬撑。",
     "npcHelp": "NPC 可加入头像栏，选择 PC 可以设置其可见角色。",
-    "checkHelp": "点击鱼或气泡选择心境，未选心境时硬撑检定。",
-    "viewing": "正在查看角色心境……",
+    "checkHelp": "点击鱼或气泡选择心境。单选湿格可风干，未选时硬撑。",
     "damp": "湿格",
     "decrease": "减少",
     "increase": "增加",
@@ -72,7 +77,7 @@
     "imageUrl": "填写链接",
     "portraitSuffix": "的立绘",
     "optionalImage": "填写链接，留空使用默认立绘",
-    "addHint": "点击左侧 ＋ 添加角色",
+    "addHint": "点击 ＋ 添加角色",
     "quality": "背景画质",
     "still": "静态",
     "standard": "标准",
@@ -90,5 +95,5 @@
     "growth": "成长圈",
     "normal": "正常",
     "automatic": "自动包含全部 PC",
-    "scopeHelp": "可查看所选角色的心境和怪诞碎片，如需设置，请先在左侧将其加入头像栏。"
+    "scopeHelp": "可查看所选角色的心境和怪诞碎片，如需设置，请先将其加入头像栏。"
 }

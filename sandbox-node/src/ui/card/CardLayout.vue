@@ -4,6 +4,7 @@ import labels from '../../resources/labels.json' with { type: 'json' };
 import { usePanelView } from '../../composables/panel.ts';
 import { useSettings } from './settings/useSettings.ts';
 import ActorList from './roster/ActorList.vue';
+import JournalSplit from './JournalSplit.vue';
 import JournalPanel from './journal/JournalPanel.vue';
 import TopBar from './TopBar.vue';
 import ScopeSettings from './settings/ScopeSettings.vue';
@@ -30,19 +31,23 @@ watch(message, (text) => {
         <nav :aria-label="labels.actors">
             <ActorList :settings="settings" />
         </nav>
-        <MoodCheck
-            v-if="sceneCard"
-            :key="`moods-${focus}`"
-            :snapshot="sceneCard"
-            :editing="editing"
-            :dreaming="dreaming"
-        />
-        <p v-else class="empty">
-            {{ focus ? labels.loading : editing ? labels.addHint : labels.waitingActor }}
-        </p>
-        <ScopeSettings v-if="editing" :settings="settings" />
-        <InfiltrationPanel v-else-if="dreaming || (canAct && retryNeeded)" />
-        <JournalPanel v-else :key="`journal-${name}`" />
+        <JournalSplit>
+            <template #moods>
+                <MoodCheck
+                    v-if="sceneCard"
+                    :key="`moods-${focus}`"
+                    :snapshot="sceneCard"
+                    :editing="editing"
+                    :dreaming="dreaming"
+                />
+                <p v-else class="empty">
+                    {{ focus ? labels.loading : editing ? labels.addHint : labels.waitingActor }}
+                </p>
+            </template>
+            <ScopeSettings v-if="editing" :settings="settings" />
+            <InfiltrationPanel v-else-if="dreaming || (canAct && retryNeeded)" />
+            <JournalPanel v-else :key="`journal-${name}`" />
+        </JournalSplit>
     </main>
 </template>
 <style src="./card.css"></style>
@@ -53,7 +58,7 @@ watch(message, (text) => {
     height: 100dvh;
     min-height: 340px;
     display: grid;
-    grid-template-columns: 92px minmax(0, 1fr) clamp(284px, 29vw, 380px);
+    grid-template-columns: 92px minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
     --column-gap: clamp(12px, 2vw, 32px);
     column-gap: var(--column-gap);
@@ -70,8 +75,7 @@ nav {
     align-items: center;
 }
 aside {
-    border-left: 1px solid var(--rule);
-    padding: clamp(14px, 1.7vw, 28px);
+    padding: clamp(14px, 1.7vw, 28px) clamp(12px, 1.5vw, 20px);
     text-align: left;
     gap: 14px;
     overflow: auto;
@@ -86,24 +90,25 @@ aside {
         padding: 10px 14px;
     }
 }
-/* 窄屏将手记移到心境下方，头像栏仍跨两行。 */
 @media (max-width: 800px) {
     .card-layout {
-        grid-template-columns: 72px minmax(0, 1fr) 250px;
+        grid-template-columns: 72px minmax(0, 1fr);
         --column-gap: 10px;
     }
 }
 @media (max-width: 570px) {
     .card-layout {
-        grid-template-columns: 72px minmax(0, 1fr);
-        grid-template-rows: auto minmax(155px, 1fr) minmax(310px, 1.25fr);
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto auto minmax(426px, 1fr);
         min-height: 555px;
     }
     nav {
-        grid-row: 2/4;
+        border-right: 0;
+        border-bottom: 1px solid var(--rule);
     }
     aside {
-        grid-column: 2;
+        gap: 7px;
+        padding: 6px 12px 10px;
     }
 }
 </style>

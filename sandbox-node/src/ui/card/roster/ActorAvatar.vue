@@ -118,4 +118,21 @@ character:empty::before {
     top: 6px;
     box-shadow: 0 0 0 2px var(--paper);
 }
+@media (max-width: 570px) {
+    .face > button > span {
+        margin-bottom: 5px;
+    }
+    .remove {
+        right: -2px;
+    }
+    .actor-name {
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        overflow: hidden;
+        font-size: 13px;
+    }
+    character:empty::before {
+        font-size: 19px;
+    }
+}
 </style>

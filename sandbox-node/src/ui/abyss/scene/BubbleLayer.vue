@@ -3,8 +3,13 @@ import { computed } from 'vue';
 import type { Mood } from '../../../types/models.ts';
 import WaveRing from './WaveRing.vue';
 import { scatterBubbles, bubbleStyle } from './geometry.ts';
-import { describe } from './interaction.ts';
-const props = defineProps<{ moods: Mood[]; selected: string[] }>();
+import { describe, moodLabel } from './interaction.ts';
+const props = defineProps<{
+    moods: Mood[];
+    selected: string[];
+    observing: boolean;
+    unavailable: (alias: string) => boolean;
+}>();
 const emit = defineEmits<{ hover: [alias: string | null]; choose: [m: Mood, event: MouseEvent] }>();
 const bubbles = computed(() =>
     scatterBubbles(props.moods.filter((m) => m.region === 'growth')).map((m) => ({
@@ -20,7 +25,8 @@ const bubbles = computed(() =>
         class="bubble"
         :aria-label="describe(m)"
         :aria-pressed="selected.includes(m.alias)"
-        :class="{ hollow: m.state }"
+        :class="{ observing }"
+        :aria-disabled="unavailable(m.alias)"
         :style="{ left: m.x + 'px', top: `calc(${m.y}px + (100% - 900px) * 0.2)`, ...m.drift }"
         @mouseenter="emit('hover', m.alias)"
         @mouseleave="emit('hover', null)"
@@ -29,7 +35,7 @@ const bubbles = computed(() =>
         @click="emit('choose', m, $event)"
     >
         <WaveRing :wet="m.state === 1" />
-        {{ selected.includes(m.alias) ? '' : m.alias }}
+        {{ moodLabel(m.alias, selected) }}
     </button>
 </template>
 <style scoped>
@@ -71,6 +77,7 @@ button {
         translate: var(--x3) var(--y3);
     }
 }
+.bubble.observing,
 .bubble:is(:hover, :focus-visible) {
     animation-play-state: paused;
 }

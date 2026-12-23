@@ -1,7 +1,7 @@
 import { margin, refract, slices } from "../src/ui/abyss/scene/refraction.ts";
 import { defaultQuality, frameMonitor, paintMotion } from "../src/ui/abyss/scene/waterMotion.ts";
 import test from "node:test";
-import { describe } from "../src/ui/abyss/scene/interaction.ts";
+import { describe, moodLabel } from "../src/ui/abyss/scene/interaction.ts";
 import { fitViewport } from "../src/ui/abyss/useViewport.ts";
 import {
     orbit,
@@ -24,6 +24,7 @@ import {
     fishPaint,
     fishShape,
     position,
+    observationPoint,
 } from "../src/ui/abyss/scene/geometry.ts";
 import { lightAngle } from "../src/ui/abyss/scene/useLight.ts";
 import { lightWater, washPixels } from "../src/ui/abyss/scene/ocean.ts";
@@ -349,4 +350,28 @@ test("折射横条在两档画质下完整覆盖海域，移动不越过底图�
         refract(ctx, {}, bands, 2, fine);
         assert.equal(row, height);
     }
+});
+
+test("静观时鱼群避开人物，各种沉底数量下鱼身不重叠", () => {
+    for (let sunk = 0; sunk <= 12; sunk++) {
+        const points = [];
+        for (const resting of [false, true]) {
+            const count = resting ? sunk : 12 - sunk;
+            for (let i = 0; i < count; i++) {
+                const p = observationPoint(i, count, resting);
+                assert.ok(resting ? p.y >= 685 : Math.abs(p.x - 560) > 200);
+                for (const old of points)
+                    assert.ok(Math.abs(p.x - old.x) >= 130 || Math.abs(p.y - old.y) >= 71);
+                points.push(p);
+            }
+        }
+    }
+});
+
+test("鱼和气泡共用选择序号，取消后补位并恢复简称", () => {
+    const selected = ["门外", "远行", "认路"];
+    assert.deepEqual(selected.map((name) => moodLabel(name, selected)), ["Ⅰ", "Ⅱ", "Ⅲ"]);
+    selected.splice(1, 1);
+    assert.equal(moodLabel("远行", selected), "远行");
+    assert.equal(moodLabel("认路", selected), "Ⅱ");
 });
