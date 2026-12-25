@@ -96,9 +96,10 @@ export const lightConfig = {
     sourceColor: "#fff4bc",
     sourceOffsetX: -20, // 相对人物横向中心，鼠标不会改变光源位置
     sourceY: -200, // 相对海域顶部
-    maxTilt: 60, // 照射方向相对竖直向下的最大角度
+    maxTilt: 4, // 指针移到左右边缘时的最大偏角（度）
+    sensorTilt: 60, // 保留「倾斜移光」的控制范围
     spread: 40, // 各束光在主方向两侧散开的半角
-    response: 1, // 越大越快
+    response: 3, // 越大越快
 };
 
 export const dreamConfig = {

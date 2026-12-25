@@ -113,45 +113,80 @@ const dust = Array.from({ length: waterConfig.dustCount }, () => ({
     size: 0.35 + random() * 1.8,
 }));
 
-// All shafts pivot around the same point above the portrait.
-const shafts = Array.from({ length: lightConfig.beamCount }, () => ({
-    phase: random() * Math.PI * 2,
-    slope: ((random() * 2 - 1) * lightConfig.spread * Math.PI) / 180,
-    spread: 18 + random() * 54,
-    length: 410 + random() * 460,
-    fade: 0.037 + random() * 0.09,
-}));
+// 预绘一束随深度扩散的柔光，光束和背光处的半影共用同一张透明纹理。
+export function beamTexture() {
+    const tile = document.createElement('canvas');
+    tile.width = 192;
+    tile.height = 384;
+    const ctx = tile.getContext('2d')!;
+    const color = ctx.createLinearGradient(0, 0, 0, tile.height);
+    color.addColorStop(0, lightConfig.sourceColor);
+    color.addColorStop(0.32, 'rgba(213,252,240,.75)');
+    color.addColorStop(0.7, 'rgba(157,230,241,.23)');
+    color.addColorStop(1, 'rgba(145,222,240,0)');
+    const half = tile.width / 2;
+    for (let y = 0; y < tile.height; y++) {
+        const radius = half * (0.12 + 0.88 * y / tile.height);
+        const edge = ctx.createLinearGradient(half - radius, 0, half + radius, 0);
+        edge.addColorStop(0, 'transparent');
+        edge.addColorStop(0.5, 'black');
+        edge.addColorStop(1, 'transparent');
+        ctx.fillStyle = edge;
+        ctx.fillRect(0, y, tile.width, 1);
+    }
+    ctx.globalCompositeOperation = 'source-in';
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, tile.width, tile.height);
+    return tile;
+}
+
+const shafts = Array.from({ length: lightConfig.beamCount }, (_, i) => {
+    // 宽光铺底，中束形成明暗间隔，细束穿透更深。
+    const layer = i % 5;
+    const phase = random() * Math.PI * 2;
+    const slope = ((i + random()) / lightConfig.beamCount * 2 - 1) * lightConfig.spread;
+    return {
+        phase,
+        slope: slope * Math.PI / 180,
+        spread: (layer === 0 ? 370 : layer < 3 ? 155 : 48) * (0.8 + random() * 0.4),
+        length: 820 + 85 * layer + random() * 260,
+        fade: 0.09 + random() * 0.12,
+    };
+});
 export function lightWater(
     ctx: CanvasRenderingContext2D,
+    texture: HTMLCanvasElement,
     origin: number,
     angle: number,
     time: number,
     intensity: number,
     padding = 0,
+    shadow?: { x: number; y: number; strength: number },
 ) {
     const height = ctx.canvas.height;
     ctx.clearRect(0, 0, width + padding * 2, height);
+    if (intensity <= 0) return;
+    ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    if (intensity > 0) {
-        for (const shaft of shafts) {
-            ctx.save();
-            ctx.translate(origin + padding, lightConfig.sourceY);
-            ctx.rotate(angle + shaft.slope + Math.sin(time * 0.18 + shaft.phase) * 0.025);
-            const swell = Math.sin(shaft.phase * 2 + time * 0.73);
-            ctx.scale(shaft.spread * (1 + 0.14 * swell), shaft.length * (height / 900));
-            const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-            glow.addColorStop(0, lightConfig.sourceColor);
-            glow.addColorStop(0.5, 'rgba(209,249,240,.42)');
-            glow.addColorStop(1, 'rgba(176,235,244,0)');
-            ctx.fillStyle = glow;
-            ctx.globalAlpha = clamp(
-                shaft.fade * intensity * lightConfig.intensity * (1 + 0.32 * swell),
-            );
-            ctx.fillRect(-1, 0, 2, 1);
-            ctx.restore();
-        }
+    for (const shaft of shafts) {
+        ctx.save();
+        ctx.translate(origin + padding, lightConfig.sourceY);
+        ctx.rotate(angle + shaft.slope + Math.sin(time * 0.18 + shaft.phase) * 0.025);
+        const swell = Math.sin(shaft.phase * 2 + time * 0.73);
+        const radius = shaft.spread * (1 + 0.14 * swell);
+        ctx.globalAlpha = clamp(shaft.fade * intensity * lightConfig.intensity * (1 + 0.32 * swell));
+        ctx.drawImage(texture, -radius, 0, radius * 2, shaft.length * (height / 900));
+        ctx.restore();
     }
-    ctx.globalCompositeOperation = 'source-over';
+    if (shadow && shadow.strength > 0.005) {
+        // 仅削弱指针背后的光，保留海水、鱼群和文字的亮度。
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.globalAlpha = 0.8 * shadow.strength;
+        ctx.translate(shadow.x + padding, shadow.y);
+        ctx.rotate(Math.atan2(origin - shadow.x, shadow.y - lightConfig.sourceY));
+        ctx.drawImage(texture, -180, 0, 360, 620);
+    }
+    ctx.restore();
 }
 
 export function paintDust(

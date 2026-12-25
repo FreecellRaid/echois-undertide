@@ -71,7 +71,7 @@ test("裂缝从边缘伸入海中，分段轮廓稳定且有变化", () => {
         assert.ok(crack(description).split(" Z").length > crackConfig.segments[0]);
     }
 });
-test("鼠标只改变各束光的方向，光源固定在人物横向中心", () => {
+test("鼠标轻微改变光束方向，光源固定在人物上方", () => {
     const origin = 755,
         starts = [],
         rotations = [];
@@ -81,18 +81,14 @@ test("鼠标只改变各束光的方向，光源固定在人物横向中心", ()
         save: noop,
         restore: noop,
         clearRect: noop,
-        fillRect: noop,
-        beginPath: noop,
-        arc: noop,
-        fill: noop,
-        createRadialGradient: () => ({ addColorStop: noop }),
-        scale: noop,
+        drawImage: noop,
         translate: (x, y) => starts.push([x, y]),
         rotate: (a) => rotations.push(a),
     };
     assert.equal(Math.abs(lightAngle(origin, origin, 1600)), 0);
-    lightWater(ctx, origin, lightAngle(0, origin, 1600), 0, 1);
-    lightWater(ctx, origin, lightAngle(1600, origin, 1600), 0, 1, margin);
+    assert.ok(lightConfig.maxTilt <= 5);
+    lightWater(ctx, {}, origin, lightAngle(0, origin, 1600), 0, 1);
+    lightWater(ctx, {}, origin, lightAngle(1600, origin, 1600), 0, 1, margin);
     assert.equal(starts.length, lightConfig.beamCount * 2);
     starts.forEach(([x, y], i) => {
         const padding = i < lightConfig.beamCount ? 0 : margin;
@@ -106,6 +102,30 @@ test("鼠标只改变各束光的方向，光源固定在人物横向中心", ()
                     (lightConfig.maxTilt * Math.PI) / 90,
             ) < 0.001,
         );
+});
+test("指针沿入射方向遮光，折射留边不改变方向，关灯时仅清空", () => {
+    const draws = [];
+    const ctx = {
+        canvas: { height: 900 },
+        save() {},
+        restore() {},
+        clearRect() { draws.length = 0; },
+        translate(x, y) { this.start = [x, y]; },
+        rotate(angle) { this.angle = angle; },
+        drawImage() { draws.push([this.globalCompositeOperation, this.start, this.angle]); },
+    };
+    const shadow = { x: 900, y: 300, strength: 1 };
+    for (const padding of [0, margin]) {
+        lightWater(ctx, {}, 700, 0, 0, 1, padding, shadow);
+        assert.equal(draws.length, lightConfig.beamCount + 1);
+        assert.deepEqual(draws.at(-1), [
+            "destination-out",
+            [900 + padding, 300],
+            Math.atan2(-200, 300 - lightConfig.sourceY),
+        ]);
+    }
+    lightWater(ctx, {}, 700, 0, 0, 0, margin, shadow);
+    assert.equal(draws.length, 0);
 });
 test("立绘以角色为首列，默认行无需嵌套字段", () => {
     assert.deepEqual(Object.entries(portraitRow("小满")), [

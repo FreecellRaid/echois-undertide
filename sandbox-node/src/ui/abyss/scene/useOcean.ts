@@ -2,7 +2,7 @@ import { margin, refract, slices } from './refraction.ts';
 import { useTemplateRef, computed, watch, onMounted, onBeforeUnmount, type Ref } from 'vue';
 import { fishConfig, orbit, bottomTrack } from '../config.ts';
 import { fishShape, position, bottomPoint, observationPoint } from './geometry.ts';
-import { paintSea, lightWater, paintDust, swim } from './ocean.ts';
+import { beamTexture, paintSea, lightWater, paintDust, swim } from './ocean.ts';
 import type { Card } from '../../../types/models.ts';
 import type { PanelView } from '../../../composables/panel.ts';
 import { frameMonitor, paintMotion, type Quality } from './waterMotion.ts';
@@ -27,7 +27,7 @@ export function useOcean(
         motion = useTemplateRef<HTMLCanvasElement>('motion'),
         rays = useTemplateRef<HTMLCanvasElement>('rays'),
         foreground = useTemplateRef<HTMLCanvasElement>('foreground');
-    const { available, tilt, toggle, failed, step } = useLight(rays, sourceX);
+    const { available, tilt, toggle, failed, step, shadow } = useLight(rays, sourceX);
     const fish = computed(() =>
         (card.value?.moods ?? [])
             .filter((m) => m.region === 'pool')
@@ -47,6 +47,7 @@ export function useOcean(
         active = false,
         pendingPaint = true;
     const original = document.createElement('canvas');
+    const texture = beamTexture();
     const beams = document.createElement('canvas');
     beams.width = 1600 + margin * 2;
     let bands = slices(0);
@@ -152,20 +153,19 @@ export function useOcean(
         const angle = props.dreaming ? 0 : step(dt);
         const lightTime = quality === 'still' ? 0 : time;
         // 光束跟随指针刷新，横向位移沿用最近一次海水绘制的时间。
-        if (quality !== 'still' && props.light > 0 && ctx.canvas.height === original.height) {
-            if (beams.height !== original.height) beams.height = original.height;
-            lightWater(
-                beams.getContext('2d')!,
-                sourceX.value,
-                angle,
-                lightTime,
-                props.light,
-                margin,
-            );
-            refract(ctx, beams, bands, refractionTime, quality === 'fine');
-        } else {
-            lightWater(ctx, sourceX.value, angle, lightTime, props.light);
-        }
+        const ripple = quality !== 'still' && props.light > 0 && ctx.canvas.height === original.height;
+        if (ripple && beams.height !== original.height) beams.height = original.height;
+        lightWater(
+            ripple ? beams.getContext('2d')! : ctx,
+            texture,
+            sourceX.value,
+            angle,
+            lightTime,
+            props.light,
+            ripple ? margin : 0,
+            props.dreaming ? undefined : shadow,
+        );
+        if (ripple) refract(ctx, beams, bands, refractionTime, quality === 'fine');
         paintDust(ctx, lightTime, Number(progress.value.dreamPointer) || 0, quality);
         if (!props.dreaming)
             swim(
