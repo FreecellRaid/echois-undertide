@@ -1,4 +1,4 @@
-import labels from '../../resources/labels.json' with { type: 'json' };
+import labels from "../../resources/labels.json" with { type: "json" };
 // 深海手记 · 美术参数。只在构建时读取，不写入 EI。修改后保存并刷新预览。
 // 以 1600 × 900 为基准，画面增高时场景中心跟随中线，沉底轨迹跟随底边。
 // 默认单位为设计像素，右、下为正。时间单位为秒，周期越大越慢，须大于 0。
@@ -10,17 +10,17 @@ export const portraitConfig = {
     scale: 1, // 原始框 265 × 375，与角色立绘表中的缩放相乘
     offsetX: 0, // 与角色立绘表中的偏移相加
     offsetY: 0,
-    silhouetteColor: '#0d222b',
+    silhouetteColor: "#0d222b",
     floatDuration: 8,
     floatRange: [-9, 13], // 运动的两个端点
     rotation: [-6, 5], // 角度制
 };
 
 export const fishConfig = {
-    scale: [0.76, 0.88], // 基础图形 146 × 80，沉底鱼也使用这个范围
+    scale: [0.8, 0.9], // 基础图形 146 × 80，沉底鱼也使用这个范围
     fontSize: 20, // 随鱼一起缩放
-    lightColor: '#ffe399',
-    darkColor: '#d5a34e',
+    lightColor: "#ffe399",
+    darkColor: "#d5a34e",
     wetOpacity: 0.4, // 0 到 1，仅作用于鱼身和鱼尾的填充
     bob: 4,
 };
@@ -43,10 +43,10 @@ export const bottomTrack = {
 };
 
 export const minnowConfig = {
-    countPerGroup: [3, 8], // 每个间隔的小鱼条数范围（含两端），[0, 0] 隐藏
+    countPerGroup: [2, 6], // 每个间隔的小鱼条数范围（含两端），[0, 0] 隐藏
     scale: [0.55, 1.09],
     spreadY: 49,
-    color: '#f5ce79',
+    color: "#f5ce79",
 };
 
 export const growthConfig = {
@@ -55,7 +55,7 @@ export const growthConfig = {
     spacing: 143, // 优先保持的中心间距，区域拥挤时自动取最空的位置
     size: [90, 130], // 波纹 SVG 外框的边长，文字独立
     fontSize: 18,
-    color: '#fff2c8',
+    color: "#fff2c8",
     driftX: 17,
     driftY: 12,
     driftPeriod: [12, 21],
@@ -77,8 +77,8 @@ export const crackConfig = {
 };
 
 export const waterConfig = {
-    paper: '#efece1', // 同时用于两侧留白与碎片裂痕
-    darkPaper: '#171e23', // 仅外围、裂痕和提示跟随宿主主题
+    paper: "#efece1", // 同时用于两侧留白与碎片裂痕
+    darkPaper: "#171e23", // 仅外围、裂痕和提示跟随宿主主题
     surface: [129, 174, 176], // RGB 三通道，取值 0 到 255。实际颜色还受梦境深度、噪点和光照影响
     deep: [4, 15, 32],
     falloff: 1.48, // 越大则越靠近水面就开始变暗
@@ -93,7 +93,7 @@ export const waterConfig = {
 export const lightConfig = {
     intensity: 1, // 与本机光照强度相乘，0 关闭光束
     beamCount: 20,
-    sourceColor: '#fff4bc',
+    sourceColor: "#fff4bc",
     sourceOffsetX: -20, // 相对人物横向中心，鼠标不会改变光源位置
     sourceY: -200, // 相对海域顶部
     maxTilt: 60, // 照射方向相对竖直向下的最大角度
