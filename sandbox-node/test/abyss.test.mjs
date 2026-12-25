@@ -74,26 +74,31 @@ test("裂缝从边缘伸入海中，分段轮廓稳定且有变化", () => {
 test("鼠标轻微改变光束方向，光源固定在人物上方", () => {
     const origin = 755,
         starts = [],
-        rotations = [];
+        rotations = [],
+        lengths = [];
     const noop = () => {};
     const ctx = {
         canvas: { height: 900 },
         save: noop,
         restore: noop,
         clearRect: noop,
-        drawImage: noop,
+        drawImage: (_, x, y, width, height) => lengths.push(height),
         translate: (x, y) => starts.push([x, y]),
         rotate: (a) => rotations.push(a),
     };
     assert.equal(Math.abs(lightAngle(origin, origin, 1600)), 0);
     assert.ok(lightConfig.maxTilt <= 5);
     lightWater(ctx, {}, origin, lightAngle(0, origin, 1600), 0, 1);
-    lightWater(ctx, {}, origin, lightAngle(1600, origin, 1600), 0, 1, margin);
+    lightWater(ctx, {}, origin, lightAngle(1600, origin, 1600), 0, 1);
     assert.equal(starts.length, lightConfig.beamCount * 2);
-    starts.forEach(([x, y], i) => {
-        const padding = i < lightConfig.beamCount ? 0 : margin;
-        assert.deepEqual([x - padding, y], [origin, lightConfig.sourceY]);
-    });
+    const center = lengths.filter((_, i) => Math.abs(rotations[i]) < 0.15);
+    assert.ok(center.length > 0);
+    for (const sign of [-1, 1]) {
+        const side = lengths.filter((_, i) => sign * rotations[i] > 0.48);
+        assert.ok(side.length > 0);
+        assert.ok(Math.min(...side) > 1.5 * Math.max(...center));
+    }
+    for (const start of starts) assert.deepEqual(start, [origin, lightConfig.sourceY]);
     for (let i = 0; i < lightConfig.beamCount; i++)
         assert.ok(
             Math.abs(
@@ -103,7 +108,7 @@ test("鼠标轻微改变光束方向，光源固定在人物上方", () => {
             ) < 0.001,
         );
 });
-test("指针沿入射方向遮光，折射留边不改变方向，关灯时仅清空", () => {
+test("指针沿入射方向遮光，关灯时仅清空", () => {
     const draws = [];
     const ctx = {
         canvas: { height: 900 },
@@ -115,16 +120,14 @@ test("指针沿入射方向遮光，折射留边不改变方向，关灯时仅�
         drawImage() { draws.push([this.globalCompositeOperation, this.start, this.angle]); },
     };
     const shadow = { x: 900, y: 300, strength: 1 };
-    for (const padding of [0, margin]) {
-        lightWater(ctx, {}, 700, 0, 0, 1, padding, shadow);
-        assert.equal(draws.length, lightConfig.beamCount + 1);
-        assert.deepEqual(draws.at(-1), [
-            "destination-out",
-            [900 + padding, 300],
-            Math.atan2(-200, 300 - lightConfig.sourceY),
-        ]);
-    }
-    lightWater(ctx, {}, 700, 0, 0, 0, margin, shadow);
+    lightWater(ctx, {}, 700, 0, 0, 1, shadow);
+    assert.equal(draws.length, lightConfig.beamCount + 1);
+    assert.deepEqual(draws.at(-1), [
+        "destination-out",
+        [900, 300],
+        Math.atan2(-200, 300 - lightConfig.sourceY),
+    ]);
+    lightWater(ctx, {}, 700, 0, 0, 0, shadow);
     assert.equal(draws.length, 0);
 });
 test("立绘以角色为首列，默认行无需嵌套字段", () => {

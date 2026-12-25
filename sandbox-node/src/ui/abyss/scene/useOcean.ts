@@ -48,10 +48,7 @@ export function useOcean(
         pendingPaint = true;
     const original = document.createElement('canvas');
     const texture = beamTexture();
-    const beams = document.createElement('canvas');
-    beams.width = 1600 + margin * 2;
     let bands = slices(0);
-    let refractionTime = 0;
     const portraitBands = slices(375);
     const strips = new Map<number, SVGRectElement>();
     const monitor = frameMonitor();
@@ -84,8 +81,7 @@ export function useOcean(
                 ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
                 ctx.drawImage(original, -margin, 0);
             } else {
-                refractionTime = time;
-                refract(ctx, original, bands, refractionTime, quality === 'fine');
+                refract(ctx, original, bands, time, quality === 'fine');
                 if (quality === 'fine') {
                     for (const band of portraitBands) {
                         const red = Math.round(128 - band.offset(time) * 6);
@@ -152,20 +148,15 @@ export function useOcean(
         const ctx = rays.value!.getContext('2d')!;
         const angle = props.dreaming ? 0 : step(dt);
         const lightTime = quality === 'still' ? 0 : time;
-        // 光束跟随指针刷新，横向位移沿用最近一次海水绘制的时间。
-        const ripple = quality !== 'still' && props.light > 0 && ctx.canvas.height === original.height;
-        if (ripple && beams.height !== original.height) beams.height = original.height;
         lightWater(
-            ripple ? beams.getContext('2d')! : ctx,
+            ctx,
             texture,
             sourceX.value,
             angle,
             lightTime,
             props.light,
-            ripple ? margin : 0,
             props.dreaming ? undefined : shadow,
         );
-        if (ripple) refract(ctx, beams, bands, refractionTime, quality === 'fine');
         paintDust(ctx, lightTime, Number(progress.value.dreamPointer) || 0, quality);
         if (!props.dreaming)
             swim(

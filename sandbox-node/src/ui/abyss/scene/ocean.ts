@@ -128,9 +128,12 @@ export function beamTexture() {
     for (let y = 0; y < tile.height; y++) {
         const radius = half * (0.12 + 0.88 * y / tile.height);
         const edge = ctx.createLinearGradient(half - radius, 0, half + radius, 0);
-        edge.addColorStop(0, 'transparent');
-        edge.addColorStop(0.5, 'black');
-        edge.addColorStop(1, 'transparent');
+        // 余弦渐变让光束中心和边缘都平滑过渡。
+        for (let i = 0; i <= 16; i++) {
+            const t = i / 16;
+            const alpha = 0.5 - 0.5 * Math.cos(2 * Math.PI * t);
+            edge.addColorStop(t, 'rgba(0,0,0,' + alpha + ')');
+        }
         ctx.fillStyle = edge;
         ctx.fillRect(0, y, tile.width, 1);
     }
@@ -141,16 +144,16 @@ export function beamTexture() {
 }
 
 const shafts = Array.from({ length: lightConfig.beamCount }, (_, i) => {
-    // 宽光铺底，中束形成明暗间隔，细束穿透更深。
+    // 宽光铺底，中束形成明暗间隔，细束勾出光路。
     const layer = i % 5;
     const phase = random() * Math.PI * 2;
     const slope = ((i + random()) / lightConfig.beamCount * 2 - 1) * lightConfig.spread;
     return {
         phase,
         slope: slope * Math.PI / 180,
-        spread: (layer === 0 ? 370 : layer < 3 ? 155 : 48) * (0.8 + random() * 0.4),
-        length: 820 + 85 * layer + random() * 260,
-        fade: 0.09 + random() * 0.12,
+        spread: (layer === 0 ? 390 : layer < 3 ? 175 : 64) * (0.8 + random() * 0.4),
+        length: 1180 + 65 * layer + random() * 140,
+        fade: 0.08 + random() * 0.085,
     };
 });
 export function lightWater(
@@ -160,29 +163,32 @@ export function lightWater(
     angle: number,
     time: number,
     intensity: number,
-    padding = 0,
     shadow?: { x: number; y: number; strength: number },
 ) {
     const height = ctx.canvas.height;
-    ctx.clearRect(0, 0, width + padding * 2, height);
+    ctx.clearRect(0, 0, width, height);
     if (intensity <= 0) return;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     for (const shaft of shafts) {
         ctx.save();
-        ctx.translate(origin + padding, lightConfig.sourceY);
-        ctx.rotate(angle + shaft.slope + Math.sin(time * 0.18 + shaft.phase) * 0.025);
+        ctx.translate(origin, lightConfig.sourceY);
+        const direction = angle + shaft.slope + Math.sin(time * 0.18 + shaft.phase) * 0.025;
+        ctx.rotate(direction);
+        // 按实际入射方向缩短人物上方的光束，移光时暗区仍留在人物身后。
+        const side = clamp((Math.abs(direction) - 0.09) / 0.39);
+        const length = 580 + (shaft.length - 580) * side * side * (3 - 2 * side);
         const swell = Math.sin(shaft.phase * 2 + time * 0.73);
         const radius = shaft.spread * (1 + 0.14 * swell);
-        ctx.globalAlpha = clamp(shaft.fade * intensity * lightConfig.intensity * (1 + 0.32 * swell));
-        ctx.drawImage(texture, -radius, 0, radius * 2, shaft.length * (height / 900));
+        ctx.globalAlpha = clamp(shaft.fade * intensity * lightConfig.intensity * (1 + 0.22 * swell));
+        ctx.drawImage(texture, -radius, 0, radius * 2, length * (height / 900));
         ctx.restore();
     }
     if (shadow && shadow.strength > 0.005) {
         // 仅削弱指针背后的光，保留海水、鱼群和文字的亮度。
         ctx.globalCompositeOperation = 'destination-out';
         ctx.globalAlpha = 0.8 * shadow.strength;
-        ctx.translate(shadow.x + padding, shadow.y);
+        ctx.translate(shadow.x, shadow.y);
         ctx.rotate(Math.atan2(origin - shadow.x, shadow.y - lightConfig.sourceY));
         ctx.drawImage(texture, -180, 0, 360, 620);
     }
