@@ -27,7 +27,7 @@ import {
     observationPoint,
 } from "../src/ui/abyss/scene/geometry.ts";
 import { lightAngle } from "../src/ui/abyss/scene/useLight.ts";
-import { lightWater, washPixels } from "../src/ui/abyss/scene/ocean.ts";
+import { lightWater, minnowCounts, washPixels } from "../src/ui/abyss/scene/ocean.ts";
 import { portraitRow } from "../src/platform/settings.ts";
 
 test("同一句心境或碎片保持图形，不同文本能改变轮廓", () => {
@@ -374,4 +374,17 @@ test("鱼和气泡共用选择序号，取消后补位并恢复简称", () => {
     selected.splice(1, 1);
     assert.equal(moodLabel("远行", selected), "远行");
     assert.equal(moodLabel("认路", selected), "Ⅱ");
+});
+
+test("装饰小鱼按间隔随机分组，首尾相邻也错开，支持固定数量和隐藏", () => {
+    for (let count = 0; count <= 12; count++) {
+        const groups = minnowCounts(count, [3, 8]);
+        assert.equal(groups.length, count);
+        groups.forEach((n, i) => {
+            assert.ok(Number.isInteger(n) && n >= 3 && n <= 8);
+            if (count > 1) assert.notEqual(n, groups[(i + 1) % count]);
+        });
+    }
+    assert.deepEqual(minnowCounts(3, [1, 1]), [1, 1, 1]);
+    assert.deepEqual(minnowCounts(3, [0, 0]), [0, 0, 0]);
 });

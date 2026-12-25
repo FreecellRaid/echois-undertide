@@ -118,7 +118,7 @@ PL 可登记自己的碎片。本人或 DK 可直接结算渗透。玩家需要�
 | 心境鱼大小一致     | `fishConfig`           | `scale` 改为 [0.8, 0.8]                                 |
 | 环绕更扁、更慢     | `orbit`                | `radiusY` 改为 110，`period` 改为 150                   |
 | 沉底鱼更靠近底部   | `bottomTrack`          | 增大 `centerY`，留出转弯半径、起伏幅度和鱼身的空间      |
-| 减少装饰小鱼       | `minnowConfig`         | `countPerGroup` 改为 1，设为 0 可隐藏                   |
+| 调整装饰小鱼       | `minnowConfig`         | `countPerGroup` 默认每个间隔随机 3–8 条，邻组错开。设为 `[1, 1]` 固定一条，`[0, 0]` 隐藏 |
 | 成长圈更宽         | `growthConfig`         | `rangeX` 改为 [125, 995]，`driftX` 改为 23              |
 | 调整潮湿气泡第二圈 | `growthConfig.wetWave` | `amplitude` 控制振幅，`frequency` 控制波峰数量          |
 | 收窄海域、加深海色 | `waterConfig`          | `taper` 改为 130，`falloff` 改为 1.8                    |

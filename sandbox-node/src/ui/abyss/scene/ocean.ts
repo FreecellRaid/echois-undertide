@@ -182,11 +182,32 @@ export function paintDust(
     ctx.globalCompositeOperation = 'source-over';
 }
 
-const minnows = Array.from({ length: 48 }, () => ({
-    dx: (random() - 0.5) * 0.24,
-    dy: (random() * 2 - 1) * minnowConfig.spreadY,
-    size: sampleRange(random, minnowConfig.scale),
-}));
+export function minnowCounts(count: number, [min, max] = minnowConfig.countPerGroup) {
+    const sizes = Array.from({ length: max - min + 1 }, (_, i) => min + i);
+    const groups: number[] = [];
+    for (let i = 0; i < count; i++) {
+        // 轨迹首尾相接。只有两种数量且间隔数为奇数时，优先与前一组错开。
+        const choices = sizes.filter(
+            (n) => n !== groups[i - 1] && (sizes.length < 3 || i !== count - 1 || n !== groups[0]),
+        );
+        groups.push(choices[Math.floor(Math.random() * choices.length)] ?? min);
+    }
+    return groups;
+}
+
+function createMinnows(count: number) {
+    return minnowCounts(count).flatMap((size, group) =>
+        Array.from({ length: size }, () => ({
+            offset: (group + 0.5 + (random() - 0.5) * 0.24) / count,
+            dy: (random() * 2 - 1) * minnowConfig.spreadY,
+            size: sampleRange(random, minnowConfig.scale),
+        })),
+    );
+}
+
+// 仅在心境鱼位数量改变时重新生成，静观、暂停和逐帧绘制都沿用原鱼群。
+let groupCount = 0;
+let minnows: ReturnType<typeof createMinnows> = [];
 export function swim(
     back: CanvasRenderingContext2D,
     front: CanvasRenderingContext2D,
@@ -197,10 +218,14 @@ export function swim(
     const height = front.canvas.height;
     front.clearRect(0, 0, width, height);
     if (!count) return;
+    if (count !== groupCount) {
+        minnows = createMinnows(count);
+        groupCount = count;
+    }
     front.fillStyle = back.fillStyle = minnowConfig.color;
-    for (let i = 0; i < count * minnowConfig.countPerGroup; i++) {
-        const m = minnows[i % minnows.length];
-        const t = phase + (Math.floor(i / minnowConfig.countPerGroup) + 0.5 + m.dx) / count;
+    for (let i = 0; i < minnows.length; i++) {
+        const m = minnows[i];
+        const t = phase + m.offset;
         const point = position(t, count);
         const next = position(t + 0.002, count);
         const ctx = point.front ? front : back;

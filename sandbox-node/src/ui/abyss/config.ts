@@ -43,7 +43,7 @@ export const bottomTrack = {
 };
 
 export const minnowConfig = {
-    countPerGroup: 3, // 每两个心境鱼位之间的小鱼条数，填 0 隐藏
+    countPerGroup: [3, 8], // 每个间隔的小鱼条数范围（含两端），[0, 0] 隐藏
     scale: [0.55, 1.09],
     spreadY: 49,
     color: '#f5ce79',
