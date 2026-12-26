@@ -1,8 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { defaults, drag, fit, type App, type Area, type Box } from "./windows.ts";
-const props = defineProps<{ app: App; area: Area; title: string; layer: number }>();
-const emit = defineEmits(["front", "hide"]);
+const props = defineProps<{
+    app: App;
+    area: Area;
+    title: string;
+    layer: number;
+    closable?: boolean;
+}>();
+const emit = defineEmits(["front", "hide", "close"]);
 const custom = ref<Box>();
 const full = ref(false);
 const box = computed(() =>
@@ -22,13 +28,7 @@ const style = computed(() => {
 });
 let gesture: { id: number; x: number; y: number; box: Box; edge: string } | undefined;
 function start(e: PointerEvent, edge = "") {
-    if (
-        !e.isPrimary ||
-        e.button !== 0 ||
-        full.value ||
-        (e.target as Element).closest("button") ||
-        window.innerWidth <= 760
-    )
+    if (!e.isPrimary || e.button !== 0 || full.value || (e.target as Element).closest("button"))
         return;
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     gesture = { id: e.pointerId, x: e.clientX, y: e.clientY, box: box.value, edge };
@@ -60,6 +60,7 @@ function reset() {
             <button class="maximize" :title="full ? '还原' : '最大化'" @click="full = !full">
                 {{ full ? "❐" : "□" }}
             </button>
+            <button v-if="closable" title="关闭设置" @click="emit('close')">×</button>
         </div>
         <slot />
         <template v-if="!full"
@@ -128,15 +129,5 @@ function reset() {
     clip-path: polygon(100% 0, 100% 100%, 0 100%);
     bottom: 1px;
     right: 1px;
-}
-@media (max-width: 760px) {
-    .edge,
-    .maximize {
-        display: none;
-    }
-    .bar {
-        touch-action: auto;
-        cursor: default;
-    }
 }
 </style>

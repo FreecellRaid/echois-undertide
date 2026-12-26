@@ -915,7 +915,7 @@ test('梦境 98 窗口拖动、八向缩放及视口缩小不越界', async () =
         { w: 810, h: 540 },
         { w: 700, h: 380 },
     ]) {
-        for (const app of apps) {
+        for (const app of [...apps, 'control']) {
             const start = fit(defaults(area)[app], area, app);
             for (const edge of ['', 'n', 'e', 's', 'w', 'ne', 'nw', 'se', 'sw']) {
                 for (const delta of [-2000, 2000]) {
@@ -931,4 +931,30 @@ test('梦境 98 窗口拖动、八向缩放及视口缩小不越界', async () =
     const area = { w: 900, h: 600 };
     assert.deepEqual(drag(start, area, 'diary', 'se', 50, 30), { ...start, w: 380, h: 380 });
     assert.deepEqual(drag(start, area, 'diary', '', -50, 40), { ...start, x: 0, y: 90 });
+});
+
+test('梦境 98 的控制面板保存其他角色的名单时不切换代骰角色', async () => {
+    const { ref } = await import('vue');
+    const { useSettings } = await import('../src/ui/card/settings/useSettings.ts');
+    const { ei } = fixture();
+    ei.me = 'GM';
+    const panel = await createPanel(ei);
+    const selected = [];
+    const settings = useSettings({
+        ...panel,
+        host: ei,
+        gm: ref(true),
+        name: ref('甲'),
+        viewer: ref('GM'),
+        message: ref(''),
+        selectActor: (actor) => selected.push(actor),
+    }, false);
+    await settings.toggle();
+    settings.draft.value.actor = '乙';
+    settings.setRule(['乙']);
+    await settings.save();
+    assert.equal(settings.editing.value, false);
+    assert.deepEqual((await panel.scopeSettings()).config.viewers.乙, ['乙']);
+    assert.deepEqual(selected, []);
+    panel.dispose();
 });

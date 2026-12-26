@@ -19,7 +19,7 @@ function copyScope(scope: Scope): Scope {
     };
 }
 
-export function useSettings(view: PanelView) {
+export function useSettings(view: PanelView, followSelection = true) {
     const { gm, name, card, message } = view;
     const draft = ref<Draft | null>(null);
     const saving = ref(false);
@@ -117,7 +117,7 @@ export function useSettings(view: PanelView) {
         try {
             if (dirty.value) await view.saveSettings({ config: copyScope(d.config) });
             if (draft.value !== d || !view.host.isGM) return;
-            if (d.actor && d.actor !== name.value && roster.value.includes(d.actor))
+            if (followSelection && d.actor && d.actor !== name.value && roster.value.includes(d.actor))
                 await view.selectActor(d.actor);
             close();
         } catch (e) {
@@ -140,6 +140,7 @@ export function useSettings(view: PanelView) {
         changedNames,
         saving,
         dirty,
+        close,
         reset,
         error,
         toggle,

@@ -5,12 +5,14 @@ import fontLicense from "@fontsource/silkscreen/LICENSE?raw";
 import iconLicense from "./Pixelarticons-LICENSE.txt?raw";
 import { usePanelView } from "../../composables/panel.ts";
 import { useSettings } from "../card/settings/useSettings.ts";
-import ActorList from "../card/roster/ActorList.vue";
+import ActorAvatar from "../card/roster/ActorAvatar.vue";
+import ActorAdd from "../card/roster/ActorAdd.vue";
+import { useInfiltrationFlags } from "../../composables/useInfiltrationFlags.ts";
 import JournalPanel from "../card/journal/JournalPanel.vue";
 import ScopeSettings from "../card/settings/ScopeSettings.vue";
 import InfiltrationPanel from "../card/InfiltrationPanel.vue";
 import MoodCheck from "../card/MoodCheck.vue";
-import TopBar from "../card/TopBar.vue";
+import NumberInput from "../shared/NumberInput.vue";
 import Icon from "../card/components/Solar.vue";
 import fields from "../../resources/fields.json" with { type: "json" };
 import Pocket from "./Pocket.vue";
@@ -22,9 +24,11 @@ import labels from "../../resources/labels.json" with { type: "json" };
 
 const view = usePanelView();
 const { name, message, host, canAct, retryNeeded, card } = view;
-const settings = useSettings(view);
-const { editing, sceneCard, focus } = settings;
-const dreaming = computed(() => !editing.value && canAct.value && !!card.value?.infiltrationDue);
+const { gm, busy, progress, changeProgress, selectActor } = view;
+const flagged = useInfiltrationFlags(view, "card");
+const settings = useSettings(view, false);
+const { editing, draft, saving, dirty, roster, changedNames } = settings;
+const dreaming = computed(() => canAct.value && !!card.value?.infiltrationDue);
 const stage = ref<HTMLElement>();
 const area = reactive({ w: 0, h: 0 });
 const observer = new ResizeObserver(([{ contentRect }]) => {
@@ -33,8 +37,8 @@ const observer = new ResizeObserver(([{ contentRect }]) => {
 });
 onMounted(() => observer.observe(stage.value!));
 onBeforeUnmount(() => observer.disconnect());
-const order = ref<App[]>(["signal", "pet", "diary", "explorer"]);
-const visible = reactive({ explorer: true, diary: true, pet: true, signal: true });
+const order = ref<App[]>(["control", "signal", "pet", "diary", "explorer"]);
+const visible = reactive({ control: false, explorer: true, diary: true, pet: true, signal: true });
 const names = { explorer: "心境", diary: "手记", pet: "小眠", signal: "波形" };
 const icons = { explorer: "folder", diary: "book", pet: "stars", signal: "wind" };
 function front(app: App) {
@@ -45,7 +49,7 @@ function toggle(app: App) {
         .slice()
         .reverse()
         .find((a) => visible[a]);
-    if (visible[app] && (above === app || window.innerWidth <= 760)) visible[app] = false;
+    if (visible[app] && above === app) visible[app] = false;
     else {
         visible[app] = true;
         front(app);
@@ -60,6 +64,7 @@ function bindings(app: App) {
         onHide: () => (visible[app] = false),
     };
 }
+const confirmClose = ref<HTMLDialogElement>();
 const about = ref<HTMLDialogElement>();
 const time = ref(new Date());
 const timer = window.setInterval(() => (time.value = new Date()), 10000);
@@ -72,13 +77,47 @@ window.EI.loadFont?.("全小素")
 watch(message, (text) => {
     if (text) host.toast(text);
 });
-watch([editing, dreaming, retryNeeded, name], () => {
+watch([dreaming, retryNeeded, name], () => {
     visible.explorer = visible.diary = true;
-    front(editing.value || dreaming.value || retryNeeded.value ? "diary" : "explorer");
+    front(dreaming.value || retryNeeded.value ? "diary" : "explorer");
 });
+async function control() {
+    if (editing.value) return toggle("control");
+    await settings.toggle();
+    if (editing.value) {
+        visible.control = true;
+        front("control");
+    }
+}
+watch(editing, (open) => {
+    if (!open) {
+        visible.control = false;
+        confirmClose.value?.close();
+    }
+});
+function closeControl() {
+    if (saving.value) return;
+    if (dirty.value) {
+        confirmClose.value?.showModal();
+        return;
+    }
+    settings.close();
+}
+function openActor(actor: string) {
+    if (name.value !== actor) selectActor(actor);
+    visible.explorer = visible.diary = true;
+    front("explorer");
+}
+let minimized: App[] = [];
 function desktop() {
-    const show = !apps.some((a) => visible[a]);
-    for (const app of apps) visible[app] = show;
+    const opened = order.value.filter((a) => visible[a]);
+    if (opened.length) {
+        minimized = opened;
+        for (const app of opened) visible[app] = false;
+    } else
+        for (const app of minimized.length ? minimized : apps) {
+            if (app !== "control" || editing.value) visible[app] = true;
+        }
 }
 </script>
 <template>
@@ -91,7 +130,19 @@ function desktop() {
             </button>
             <small>潮汐之下</small>
         </div>
-        <nav :aria-label="labels.actors"><ActorList :settings="settings" /></nav>
+        <nav :aria-label="labels.actors">
+            <div class="faces">
+                <ActorAvatar
+                    v-for="actor in view.names.value"
+                    :key="actor"
+                    :actor="actor"
+                    :focus="name"
+                    :flagged="flagged(actor)"
+                    :busy="busy"
+                    @select="openActor(actor)"
+                />
+            </div>
+        </nav>
         <div ref="stage" class="windows">
             <DeskWindow
                 v-show="visible.explorer"
@@ -103,16 +154,16 @@ function desktop() {
                 <div class="address">
                     地址
                     <div>
-                        <Icon icon="monitor" /> C:&#92;梦境&#92;{{ focus }}&#92;{{
+                        <Icon icon="monitor" /> C:&#92;梦境&#92;{{ name }}&#92;{{
                             dreaming ? "渗透" : "心境"
                         }}
                     </div>
                 </div>
                 <MoodCheck
-                    v-if="sceneCard"
-                    :key="focus"
-                    :snapshot="sceneCard"
-                    :editing="editing"
+                    v-if="card"
+                    :key="name"
+                    :snapshot="card"
+                    :editing="false"
                     :dreaming="dreaming"
                     v-slot="{ mood }"
                 >
@@ -149,25 +200,20 @@ function desktop() {
                     </svg>
                 </MoodCheck>
                 <p v-else>
-                    {{ focus ? labels.loading : editing ? labels.addHint : labels.waitingActor }}
+                    {{ name ? labels.loading : labels.waitingActor }}
                 </p>
                 <footer>
-                    <span
-                        >{{
-                            dreaming ? sceneCard?.wet.length : sceneCard?.moods.length || 0
-                        }}
-                        个对象</span
+                    <span>{{ dreaming ? card?.wet.length : card?.moods.length || 0 }} 个对象</span
                     ><span>☀ 亮面　☾ 暗面</span>
                 </footer>
             </DeskWindow>
             <DeskWindow
                 v-show="visible.diary"
                 v-bind="bindings('diary')"
-                :title="editing ? '控制面板' : dreaming ? '渗透' : '梦境手记'"
+                :title="dreaming ? '渗透' : '梦境手记'"
             >
                 <template #icon><Icon icon="book" /></template><template #file>LOG.TXT</template>
-                <ScopeSettings v-if="editing" :settings="settings" />
-                <InfiltrationPanel v-else-if="dreaming || (canAct && retryNeeded)" />
+                <InfiltrationPanel v-if="dreaming || (canAct && retryNeeded)" />
                 <JournalPanel v-else :key="name" />
             </DeskWindow>
             <DeskWindow v-show="visible.pet" v-bind="bindings('pet')" title="小眠"
@@ -177,6 +223,32 @@ function desktop() {
             <DeskWindow v-show="visible.signal" v-bind="bindings('signal')" title="潮汐电波"
                 ><template #icon><Icon icon="wind" /></template><Signal
             /></DeskWindow>
+            <DeskWindow
+                v-show="visible.control && editing"
+                v-bind="bindings('control')"
+                :title="dirty ? '控制面板 *' : '控制面板'"
+                closable
+                @close="closeControl"
+            >
+                <template #icon><Icon icon="settings" /></template>
+                <template v-if="draft && editing">
+                    <div class="faces roster">
+                        <ActorAvatar
+                            v-for="actor in roster"
+                            :key="actor"
+                            :actor="actor"
+                            :focus="draft.actor"
+                            admin
+                            :saving="saving"
+                            :changed="changedNames.includes(actor)"
+                            @select="draft.actor = actor"
+                            @remove="settings.setRoster(roster.filter((n) => n !== actor))"
+                        />
+                        <ActorAdd :settings="settings" />
+                    </div>
+                    <ScopeSettings :settings="settings" />
+                </template>
+            </DeskWindow>
         </div>
         <div class="task">
             <button title="显示桌面 / 恢复窗口" @click="desktop">
@@ -191,9 +263,53 @@ function desktop() {
             >
                 <Icon :icon="icons[app]" /><span>{{ names[app] }}</span>
             </button>
-            <TopBar :settings="settings" />
+            <button
+                v-if="gm"
+                class="toggle"
+                :aria-pressed="visible.control"
+                :disabled="busy || saving"
+                title="设置"
+                @click="control"
+            >
+                <Icon icon="settings" /><span>设置</span>{{ dirty ? "*" : "" }}
+            </button>
+            <div class="gauge" :title="labels.dreamPointer">
+                <Icon icon="compass" /><span>{{ labels.dreamPointer }}</span>
+                <NumberInput
+                    v-if="gm"
+                    id="dreamPointer"
+                    :min="0"
+                    :model-value="progress.dreamPointer"
+                    :disabled="busy || saving"
+                    @update:model-value="changeProgress('dreamPointer', $event)"
+                />
+                <b v-else>{{ progress.dreamPointer ?? "—" }}</b>
+            </div>
             <time><Icon icon="clock" />{{ time.toTimeString().slice(0, 5) }}</time>
         </div>
+        <dialog ref="confirmClose" class="win confirm" aria-label="关闭控制面板">
+            <div class="bar">控制面板</div>
+            <p>关闭前保存更改吗？</p>
+            <div>
+                <button
+                    @click="
+                        confirmClose?.close();
+                        settings.save();
+                    "
+                >
+                    保存
+                </button>
+                <button
+                    @click="
+                        confirmClose?.close();
+                        settings.close();
+                    "
+                >
+                    不保存
+                </button>
+                <button @click="confirmClose?.close()">取消</button>
+            </div>
+        </dialog>
         <dialog ref="about" class="win">
             <div class="bar">DREAM 98<button @click="about?.close()" title="关闭">×</button></div>
             <p>潮汐之下 · 梦境 98</p>

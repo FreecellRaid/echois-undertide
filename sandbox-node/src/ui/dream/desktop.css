@@ -15,12 +15,17 @@
         inset 2px 2px white, inset -2px -2px #736699, inset 3px 3px #ebeaff, inset -3px -3px #b4aace;
     --well: inset 2px 2px #8579a6, inset -2px -2px white, inset 3px 3px #c6c0db;
 }
+html,
+body,
+#app {
+    height: 100%;
+    overflow: hidden;
+}
 .desktop {
-    height: 100dvh;
-    min-height: 420px;
+    height: 100%;
     position: relative;
     display: grid;
-    grid-template: minmax(0, 1fr) 44px / 96px minmax(0, 1fr);
+    grid-template: minmax(0, 1fr) 44px / minmax(0, 1fr);
     font: 14px/1.5 var(--serif);
     isolation: isolate;
 }
@@ -54,12 +59,22 @@
     height: 1.2em;
 }
 .desktop nav {
+    position: absolute;
+    inset: 0 auto 44px 0;
+    width: 96px;
     display: flex;
     min-height: 0;
     justify-content: center;
 }
 .desktop .faces {
-    padding-top: 30px;
+    display: grid;
+    align-content: start;
+    grid-auto-rows: max-content;
+    padding: 24px 4px;
+    gap: 14px;
+    --actor-width: 76px;
+    overflow: auto;
+    scrollbar-width: none;
     --portrait-height: 42px;
     --portrait-width: 42px;
 }
@@ -91,6 +106,7 @@
     border-color: #fff7ab;
 }
 .windows {
+    overflow: clip;
     position: relative;
     isolation: isolate;
     pointer-events: none;
@@ -314,6 +330,7 @@ time {
 footer span:first-child {
     flex: 1;
 }
+.control aside,
 .diary aside {
     display: flex;
     flex: 1;
@@ -323,6 +340,7 @@ footer span:first-child {
     padding: 14px;
     overflow: auto;
 }
+.control .identity h2,
 .diary .identity h2 {
     font-size: 22px;
 }
@@ -353,6 +371,7 @@ footer span:first-child {
     margin: 0;
     line-height: 27px;
 }
+.control .journal-actions .gold,
 .diary .journal-actions .gold {
     background: #ffc6e2;
     color: var(--ink);
@@ -376,20 +395,55 @@ time {
 .task > button + button {
     min-width: 86px;
 }
-.task .topbar {
+.task .gauge {
     display: flex;
-    flex: 1;
-    justify-content: flex-end;
-    gap: 15px;
-    border: 0;
-    padding: 0;
-    height: 100%;
-}
-.task h1 {
-    display: none;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    margin-left: auto;
 }
 .task .toggle {
-    min-width: 0;
+    margin-left: auto;
+}
+.task .toggle + .gauge {
+    margin-left: 6px;
+}
+.control .bar {
+    background: linear-gradient(100deg, #42338e, #9682ee);
+}
+.desktop .roster {
+    display: flex;
+    flex: none;
+    gap: 6px;
+    padding: 9px 6px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    --actor-width: 62px;
+    --portrait-width: 34px;
+    --portrait-height: 34px;
+    box-shadow: var(--well);
+    background: var(--sheet);
+    margin: 6px 6px 0;
+}
+.roster .face,
+.roster .plus {
+    flex: none;
+}
+.roster .actor-name {
+    max-width: 100%;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+}
+.control .settings {
+    padding: 8px;
+    gap: 6px;
+}
+.control .settings header > div:first-child {
+    display: none;
+}
+.control .settings .fields {
+    min-height: 92px;
 }
 time {
     font: 13px Silkscreen;
@@ -427,112 +481,88 @@ time {
     .bar small {
         display: none;
     }
-    .desktop {
-        grid-template-columns: 75px minmax(0, 1fr);
+    .desktop nav {
+        width: 75px;
+    }
+    .desktop .faces {
+        --actor-width: 60px;
+    }
+}
+@media (max-width: 850px) {
+    .task > button span,
+    .gauge span {
+        display: none;
     }
 }
 @media (max-width: 760px) {
-    .desktop {
-        grid-template: 80px auto 42px / 100%;
-        height: auto;
-        min-height: 100dvh;
-    }
-    .desktop .faces {
-        display: flex;
-        gap: 5px;
-        padding: 4px 8px;
-        --actor-width: 60px;
-        --portrait-height: 34px;
-        --portrait-width: 34px;
-    }
     .brand,
     time,
-    .task > button span,
     .task b {
         display: none;
     }
-    .windows {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
-        padding: 0 7px 12px;
-        align-content: start;
+    .desktop nav {
+        inset: 0 0 auto;
+        width: auto;
+        height: 68px;
+        justify-content: start;
     }
-    .windows > .win {
-        position: relative;
-        inset: auto !important;
-        width: 100% !important;
-        height: 180px !important;
+    .desktop nav .faces {
+        display: flex;
+        gap: 4px;
+        padding: 2px 6px;
+        --portrait-width: 32px;
+        --portrait-height: 32px;
     }
-    .windows > .win.explorer,
-    .windows > .win.diary {
-        grid-column: 1/-1;
-        height: max(285px, calc(55dvh - 84px)) !important;
+    .desktop nav .face button > span {
+        margin: 4px auto;
     }
-    .windows > .win.diary {
-        height: max(265px, calc(45dvh - 80px)) !important;
-    }
-    .task button svg {
-        width: 16px;
-    }
-    .task .topbar .gauge label {
-        font-size: 11px;
-    }
-    .task .topbar .toggle {
-        padding: 0 3px;
+    .desktop nav .face {
+        flex: none;
     }
     .task {
-        position: sticky;
-        bottom: 0;
-        align-self: end;
-        height: 42px;
-        gap: 2px;
+        gap: 3px;
     }
     .task > button,
     .task .toggle {
         padding: 0 6px;
     }
-    .task .topbar {
-        gap: 4px;
-    }
-    .task .toggle svg {
-        display: none;
+    .task .gauge .number-input {
+        width: 5em;
     }
     .explorer .scroll {
         padding: 0 4px;
-    }
-    .desktop nav {
-        justify-content: start;
-    }
-    .desktop .face button > span {
-        margin: 4px auto;
     }
     .explorer .mood .file {
         width: 34px;
     }
 }
-
-@media (max-width: 450px) {
-    .task > button {
+@media (max-width: 365px) {
+    .task > button,
+    .task .toggle {
         padding: 0 4px;
     }
-    .task .gauges .number-input {
-        width: 4em;
+    .task button svg {
+        width: 16px;
     }
-    .task .toggle {
-        font-size: 11px;
+    .task .toggle + .gauge {
+        margin-left: 0;
     }
-}
-@media (max-width: 365px) {
-    .task .topbar .gauge label {
-        display: none;
-    }
-    .windows {
-        grid-template-columns: 1fr;
+    .task .gauge {
+        gap: 2px;
     }
 }
-@media (min-width: 761px) and (max-width: 900px) {
-    .task > button span {
-        display: none;
-    }
+.confirm p {
+    padding: 18px;
+}
+.confirm div:last-child {
+    display: flex;
+    gap: 6px;
+    padding: 6px;
+}
+.confirm button {
+    padding: 4px 16px;
+    box-shadow: var(--raised);
+}
+.confirm button:active {
+    box-shadow: var(--well);
 }
