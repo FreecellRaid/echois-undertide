@@ -4,8 +4,8 @@ import { path } from '../platform/storage.ts';
 import type { PanelView } from './panel.ts';
 
 // 4 路房间与观看者、3 路当前角色。深海手记另留 3 路立绘和性别。
-// 梦境 98 再留 7 路演出和立绘，最多 4 张独立窗口各 3 路。
-const reserved = { card: 7, abyss: 10, dream: 26 };
+// 梦境 98 再留 8 路演出和立绘，最多 4 张独立窗口各 3 路。
+const reserved = { card: 7, abyss: 10, dream: 27 };
 const fields = [moodFields.moods, moodFields.exemptions];
 
 export function useInfiltrationFlags(

@@ -3,14 +3,15 @@ import { ref, watch } from "vue";
 import type { useBroadcast } from "./broadcast.ts";
 
 const props = defineProps<{ feed: ReturnType<typeof useBroadcast> }>();
-const { author, text } = props.feed;
+const { author, subtitle, text } = props.feed;
 const pane = ref<HTMLElement>();
-watch([author, text], () => pane.value?.scrollTo(0, 0), { flush: "post" });
+watch([author, subtitle, text], () => pane.value?.scrollTo(0, 0), { flush: "post" });
 </script>
 <template>
     <div ref="pane" class="terminal" aria-live="polite" aria-atomic="true" tabindex="0">
         <div class="prompt">
-            <span aria-hidden="true">C:&#92;梦境&#92;</span><b>{{ (text && author) || "发言" }}</b
+            <span aria-hidden="true">C:&#92;</span><b>{{ author || "发言" }}</b
+            ><span v-if="author && subtitle.trim()">&#92;{{ subtitle.trim() }}</span
             ><span aria-hidden="true">&gt;</span>
         </div>
         <p>{{ text || "等待发言…" }}<i aria-hidden="true"></i></p>

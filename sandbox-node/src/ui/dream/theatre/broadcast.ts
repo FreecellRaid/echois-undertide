@@ -49,18 +49,19 @@ export function useBroadcast(host: EIApi, viewer: Ref<string>) {
     const role = field(() => "当前.角色.1");
     const speaker = field(() => "当前.发言者");
     const text = field(() => "当前.消息");
-    function display(key: Ref<string>) {
+    function characterField(key: Ref<string>, property: "显示名称" | "副标题") {
         return field(() =>
-            key.value.trim() && !/[.\n\r]/.test(key.value) ? path(key.value, "显示名称") : "",
+            key.value.trim() && !/[.\n\r]/.test(key.value) ? path(key.value, property) : "",
         );
     }
     const calling = computed(() => !role.value.trim());
-    const portrait = display(role);
-    const author = display(speaker);
+    const portrait = characterField(role, "显示名称");
+    const author = characterField(speaker, "显示名称");
+    const subtitle = characterField(speaker, "副标题");
     const scene = field(() => "当前.场景名");
     const rawScene = field(() => "当前.场景图");
     const sceneUrl = computed(() => sceneSource(rawScene.value));
     // 比较宿主查找名。空位与无人发言时两者都可能为空。
     const speaking = computed(() => !calling.value && speaker.value === role.value);
-    return { portrait, calling, author, text, scene, sceneUrl, speaking };
+    return { portrait, calling, author, subtitle, text, scene, sceneUrl, speaking };
 }

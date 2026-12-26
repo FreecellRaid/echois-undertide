@@ -28,6 +28,7 @@ export const fixture = {
             name,
             {
                 显示名称: name,
+                副标题: name === "阿遥" ? "末班车乘客" : "",
                 心境表: moods.map((alias, i) => ({
                     简称: alias,
 

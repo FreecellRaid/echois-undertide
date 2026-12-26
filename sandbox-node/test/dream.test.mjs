@@ -187,6 +187,7 @@ test('立绘按发言者与第一角色的查找名高亮，不受字幕和假�
     data.set('当前.角色.1', '甲');
     data.set('当前.发言者', '甲');
     data.set('角色.甲.显示名称', '旅人');
+    data.set('角色.甲.副标题', '乘客');
     data.set('当前.消息', '你好');
     const url = 'https://example.org/scene/sky.png?size=1200&token=a%2Bb';
     data.set('当前.场景图', url);
@@ -196,6 +197,9 @@ test('立绘按发言者与第一角色的查找名高亮，不受字幕和假�
     assert.equal(feed.speaking.value, true);
     assert.equal(feed.portrait.value, '旅人');
     assert.equal(feed.author.value, '旅人');
+    assert.equal(feed.subtitle.value, '乘客');
+    for (const fn of callbacks.get('角色.甲.副标题')) fn('领航员');
+    assert.equal(feed.subtitle.value, '领航员');
     assert.equal(feed.sceneUrl.value, url);
     for (const image of ['', 'echois-station.png', '??', 'echois-night.jpg']) {
         for (const fn of callbacks.get('当前.场景图')) fn(image);
@@ -221,6 +225,10 @@ test('立绘按发言者与第一角色的查找名高亮，不受字幕和假�
     await nextTick();
     assert.equal(feed.speaking.value, false);
     assert.equal(feed.author.value, '');
+    assert.equal(feed.subtitle.value, '');
+    assert.equal(callbacks.get('角色.甲.副标题').size, 0);
+    for (const fn of callbacks.get('角色.乙.副标题')) fn('??');
+    assert.equal(feed.subtitle.value, '');
     assert.equal(feed.calling.value, false);
     for (const fn of callbacks.get('当前.角色.1')) fn('');
     await nextTick();
