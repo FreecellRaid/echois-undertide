@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import type { useBroadcast } from "./broadcast.ts";
+import sea from "echois-image:images/dream-sea.webp";
 const preview = import.meta.env.DEV;
 const props = defineProps<{ feed: ReturnType<typeof useBroadcast>; portraitOnly: boolean }>();
 const { portrait, calling, scene, sceneUrl, speaking } = props.feed;
@@ -44,19 +45,25 @@ watch(sceneUrl, () => (failed.value = false));
         <b v-if="portrait" :title="portrait">{{ portrait }}</b>
     </div>
     <div v-else class="theatre">
-        <img
-            v-if="sceneUrl"
-            v-show="!failed"
-            :key="sceneUrl"
-            :src="sceneUrl"
-            :alt="scene"
-            @load="failed = false"
-            @error="failed = true"
-        />
-        <span v-if="!sceneUrl || failed" class="scene-status" role="status">
-            {{ failed ? "场景图加载失败" : "未设置场景图" }}
-        </span>
-        <strong>{{ scene || "等待场景" }}</strong>
+        <div class="artwork">
+            <img
+                v-if="sceneUrl"
+                v-show="!failed"
+                :key="sceneUrl"
+                class="scene"
+                :src="sceneUrl"
+                :alt="scene"
+                @load="failed = false"
+                @error="failed = true"
+            />
+            <img class="sea" :src="sea" alt="" draggable="false" />
+            <strong v-for="i in 4" :key="i" :aria-hidden="i !== 1" :title="scene">
+                {{ scene || "等待场景" }}
+            </strong>
+            <span v-if="!sceneUrl || failed" class="scene-status" role="status">
+                {{ failed ? "场景图加载失败" : "未设置场景图" }}
+            </span>
+        </div>
     </div>
 </template>
 <style scoped>
@@ -75,13 +82,61 @@ watch(sceneUrl, () => (failed.value = false));
     background: linear-gradient(160deg, #352969, #877ed2 55%, #f7bcca);
 }
 .theatre {
-    background: #100f1b;
+    container-type: size;
+    background: #0019ff;
 }
-.theatre img {
-    object-fit: contain;
+.artwork {
+    position: relative;
+    width: min(100cqw, 177.778cqh);
+    aspect-ratio: 16 / 9;
+    background: #090d42;
+    container-type: inline-size;
+}
+.artwork .scene {
+    left: 4.6875%;
+    width: 89.625%;
+}
+.artwork .sea {
+    object-fit: fill;
+    pointer-events: none;
+}
+.artwork strong {
+    position: absolute;
+    max-width: 31%;
+    font: normal clamp(12px, 3.875cqw, 62px) / 1.15 var(--serif);
+    text-shadow: 1px 1px 2px #07093c99;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.artwork strong::before {
+    content: "■";
+}
+.artwork strong:nth-of-type(1) {
+    left: 2.3%;
+    top: 5%;
+}
+.artwork strong:nth-of-type(2) {
+    left: 23%;
+    top: 76%;
+}
+.artwork strong:nth-of-type(3) {
+    left: 67%;
+    top: 7%;
+}
+.artwork strong:nth-of-type(4) {
+    left: 65.3%;
+    top: 85%;
 }
 .scene-status {
-    color: #b9b4d0;
+    position: absolute;
+    left: 50%;
+    top: 55%;
+    transform: translate(-50%, -50%);
+    background: #0a103d;
+    padding: 4px 8px;
+    white-space: nowrap;
+    font-size: clamp(12px, 2cqw, 18px);
 }
 .figure,
 img,
@@ -105,13 +160,10 @@ character {
 .speaking .figure {
     filter: brightness(1.07) drop-shadow(0 0 14px #fff7db88);
 }
-.portrait b,
-strong {
+.portrait b {
     position: absolute;
     background: #211849df;
-    padding: 6px 12px;
-}
-.portrait b {
+
     left: 8px;
     top: 8px;
     max-width: calc(100% - 16px);
@@ -175,9 +227,5 @@ strong {
 }
 .speaking b {
     color: #fff5a5;
-}
-strong {
-    left: 12px;
-    top: 12px;
 }
 </style>

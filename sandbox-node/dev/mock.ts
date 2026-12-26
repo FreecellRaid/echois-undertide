@@ -78,12 +78,21 @@ export function installMock() {
             for (const mood of cards[actor].心境表.slice(0, 3)) mood.状态 = "湿格";
         }
     }
+    const examples = import.meta.glob<string>(
+        "../../local/assets/images/dream-scene-example.{png,webp}",
+        {
+            eager: true,
+            query: "?url",
+            import: "default",
+        },
+    );
     const presets: Variables = {
         当前: {
             观看者: fixture.me,
             发言者: "阿遥",
             角色: portrait === "empty" ? [] : ["阿遥"],
             场景名: "潮声站台",
+            场景图: import.meta.env.MODE === "dream" ? (Object.values(examples)[0] ?? "") : "",
             消息: "你听见了吗？末班车正从海底开过来。",
         },
         角色: { 玩家: now.players, ...cards },
