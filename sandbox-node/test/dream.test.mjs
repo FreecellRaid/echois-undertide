@@ -5,6 +5,34 @@ import { createPanel } from '../src/panel.ts';
 import { fixture } from './fixture.mjs';
 import { effectScope, nextTick, ref } from 'vue';
 import { useWindows } from '../src/ui/dream/shell/useWindows.ts';
+import { drawClock, dreamTime } from '../src/ui/dream/apps/clock.ts';
+
+test('梦钟满十二格后重新着色，阶段始终按原始指针计算', () => {
+    assert.deepEqual(dreamTime(0), { hour: 0, phase: '涟漪' });
+    assert.deepEqual(dreamTime(3), { hour: 3, phase: '退潮' });
+    assert.deepEqual(dreamTime(6), { hour: 6, phase: '倒灌' });
+    assert.deepEqual(dreamTime(9), { hour: 9, phase: '沉没' });
+    for (const tick of [12, 24, 36]) {
+        assert.equal(dreamTime(tick).hour, 12);
+        assert.deepEqual(dreamTime(tick + 1), { hour: 1, phase: '沉没' });
+    }
+});
+
+test('像素表盘从正上方顺时针着色，满盘后只保留新一圈的扇区', () => {
+    function sample(pointer) {
+        const pixels = new Map();
+        drawClock({
+            clearRect() {}, save() {}, translate() {}, restore() {},
+            fillRect(x, y) { pixels.set(x + ',' + y, this.fillStyle); },
+        }, dreamTime(pointer).hour);
+        return ['4,-17', '12,-12', '12,12', '-12,12', '-12,-12'].map(key => pixels.get(key));
+    }
+    const empty = sample(0);
+    const full = sample(12);
+    assert.notEqual(full[0], empty[0]);
+    assert.deepEqual(sample(3), [...full.slice(0, 2), ...empty.slice(2)]);
+    assert.deepEqual(sample(13), [full[0], ...empty.slice(1)]);
+});
 
 test('角色窗口去重，显示桌面保留最小化状态，撤权和切换身份关闭失效窗口', async () => {
     const viewer = ref('GM');

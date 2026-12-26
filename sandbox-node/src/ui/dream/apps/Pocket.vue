@@ -11,48 +11,40 @@ onBeforeUnmount(() => clearTimeout(timeout));
 </script>
 <template>
     <button class="lcd" :class="mood" @click="play('love')" title="摸摸小眠" aria-label="摸摸小眠">
-        <svg viewBox="0 0 72 48" shape-rendering="crispEdges" aria-hidden="true">
-            <path
-                fill="#719c91"
-                d="M18 42h36v2H18zM12 40h4v2h-4zm45 0h5v2h-5zM8 12h2v2h2v2h-2v2H8v-2H6v-2h2zm52 14h2v2h2v2h-2v2h-2v-2h-2v-2h2z"
-            />
+        <svg
+            viewBox="0 0 40 24"
+            shape-rendering="crispEdges"
+            fill="currentColor"
+            aria-hidden="true"
+        >
+            <path d="M3 21h2v1H3zm4 0h26v1H7zm28 0h2v1h-2z" />
             <g class="bunny">
                 <path
-                    fill="#273e54"
-                    d="M23 19V8h2V5h7v3h2v8h4V8h2V4h7v2h2v13h3v4h2v10h-2v3h-4v5h-3v2h-8v-2h-3v2h-8v-2h-2v-5h-4v-3h-2V23h2v-4z"
+                    fill-rule="evenodd"
+                    d="M13 10V5h1V4h3v1h1v4h4V5h1V4h3v1h1v5h1v2h1v5h-1v1h-2v2h-5v-1h-2v1h-5v-2h-2v-1h-1v-5h1v-2z
+                    M14 11V5h3v5h6V5h3v6h1v1h1v5h-3v2h-3v-1h-4v1h-3v-2h-3v-5h1v-1z"
                 />
-                <path
-                    fill="#fffdeb"
-                    d="M25 21V8h2V7h3v2h2v9h8V9h2V6h3v2h2v13h3v3h2v8h-2v2h-5v2h1v4h-7v-2h-7v2h-6v-4h2v-2h-6v-2h-2v-8h2v-3z"
-                />
-                <path fill="#ffaabb" d="M27 10h3v8h-3zm15 0h3v8h-3zM23 29h5v2h-5zm21 0h5v2h-5z" />
                 <path
                     class="eyes"
                     v-if="mood === 'idle' || mood === 'feed'"
-                    fill="#263951"
-                    d="M27 24h3v5h-3zm15 0h3v5h-3z"
+                    d="M15 13h2v2h-2zm8 0h2v2h-2z"
                 />
-                <path v-else fill="#263951" d="M26 27h5v2h-5zm15 0h5v2h-5z" />
-                <path fill="#263951" d="M33 29h2v2h2v-2h2v2h-2v1h-2v-1h-2z" />
-                <path fill="#95baff" d="M29 34h14v2H29zm2 2h4v2h-4z" />
+                <path v-else d="M14 14h3v1h-3zm9 0h3v1h-3z" />
+                <path d="M18 15h1v1h2v-1h1v1h-1v1h-2v-1h-1z" />
             </g>
             <path
                 v-if="mood === 'love'"
                 class="heart"
-                fill="#f16389"
-                d="M53 8h4V6h4v2h2V6h4v2h2v5h-2v2h-2v2h-2v2h-2v-2h-2v-2h-2v-2h-2V8z"
+                d="M31 6h2v1h1V6h2v1h1v2h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1V9h-1V7h1z"
             />
             <path
                 v-if="mood === 'feed'"
                 class="heart"
-                fill="#ce814b"
-                stroke="#573e36"
-                d="M49 27h7v2h2v6h-2v2h-7v-2h-2v-6h2zm2 2v2m4 1v2m-5-1v2"
+                d="M32 13h2v-2h2v1h-1v1h2v4h-1v1h-4v-1h-1v-4h1z"
             />
             <path
                 v-if="mood === 'sleep'"
-                fill="#36556b"
-                d="M53 14h6v2h-2v2h-2v1h4v2h-6v-3h2v-2h-2zM60 4h8v2h-2v2h-2v2h4v2h-8v-2h2V8h2V6h-4z"
+                d="M29 7h3v1h-1v1h1v1h-3V9h1V8h-1zm4-6h5v1h-1v1h-1v1h-1v1h3v1h-5V5h1V4h1V3h1V2h-3z"
             />
         </svg>
     </button>
@@ -69,10 +61,9 @@ onBeforeUnmount(() => clearTimeout(timeout));
     box-shadow: var(--well);
     flex: 1;
     min-height: 0;
-    background: repeating-linear-gradient(#b3dec4 0 2px, #a6d7bc 2px 3px);
-}
-.lcd.sleep {
-    background: #89a8c3;
+    background: #c2d292;
+    color: #293c2c;
+    padding: 0;
 }
 svg {
     height: 100%;
@@ -84,7 +75,7 @@ svg {
 }
 .sleep .bunny {
     animation: none;
-    transform: translateY(2px);
+    transform: translateY(1px);
 }
 .eyes {
     transform-origin: center;
@@ -94,7 +85,7 @@ svg {
 .heart,
 .love .bunny,
 .feed .bunny {
-    animation: hop 0.52s steps(3) infinite;
+    animation: hop 0.52s steps(2) infinite;
 }
 .controls {
     display: flex;
@@ -105,7 +96,7 @@ svg {
     flex: 1;
     box-shadow: var(--raised);
     padding: 4px 0;
-    background: #ffd6e8;
+    background: #e1dafb;
     font-size: 13px;
 }
 .controls button:active {
@@ -113,12 +104,12 @@ svg {
 }
 @keyframes hop {
     50% {
-        transform: translateY(-3px);
+        transform: translateY(-2px);
     }
 }
 @keyframes eyes {
     94% {
-        transform: scaleY(0.2);
+        transform: scaleY(0);
     }
     98% {
         transform: none;
