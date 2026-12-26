@@ -28,6 +28,7 @@ export const fixture = {
         ['阿遥', '小满', '向导'].map((name) => [
             name,
             {
+                显示名称: name,
                 心境表: moods.map((alias, i) => ({
                     简称: alias,
 

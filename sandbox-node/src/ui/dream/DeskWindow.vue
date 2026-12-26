@@ -6,7 +6,7 @@ const props = defineProps<{
     area: Area;
     title: string;
     layer: number;
-    closable?: boolean;
+    index?: number;
 }>();
 const emit = defineEmits(["front", "hide", "close"]);
 const custom = ref<Box>();
@@ -14,7 +14,7 @@ const full = ref(false);
 const box = computed(() =>
     full.value
         ? { ...props.area, x: 0, y: 0 }
-        : fit(custom.value ?? defaults(props.area)[props.app], props.area, props.app),
+        : fit(custom.value ?? defaults(props.area, props.index)[props.app], props.area, props.app),
 );
 const style = computed(() => {
     const { x, y, w, h } = box.value;
@@ -55,12 +55,13 @@ function reset() {
         @lostpointercapture="gesture = undefined"
     >
         <div class="bar" @pointerdown="start($event)" @dblclick.self="full = !full">
-            <slot name="icon" />{{ title }}<small><slot name="file" /></small>
+            <slot name="icon" /><span>{{ title }}</span
+            ><small><slot name="file" /></small>
             <button :title="'最小化' + title" @click="emit('hide')">_</button>
             <button class="maximize" :title="full ? '还原' : '最大化'" @click="full = !full">
                 {{ full ? "❐" : "□" }}
             </button>
-            <button v-if="closable" title="关闭设置" @click="emit('close')">×</button>
+            <button :title="'关闭' + title" @click="emit('close')">×</button>
         </div>
         <slot />
         <template v-if="!full"
@@ -77,6 +78,22 @@ function reset() {
     </section>
 </template>
 <style scoped>
+.bar span,
+.bar small,
+.bar :deep(svg) {
+    pointer-events: none;
+}
+.bar span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.bar button {
+    flex: none;
+}
+.bar small {
+    white-space: nowrap;
+    overflow: hidden;
+}
 .bar {
     cursor: move;
     user-select: none;

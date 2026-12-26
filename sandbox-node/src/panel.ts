@@ -21,16 +21,16 @@ export async function createPanel(ei = window.EI) {
     const scope = createScope(ei, storage, edit, gm, changed);
     const { visibleActors } = scope;
     const commands = createCommands(ei, actor, (name) => cards.character(name), storage);
-    const { send, sendRoll, setMoods, announceFragment } = commands;
+    const { setMoods, announceFragment } = commands;
     let target = '';
     let identity = ei.me;
-    let selected: string[] = [];
+    const checks = createChecks(actor, commands);
     const { fragments, deleted, actions } = createFragments(ei, storage, edit, announceFragment);
     let busy = false;
     const reset = () => {
         deleted.clear();
         identity = ei.me;
-        selected = [];
+        checks.clearSelection();
         target = '';
         changed();
     };
@@ -57,8 +57,17 @@ export async function createPanel(ei = window.EI) {
     const subscriptions = subscribePanel(ei, actor, visibleActors, changed, reset);
     const { watchCharacter, follow } = subscriptions;
     await watchCharacter();
+    const {
+        actor: currentActor,
+        clearSelection,
+        toggleMood,
+        roll,
+        actOnSelection,
+        wind,
+        autoDry,
+        dry,
+    } = checks;
     return {
-        actor,
         ...cards,
         visibleActors,
         scopeSettings: scope.scopeSettings,
@@ -81,16 +90,48 @@ export async function createPanel(ei = window.EI) {
             part(name);
             actor();
             target = name;
-            selected = [];
+            checks.clearSelection();
             follow();
             changed();
         },
+        actor: currentActor,
+        clearSelection,
+        toggleMood,
+        roll,
+        actOnSelection,
+        wind,
+        autoDry,
+        dry,
+        get selection() {
+            return checks.selection;
+        },
+        // 梦境桌面同时打开多张角色卡，共享房间读写与订阅，分别绑定指令目标。
+        bindChecks(name: string) {
+            part(name);
+            const viewer = ei.me;
+            const target = () => {
+                check(ei.me === viewer && (ei.isGM || ei.me === name), messages.ownActorOnly);
+                return name;
+            };
+            const bound = createCommands(ei, target, character, storage);
+            return { checks: createChecks(target, bound), dispose: bound.dispose };
+        },
+        setMoods,
+        ...createInfiltration({ ei, storage, commands, character }),
+        ...actions,
+    };
+}
+
+function createChecks(actor: () => string, commands: ReturnType<typeof createCommands>) {
+    const { send, sendRoll } = commands;
+    let selected: string[] = [];
+    return {
+        actor,
         get selection() {
             actor();
             return [...selected];
         },
         clearSelection() {
-            actor();
             selected = [];
         },
         toggleMood(alias: string) {
@@ -122,8 +163,5 @@ export async function createPanel(ei = window.EI) {
         dry(sunk = false) {
             send(sunk ? '.dry sunk' : '.dry');
         },
-        setMoods,
-        ...createInfiltration({ ei, storage, commands, character }),
-        ...actions,
     };
 }

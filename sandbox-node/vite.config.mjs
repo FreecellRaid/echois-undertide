@@ -49,6 +49,7 @@ export default defineConfig(({ mode, command }) => {
             book: 'book',
             moon: 'moon-stars',
             clock: 'clock',
+            portrait: 'user',
         };
         for (const key of new Set([...icons, ...Object.keys(mapping)]))
             bodies[key] = pixels[mapping[key] ?? key].body;

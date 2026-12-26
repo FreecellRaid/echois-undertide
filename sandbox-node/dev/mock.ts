@@ -64,7 +64,13 @@ export function installMock() {
         all: [...fixture.players, ...fixture.npcs],
     };
     const presets: Variables = {
-        当前: { 观看者: fixture.me, 发言者: fixture.speaker },
+        当前: {
+            观看者: fixture.me,
+            发言者: '阿遥',
+            角色: ['阿遥'],
+            场景名: '潮声站台',
+            消息: '你听见了吗？末班车正从海底开过来。',
+        },
         角色: { 玩家: now.players, ...clone(fixture.cards) },
     };
     const get = (path: string, scope: EIScope = 'scope') => {
@@ -150,6 +156,12 @@ export function installMock() {
         },
         msg(text) {
             console.info('[EI.msg]', text);
+            if (import.meta.env.MODE === 'dream') {
+                const actor = /^%([^%]+)%/.exec(text)?.[1] ?? fixture.me;
+                write(presets, '当前.发言者', actor);
+                write(presets, '当前.消息', text.replace(/^%[^%]+%/, ''));
+                for (const notify of listeners) notify();
+            }
             const result = /^(?:%([^%]+)%)?\.(wind|dry)(?: (.+))?$/.exec(text);
             if (!result) return;
             const [, actor, command, arg] = result;
