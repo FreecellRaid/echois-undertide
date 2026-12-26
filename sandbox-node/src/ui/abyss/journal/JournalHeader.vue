@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import labels from '../../../resources/labels.json' with { type: 'json' };
+import labels from "../../../resources/labels.json" with { type: "json" };
 
 defineProps({ title: String, name: String });
 </script>
@@ -19,10 +19,14 @@ h1 {
     overflow: hidden;
 }
 header {
-    max-width: 100%;
+    width: 100%;
+    padding-bottom: 16px;
 }
 h1,
 .title {
     margin-right: -0.08em;
+}
+header {
+    border-bottom: 1px solid;
 }
 </style>
