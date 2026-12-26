@@ -11,6 +11,7 @@ import Icon from "../card/components/Solar.vue";
 import Shortcut from "./shell/Shortcut.vue";
 import Pocket from "./apps/Pocket.vue";
 import DeskWindow from "./shell/DeskWindow.vue";
+import BootScreen from "./shell/BootScreen.vue";
 import Sky from "./shell/Sky.vue";
 
 import InfiltrationGate from "./actors/InfiltrationGate.vue";
@@ -21,6 +22,7 @@ import Speech from "./theatre/Speech.vue";
 import Theatre from "./theatre/Theatre.vue";
 import { useBroadcast } from "./theatre/broadcast.ts";
 import { programs, useWindows } from "./shell/useWindows.ts";
+const booting = ref(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 const view = usePanelView();
 const { host, gm, names, busy, message, progress } = view;
 const feed = useBroadcast(host, view.viewer);
@@ -77,9 +79,10 @@ function closeControl() {
 }
 </script>
 <template>
-    <main class="desktop">
+    <BootScreen v-if="booting" @done="booting = false" />
+    <main class="desktop" :inert="booting">
         <Sky :pointer="progress.dreamPointer" />
-        <InfiltrationGate :actor="target" :entered="!!confirmed" @confirm="enter" />
+        <InfiltrationGate v-if="!booting" :actor="target" :entered="!!confirmed" @confirm="enter" />
         <div id="layers" style="display: contents"></div>
         <nav aria-label="桌面应用">
             <button v-for="p in shortcuts" :key="p.app" :class="p.app" @click="launch(p)">
