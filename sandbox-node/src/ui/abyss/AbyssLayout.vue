@@ -1,17 +1,18 @@
 <script setup lang="ts">
-import labels from '../../resources/labels.json' with { type: 'json' };
+import labels from "../../resources/labels.json" with { type: "json" };
 
-import { ref, watch, computed } from 'vue';
-import { sceneLeft } from './config.ts';
-import { useViewport } from './useViewport.ts';
-import JournalPanel from './journal/JournalPanel.vue';
-import { usePanelView } from '../../composables/panel.ts';
-import { useSettings } from './settings/useSettings.ts';
-import ActorList from './roster/ActorList.vue';
-import Solar from './components/Solar.vue';
-import SettingsPanel from './settings/SettingsPanel.vue';
-import SeaStage from './scene/SeaStage.vue';
-import TideMeter from './infiltration/TideMeter.vue';
+import { ref, watch, computed } from "vue";
+import { sceneLeft } from "./config.ts";
+import { useViewport } from "./useViewport.ts";
+import JournalPanel from "./journal/JournalPanel.vue";
+import DreamDial from "./components/DreamDial.vue";
+import { usePanelView } from "../../composables/panel.ts";
+import { useSettings } from "./settings/useSettings.ts";
+import ActorList from "./roster/ActorList.vue";
+import Solar from "./components/Solar.vue";
+import SettingsPanel from "./settings/SettingsPanel.vue";
+import SeaStage from "./scene/SeaStage.vue";
+import TideMeter from "./infiltration/TideMeter.vue";
 
 const view = usePanelView();
 const { host, name, card, busy, message, canAct, retryNeeded, retryDream } = view;
@@ -19,7 +20,7 @@ const viewport = useViewport(host);
 watch(message, (text) => {
     if (text) host.toast(text);
 });
-const speed = ref(matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1),
+const speed = ref(matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1),
     light = ref(1);
 const settings = useSettings(view, { speed, light });
 const { draft, effective, editing, portraits, saving, dirty, toggle, sceneCard } = settings;
@@ -62,6 +63,7 @@ const dreaming = computed(
             {{ labels.retry }}
         </button>
         <JournalPanel v-if="!editing && !dreaming" :key="name" />
+        <DreamDial />
     </main>
 </template>
 <style src="./abyss.css"></style>

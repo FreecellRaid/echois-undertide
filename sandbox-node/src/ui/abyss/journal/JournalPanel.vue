@@ -1,27 +1,25 @@
 <script setup lang="ts">
-import labels from '../../../resources/labels.json' with { type: 'json' };
-import messages from '../../../resources/messages.json' with { type: 'json' };
+import labels from "../../../resources/labels.json" with { type: "json" };
+import messages from "../../../resources/messages.json" with { type: "json" };
 
-import { usePanelView } from '../../../composables/panel.ts';
-import { ref, watch } from 'vue';
-import PanelTabs from '../components/PanelTabs.vue';
-import JournalHeader from './JournalHeader.vue';
-import Progress from './Progress.vue';
-import Check from './Check.vue';
-import Fragments from './Fragments.vue';
+import { usePanelView } from "../../../composables/panel.ts";
+import { ref, watch } from "vue";
+import PanelTabs from "../components/PanelTabs.vue";
+import JournalHeader from "./JournalHeader.vue";
+import Check from "./Check.vue";
+import Fragments from "./Fragments.vue";
 const { name, names, gm, card, selected, action } = usePanelView();
-const active = ref('check');
+const active = ref("check");
 watch(
     () => selected.value.length,
     (count, previous) => {
-        if (count > previous) active.value = 'check';
+        if (count > previous) active.value = "check";
     },
 );
 </script>
 <template>
     <aside>
         <JournalHeader :title="gm ? labels.keeperJournal : labels.playerJournal" :name="name" />
-        <Progress />
         <PanelTabs
             v-if="card"
             v-model="active"
