@@ -118,7 +118,7 @@ test('梦境 98 的控制面板保存其他角色的名单时不切换代骰角�
     panel.dispose();
 });
 
-test('演出使用显示名，只有首位角色发言且有字幕时点亮立绘', async () => {
+test('立绘按发言者与第一角色的查找名高亮，不受字幕和假名影响', async () => {
     const { useBroadcast } = await import('../src/ui/dream/theatre/broadcast.ts');
     const { ei, data } = fixture();
     const callbacks = new Map();
@@ -141,6 +141,8 @@ test('演出使用显示名，只有首位角色发言且有字幕时点亮立�
     assert.equal(feed.author.value, '旅人');
     assert.equal(feed.image.value, 'echois-sky');
     for (const fn of callbacks.get('当前.消息')) fn('');
+    assert.equal(feed.speaking.value, true);
+    for (const fn of callbacks.get('当前.发言者')) fn('旅人');
     assert.equal(feed.speaking.value, false);
     for (const fn of callbacks.get('当前.发言者')) fn('乙');
     for (const fn of callbacks.get('当前.消息')) fn('再见');
@@ -152,9 +154,13 @@ test('演出使用显示名，只有首位角色发言且有字幕时点亮立�
     await nextTick();
     assert.equal(feed.calling.value, true);
     assert.equal(feed.portrait.value, '');
+    for (const fn of callbacks.get('当前.发言者')) fn('');
+    assert.equal(feed.speaking.value, false);
+    for (const fn of callbacks.get('当前.发言者')) fn('甲');
     for (const fn of callbacks.get('当前.角色.1')) fn('甲');
     await new Promise(setImmediate);
     assert.equal(feed.calling.value, false);
+    assert.equal(feed.speaking.value, true);
     assert.equal(feed.portrait.value, '旅人');
     scope.stop();
     assert.ok([...callbacks.values()].every((subs) => !subs.size));

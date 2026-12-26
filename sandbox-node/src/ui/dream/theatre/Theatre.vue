@@ -10,13 +10,15 @@ watch(image, () => (failed.value = false));
 </script>
 <template>
     <div v-if="portraitOnly" class="portrait" :class="{ speaking }">
-        <img
-            v-if="portrait && preview"
-            class="sample"
-            src="../../../../dev/dream-portrait.svg"
-            alt="本地示例立绘"
-        />
-        <character v-else-if="portrait" :key="portrait" :name="portrait" mode="full"></character>
+        <div v-if="portrait" class="figure">
+            <img
+                v-if="preview"
+                class="sample"
+                src="../../../../dev/dream-portrait.svg"
+                alt="本地示例立绘"
+            />
+            <character v-else :key="portrait" :name="portrait" mode="full"></character>
+        </div>
         <div v-else-if="calling" class="calling" role="status">
             <svg viewBox="0 0 48 48" shape-rendering="crispEdges" aria-hidden="true">
                 <path
@@ -65,6 +67,7 @@ watch(image, () => (failed.value = false));
     background: linear-gradient(160deg, #352969, #877ed2 55%, #f7bcca);
     box-shadow: var(--well);
 }
+.figure,
 img,
 character {
     position: absolute;
@@ -75,21 +78,15 @@ character {
     place-items: center;
     object-fit: cover;
 }
-character:empty:before {
-    content: attr(name);
-    font-size: 38px;
-}
 .sample {
     object-fit: contain;
     image-rendering: pixelated;
 }
-.sample,
-character {
+.figure {
     filter: brightness(0.55) saturate(0.65);
     transition: filter 0.35s;
 }
-.speaking .sample,
-.speaking character {
+.speaking .figure {
     filter: brightness(1.07) drop-shadow(0 0 14px #fff7db88);
 }
 .portrait b,
