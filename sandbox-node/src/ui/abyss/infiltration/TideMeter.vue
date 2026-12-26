@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import labels from '../../../resources/labels.json' with { type: 'json' };
-import { bottomTrack } from '../config.ts';
+import { orbit } from '../config.ts';
 
-const trackRight = bottomTrack.centerX + bottomTrack.straightLength / 2 + bottomTrack.turnRadius;
 defineProps<{ count: number }>();
 </script>
 <template>
@@ -34,10 +33,11 @@ defineProps<{ count: number }>();
     position: absolute;
     bottom: var(--footer-bottom);
     height: var(--footer-height);
-    left: calc(var(--extra-left) + var(--scene-left) + v-bind("trackRight + 'px'"));
-    transform: translateX(-100%);
+    left: calc(var(--extra-left) + var(--scene-left) + v-bind("orbit.centerX + 'px'"));
+    transform: translateX(-50%);
     width: 740px;
-    display: flex;
+    display: grid;
+    grid-template-columns: 54px 1fr 54px;
     align-items: center;
     gap: 16px;
     pointer-events: none;
@@ -47,8 +47,11 @@ defineProps<{ count: number }>();
     text-shadow: 0 1px 4px #12181d;
     white-space: nowrap;
 }
+span:last-child {
+    text-align: right;
+}
 svg {
-    flex: 1;
+    width: 100%;
     min-width: 0;
     overflow: visible;
     color: #ffedbf80;
