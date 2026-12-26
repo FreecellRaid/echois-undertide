@@ -98,6 +98,16 @@ export function installMock() {
         version: 2,
         libs: {},
         ready: Promise.resolve(),
+        async loadFont(name) {
+            if (name !== 'WenQuanYi_Bitmap_Song_13px') throw new Error('INVALID_SRC');
+            const family = 'DreamLocalSong';
+            const font = new FontFace(
+                family,
+                'local("WenQuanYi Bitmap Song 13px"), local("WenQuanYiBitmapSong13px"), local("文泉驿点阵宋体13px")',
+            );
+            document.fonts.add(await font.load());
+            return '"' + family + '"';
+        },
         onReady(fn) {
             fn();
         },
