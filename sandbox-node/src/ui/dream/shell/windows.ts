@@ -9,21 +9,19 @@ export function defaults({ w, h }: Area, index = 0) {
         w: Math.min(w - 12, width),
         h: Math.min(h - 12, height),
     });
-    const right = Math.max(0, w - 246);
+    const left = Math.min(100, Math.round(w * 0.055));
+    const right = Math.min(112, Math.round(w * 0.074));
+    const top = Math.round(h * 0.08);
+    const side = Math.max(215, Math.round(Math.min(w * 0.208, h * 0.35)));
     const offset = (index % 5) * 24;
     const sheet = center(Math.min(1060, Math.max(680, w - 350)), Math.min(630, h - 94));
     return {
         control: center(510, 480),
-        folder: {
-            x: Math.min(135, Math.round(w * 0.11)),
-            y: h > 540 ? 110 : 24,
-            w: Math.min(480, Math.round(w * 0.62)),
-            h: Math.min(310, Math.round(h * 0.64)),
-        },
-        clock: { x: right, y: 28, w: 214, h: 272 },
-        pet: { x: right, y: Math.min(324, h - 225), w: 214, h: 216 },
-        stage: { ...center(840, 506), x: Math.max(10, (w - 840 - 270) / 2) },
-        portrait: { x: Math.max(8, w - 370), y: 45, w: 332, h: Math.min(600, h - 82) },
+        folder: { x: 0, y: h - 310, w: 480, h: 310 },
+        clock: { x: Math.round(left * 0.4), y: Math.round(h * 0.39), w: side, h: side - 5 },
+        pet: { x: w - side, y: Math.round(h * 0.525), w: side, h: side },
+        stage: { x: left, y: top, w: w - left - right, h: h - top - Math.round(h * 0.035) },
+        portrait: { x: w - side - 4, y: 4, w: side, h: side + 7 },
         sheet: { ...sheet, x: Math.max(8, sheet.x - 65) + offset, y: sheet.y + offset },
     };
 }

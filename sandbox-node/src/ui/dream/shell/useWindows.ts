@@ -40,7 +40,10 @@ export function useWindows({ viewer, names }: Pick<PanelView, "viewer" | "names"
         order.value = order.value.filter((w) => w !== item);
         windows.value = windows.value.filter((w) => w !== item);
     }
-    for (const app of ["clock", "pet", "folder"]) open({ ...programs.find((p) => p.app === app)! });
+    for (const app of ["clock", "pet", "folder", "stage", "portrait"])
+        open({ ...programs.find((p) => p.app === app)! });
+    // 任务栏保留启动顺序，梦钟叠在演出上方。
+    front(windows.value[0]);
     const actors = computed(() => windows.value.filter((w) => w.app === "sheet"));
     function openActor(actor: string) {
         if (names.value.includes(actor))

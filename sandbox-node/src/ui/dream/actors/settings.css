@@ -64,7 +64,7 @@
     min-height: 31px;
 }
 .desktop .menu .option small {
-    font: 12px Silkscreen;
+    font: 12px var(--serif);
     color: inherit;
 }
 .desktop .menu .option:has(small) .tick {

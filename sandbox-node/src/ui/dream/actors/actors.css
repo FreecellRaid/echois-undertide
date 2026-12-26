@@ -135,7 +135,7 @@
     right: 3px;
     top: 3px;
     bottom: auto;
-    font: 14px Silkscreen;
+    font: 14px var(--serif);
     color: #fff;
     background: #5544b2;
     padding: 1px 4px;

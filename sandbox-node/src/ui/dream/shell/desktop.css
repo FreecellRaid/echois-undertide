@@ -32,32 +32,6 @@ body,
 .desktop > .sky {
     z-index: -1;
 }
-.brand {
-    position: absolute;
-    top: 3%;
-    left: 9%;
-    color: white;
-    text-shadow: 2px 2px #493687;
-}
-.brand button {
-    font: clamp(20px, 3vw, 40px) Silkscreen;
-    text-shadow: inherit;
-}
-.brand button:hover:enabled {
-    color: #fffecd;
-}
-.brand span {
-    color: #ffdbf1;
-}
-.brand small {
-    color: white;
-    letter-spacing: 0.5em;
-    margin-left: 14px;
-}
-.brand svg {
-    width: 1.2em;
-    height: 1.2em;
-}
 .desktop nav {
     position: absolute;
     inset: 0 auto 44px 0;
@@ -102,11 +76,6 @@ dialog.win {
     max-width: 85vw;
     color: var(--ink);
 }
-dialog.win pre {
-    overflow: auto;
-    max-height: 50vh;
-    padding: 10px;
-}
 .bar,
 .address,
 .task,
@@ -129,7 +98,7 @@ footer {
     background: linear-gradient(100deg, #672699, #c567ce, #ffc1df);
 }
 .bar small {
-    font: 12px Silkscreen;
+    font: 12px var(--serif);
     color: white;
     opacity: 0.9;
 }
@@ -147,7 +116,7 @@ footer {
 .bar button {
     width: 22px;
     height: 22px;
-    font: bold 16px monospace;
+    font: bold 16px var(--serif);
 }
 .bar button:first-of-type {
     margin-left: auto;
@@ -202,7 +171,7 @@ time {
     padding: 0 12px;
 }
 time {
-    font: 13px Silkscreen;
+    font: 13px var(--serif);
 }
 @media (max-height: 654px) {
     .brand {

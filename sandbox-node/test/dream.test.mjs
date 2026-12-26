@@ -25,7 +25,7 @@ test('像素表盘从正上方顺时针着色，满盘后只保留新一圈的�
             clearRect() {}, save() {}, translate() {}, restore() {},
             fillRect(x, y) { pixels.set(x + ',' + y, this.fillStyle); },
         }, dreamTime(pointer).hour);
-        return ['4,-17', '12,-12', '12,12', '-12,12', '-12,-12'].map(key => pixels.get(key));
+        return ['3,-11', '8,-8', '8,8', '-8,8', '-8,-8'].map(key => pixels.get(key));
     }
     const empty = sample(0);
     const full = sample(12);
@@ -39,6 +39,8 @@ test('角色窗口去重，显示桌面保留最小化状态，撤权和切换�
     const names = ref(['甲', '乙']);
     const scope = effectScope();
     const desk = scope.run(() => useWindows({ viewer, names }));
+    assert.deepEqual(desk.windows.value.map(w => w.app), ['clock', 'pet', 'folder', 'stage', 'portrait']);
+    assert.deepEqual(desk.order.value.map(w => w.app), ['pet', 'folder', 'stage', 'portrait', 'clock']);
     desk.openActor('甲');
     desk.openActor('乙');
     desk.openActor('甲');

@@ -78,7 +78,9 @@ withStage((stage) => {
         if (dream) {
             const html = readFileSync(file, "utf8");
             assert.ok(
-                html.includes("data:font/woff2") &&
+                html.includes("loadFont") &&
+                    html.includes("全小素") &&
+                    !html.includes("data:font/woff2") &&
                     !/<script[^>]+src=|<link[^>]+stylesheet/i.test(html),
             );
             outputs.set("dist/dream.html", { file, bytes: Buffer.byteLength(html) });

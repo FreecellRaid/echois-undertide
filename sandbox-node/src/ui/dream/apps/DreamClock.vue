@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watchEffect } from "vue";
 import { usePanelView } from "../../../composables/panel.ts";
-import { dreamTime, drawClock } from "./clock.ts";
+import { dialSize, dreamTime, drawClock } from "./clock.ts";
 
 const { progress } = usePanelView();
 const time = computed(() => dreamTime(progress.value.dreamPointer));
@@ -13,7 +13,7 @@ watchEffect(() => {
 </script>
 <template>
     <div class="clockface">
-        <canvas ref="face" width="65" height="65" aria-hidden="true" />
+        <canvas ref="face" :width="dialSize" :height="dialSize" aria-hidden="true" />
         <b>{{ String(time.hour).padStart(2, "0") }}:00 · {{ time.phase }}</b>
     </div>
 </template>
@@ -37,8 +37,6 @@ canvas {
     filter: drop-shadow(2px 3px #b5a1da);
 }
 b {
-    font:
-        16px Silkscreen,
-        var(--serif);
+    font: 16px var(--serif);
 }
 </style>

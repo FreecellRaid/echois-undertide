@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, onBeforeUnmount, ref, watch } from "vue";
-import "@fontsource/silkscreen/latin-400.css";
-import fontLicense from "@fontsource/silkscreen/LICENSE?raw";
 import iconLicense from "./shell/Pixelarticons-LICENSE.txt?raw";
 import { usePanelView } from "../../composables/panel.ts";
 import { useSettings } from "../card/settings/useSettings.ts";
@@ -45,7 +43,6 @@ async function launch(program: (typeof programs)[number]) {
     open({ ...program });
 }
 const confirmClose = ref<HTMLDialogElement>();
-const about = ref<HTMLDialogElement>();
 const time = ref(new Date());
 const timer = window.setInterval(() => (time.value = new Date()), 10000);
 onBeforeUnmount(() => clearInterval(timer));
@@ -77,12 +74,6 @@ function closeControl() {
     <main class="desktop">
         <Sky />
         <div id="layers" style="display: contents"></div>
-        <div class="brand">
-            <button @click="about?.showModal()" title="关于梦境 98">
-                <Icon icon="moon" /> DREAM<span>98</span>
-            </button>
-            <small>潮汐之下</small>
-        </div>
         <nav aria-label="桌面应用">
             <button v-for="p in shortcuts" :key="p.app" :class="p.app" @click="launch(p)">
                 <Shortcut :app="p.app" /><span>{{ p.title }}</span>
@@ -197,11 +188,7 @@ function closeControl() {
                 <button @click="confirmClose?.close()">取消</button>
             </div>
         </dialog>
-        <dialog ref="about" class="win">
-            <div class="bar">DREAM 98<button @click="about?.close()" title="关闭">×</button></div>
-            <p>潮汐之下 · 梦境 98</p>
-            <pre>{{ fontLicense + "\n" + iconLicense }}</pre>
-        </dialog>
+        <div hidden>{{ iconLicense }}</div>
     </main>
 </template>
 <style src="../card/card.css"></style>
