@@ -172,16 +172,21 @@ onBeforeUnmount(() => observer.disconnect());
 <template>
     <div class="sky" aria-hidden="true">
         <canvas ref="canvas" />
-        <i
+        <svg
+            viewBox="0 0 9 11"
+            shape-rendering="crispEdges"
             v-for="i in 15"
             :key="i"
             :style="{
                 left: ((i * 37) % 97) + '%',
-                top: ((i * 53) % 90) + '%',
+                width: i % 3 === 0 ? '27px' : '18px',
+                top: ((i * 53) % 66) + '%',
                 animationDelay: -i * 0.7 + 's',
             }"
-            >✦</i
         >
+            <path fill="#fffbe2" d="M4 0h1v3h1v1h1v1h2v1H7v1H6v1H5v3H4V8H3V7H2V6H0V5h2V4h1V3h1z" />
+            <path fill="#ffd3eb" d="M4 4h1v3H4zM3 5h3v1H3z" />
+        </svg>
         <b
             v-for="n in 45"
             :key="'glint' + n"
@@ -205,10 +210,8 @@ canvas {
     overflow: hidden;
     pointer-events: none;
 }
-i {
+svg {
     position: absolute;
-    color: white;
-    font-style: normal;
     animation: blink 3s steps(4) infinite alternate;
 }
 b {
@@ -235,7 +238,7 @@ b {
 }
 @media (prefers-reduced-motion: reduce) {
     b,
-    i {
+    svg {
         animation: none;
     }
 }

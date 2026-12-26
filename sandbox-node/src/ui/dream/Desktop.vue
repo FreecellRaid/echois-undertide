@@ -85,7 +85,7 @@ function closeControl() {
         </div>
         <nav aria-label="桌面应用">
             <button v-for="p in shortcuts" :key="p.app" :class="p.app" @click="launch(p)">
-                <Shortcut :app="p.app" :icon="p.icon" /><span>{{ p.title }}</span>
+                <Shortcut :app="p.app" /><span>{{ p.title }}</span>
             </button>
         </nav>
         <div ref="stage" class="windows">

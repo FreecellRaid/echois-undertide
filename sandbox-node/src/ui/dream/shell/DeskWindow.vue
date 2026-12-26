@@ -57,11 +57,26 @@ function reset() {
         <div class="bar" @pointerdown="start($event)" @dblclick.self="full = !full">
             <slot name="icon" /><span>{{ title }}</span
             ><small><slot name="file" /></small>
-            <button :title="'最小化' + title" @click="emit('hide')">_</button>
-            <button class="maximize" :title="full ? '还原' : '最大化'" @click="full = !full">
-                {{ full ? "❐" : "□" }}
+            <button :title="'最小化' + title" @click="emit('hide')">
+                <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 9h8v2H1z" /></svg>
             </button>
-            <button :title="'关闭' + title" @click="emit('close')">×</button>
+            <button class="maximize" :title="full ? '还原' : '最大化'" @click="full = !full">
+                <svg viewBox="0 0 12 12" aria-hidden="true">
+                    <path
+                        v-if="full"
+                        fill-rule="evenodd"
+                        d="M3 0h9v9H9v3H0V3h3zM4 2v1h5v5h2V2zM1 5v6h7V5z"
+                    />
+                    <path v-else fill-rule="evenodd" d="M0 1h12v10H0zM1 3v7h10V3z" />
+                </svg>
+            </button>
+            <button :title="'关闭' + title" @click="emit('close')">
+                <svg viewBox="0 0 12 12" aria-hidden="true">
+                    <path
+                        d="M1 1h2v1h1v1h1v1h2V3h1V2h1V1h2v2h-1v1H9v1H8v2h1v1h1v1h1v2H9v-1H8V9H7V8H5v1H4v1H3v1H1V9h1V8h1V7h1V5H3V4H2V3H1z"
+                    />
+                </svg>
+            </button>
         </div>
         <slot />
         <template v-if="!full"
@@ -87,7 +102,15 @@ function reset() {
     overflow: hidden;
     text-overflow: ellipsis;
 }
+.bar button svg {
+    width: 12px;
+    height: 12px;
+    fill: currentColor;
+    shape-rendering: crispEdges;
+}
 .bar button {
+    display: grid;
+    place-items: center;
     flex: none;
 }
 .bar small {

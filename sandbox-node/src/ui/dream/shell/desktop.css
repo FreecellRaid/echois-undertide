@@ -236,8 +236,8 @@ time {
     padding: 1px 5px;
 }
 .shortcut {
-    width: 44px;
-    height: 44px;
+    width: 48px;
+    height: 48px;
     filter: drop-shadow(2px 3px #34246788);
 }
 .tasks {
@@ -288,4 +288,7 @@ time {
 }
 .confirm button:active {
     box-shadow: var(--well);
+}
+.desktop .solar {
+    shape-rendering: crispEdges;
 }
