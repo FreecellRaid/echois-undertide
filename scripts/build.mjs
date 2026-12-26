@@ -1,11 +1,11 @@
 import { dirname, resolve } from "node:path";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { renameSync } from "node:fs";
+import { readFileSync, renameSync } from "node:fs";
 import { artifact, checkWork, works, withStage, prepareProject } from "./works.mjs";
 
 const requested = process.argv.slice(2);
-const names = requested.length ? requested : Object.keys(works);
+const names = requested.length ? requested : [...Object.keys(works), "dream"];
 const tests = new Set();
 const ids = new Set();
 const rules = new Set();
@@ -19,11 +19,15 @@ withStage((stage) => {
 
     // 同组作品一起构建时，共享一次类型检查。
     const scripts = names.filter((name) => works[name]?.group === "script");
-    const bothFrames = names.includes("card") && names.includes("abyss");
+    const frames = names.filter((name) => name === "dream" || works[name]?.group === "frame");
     for (const name of names) {
-        assert.ok(Object.hasOwn(works, name), "未知作品 " + name);
-        const { group, dir } = works[name];
-        const { root, file } = prepareProject(name, stage);
+        // 梦核版暂未绑定作品，只生成本地产物，不进入发布清单。
+        const dream = name === "dream";
+        assert.ok(dream || Object.hasOwn(works, name), "未知作品 " + name);
+        const { group, dir } = dream ? { group: "frame", dir: "sandbox-node" } : works[name];
+        const { root, file } = dream
+            ? { root: resolve(stage, name), file: resolve(stage, name, "dream.html") }
+            : prepareProject(name, stage);
         if (group === "template") {
             run("pnpm", "--dir", dir, "bundle", "--outDir", resolve(dirname(file)));
             tests.add("test/creator.test.mjs");
@@ -43,7 +47,7 @@ withStage((stage) => {
             tests.add("test/" + name + ".test.mjs");
         } else {
             const abyss = name === "abyss";
-            if (!bothFrames || name === "card") {
+            if (name === frames[0]) {
                 run(
                     "pnpm",
                     "--dir",
@@ -51,7 +55,7 @@ withStage((stage) => {
                     "exec",
                     "vue-tsc",
                     "-p",
-                    bothFrames ? "." : "tsconfig." + name + ".json",
+                    frames.length > 1 || dream ? "." : "tsconfig." + name + ".json",
                 );
             }
             run(
@@ -63,13 +67,22 @@ withStage((stage) => {
                 "build",
                 "--outDir",
                 resolve(root, "vite"),
-                ...(abyss ? ["--mode", "abyss"] : []),
+                ...(abyss || dream ? ["--mode", name] : []),
             );
             run("echois", "frame", "build", root + "/vite/index.html", "--out", file);
             tests.add("sandbox-node/test/panel.test.mjs");
             if (abyss) tests.add("sandbox-node/test/abyss.test.mjs");
         }
-        run("echois", group, "lint", root);
+        run("echois", group, "lint", dream ? file : root);
+        if (dream) {
+            const html = readFileSync(file, "utf8");
+            assert.ok(
+                html.includes("data:font/woff2") &&
+                    !/<script[^>]+src=|<link[^>]+stylesheet/i.test(html),
+            );
+            outputs.set("dist/dream.html", { file, bytes: Buffer.byteLength(html) });
+            continue;
+        }
         const { config, content } = checkWork(name, file);
         const id = config.sbid ?? config.id;
         assert.ok(!ids.has(id), dir + " 与其他作品重复绑定");

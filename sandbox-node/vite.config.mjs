@@ -6,13 +6,18 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
 export default defineConfig(({ mode, command }) => {
+    const dream = mode === 'dream';
     const abyss = mode === 'abyss';
     // 开发预览和 CLI 打包共用尺寸策略。简版按节点实际宽度触发媒体查询。
     const withDesignSize = (html) =>
         abyss
             ? html.replace('<head>', '<head>\n    <meta name="ei-design-size" content="1600x900">')
             : html;
-    const layout = abyss ? './src/ui/abyss/AbyssLayout.vue' : './src/ui/card/CardLayout.vue';
+    const layout = dream
+        ? './src/ui/dream/Desktop.vue'
+        : abyss
+          ? './src/ui/abyss/AbyssLayout.vue'
+          : './src/ui/card/CardLayout.vue';
     const solar = createRequire(import.meta.url)('@iconify-json/solar/icons.json').icons;
     const icons = [
         'settings',
@@ -26,17 +31,41 @@ export default defineConfig(({ mode, command }) => {
         'stars',
         'close-circle',
     ];
+    const bodies = Object.fromEntries(
+        icons.map((name) => [name, solar[name + '-bold-duotone'].body]),
+    );
+    if (dream) {
+        const pixels = createRequire(import.meta.url)(
+            '@iconify-json/pixelarticons/icons.json',
+        ).icons;
+        const mapping = {
+            settings: 'settings-cog',
+            'undo-left': 'undo',
+            water: 'drop',
+            stars: 'star',
+            'close-circle': 'close',
+            monitor: 'monitor',
+            folder: 'folder',
+            book: 'book',
+            moon: 'moon-stars',
+            clock: 'clock',
+        };
+        for (const key of new Set([...icons, ...Object.keys(mapping)]))
+            bodies[key] = pixels[mapping[key] ?? key].body;
+    }
     return {
-        // The two layouts have different dependency graphs and may run side by side.
-        cacheDir: abyss ? 'node_modules/.vite-abyss' : 'node_modules/.vite-card',
+        // The layouts have different dependency graphs and may run side by side.
+        cacheDir: dream
+            ? 'node_modules/.vite-dream'
+            : abyss
+              ? 'node_modules/.vite-abyss'
+              : 'node_modules/.vite-card',
         resolve: { alias: { '@layout': fileURLToPath(new URL(layout, import.meta.url)) } },
         define: {
             ...(command === 'build'
                 ? { 'process.env.NODE_ENV': JSON.stringify('production') }
                 : {}),
-            __SOLAR__: JSON.stringify(
-                Object.fromEntries(icons.map((name) => [name, solar[name + '-bold-duotone'].body])),
-            ),
+            __SOLAR__: JSON.stringify(bodies),
         },
         publicDir: false,
         plugins: [
@@ -75,7 +104,11 @@ export default defineConfig(({ mode, command }) => {
         ],
         build: {
             cssMinify: true,
-            outDir: abyss ? '../dist/.build/abyss' : '../dist/.build/card',
+            outDir: dream
+                ? '../dist/.build/dream'
+                : abyss
+                  ? '../dist/.build/abyss'
+                  : '../dist/.build/card',
             emptyOutDir: false,
             lib: {
                 entry: 'src/main.ts',

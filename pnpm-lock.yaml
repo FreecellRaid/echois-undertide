@@ -9,6 +9,12 @@ catalogs:
     '@echois/cli':
       specifier: 0.1.4
       version: 0.1.4
+    '@fontsource/silkscreen':
+      specifier: 6.0.0
+      version: 6.0.0
+    '@iconify-json/pixelarticons':
+      specifier: 1.2.10
+      version: 1.2.10
     '@iconify-json/solar':
       specifier: 1.2.18
       version: 1.2.18
@@ -102,6 +108,12 @@ importers:
 
   sandbox-node:
     dependencies:
+      '@fontsource/silkscreen':
+        specifier: 'catalog:'
+        version: 6.0.0
+      '@iconify-json/pixelarticons':
+        specifier: 'catalog:'
+        version: 1.2.10
       '@iconify-json/solar':
         specifier: 'catalog:'
         version: 1.2.18
@@ -331,11 +343,17 @@ packages:
     peerDependencies:
       vue: '>=3.3.0'
 
+  '@fontsource/silkscreen@6.0.0':
+    resolution: {integrity: sha512-fws7yriA99hSPJNU//biJsMDw0gWwgkQnJeVJYA1fXYydbANMpDV6sEPtTeOKkxIYHLmGGC9xxyYN2eBARZDoA==}
+
   '@hono/node-server@2.1.11':
     resolution: {integrity: sha512-KzKz9vl4vvr1vgLHamj+g5uonbrj5NwAdO3yzOS6cd2HjALVeOgTgeZOyAzNxejbkfOOPIcvuf/Tg8l1pEFLog==}
     engines: {node: '>=20'}
     peerDependencies:
       hono: ^4 || ^5.0.0-0
+
+  '@iconify-json/pixelarticons@1.2.10':
+    resolution: {integrity: sha512-bGUjTf8BRz0Abr5VNdy2rEB8eUB0evlaVtD4YlHSC16T7Yj70X8CRhEoetgHJJEbFu61veDWPcg71lp1H1NSSg==}
 
   '@iconify-json/solar@1.2.18':
     resolution: {integrity: sha512-eF1s/laFsO8l/5a//vrfaCUfiDsuKPpZ1/rWhO0th2EOu9UvxOlRyMw4Ivik6EJgguz6+/NJuepSbPVOm666rg==}
@@ -1504,9 +1522,15 @@ snapshots:
       '@floating-ui/utils': 0.2.12
       vue: 3.5.33(typescript@6.0.3)
 
+  '@fontsource/silkscreen@6.0.0': {}
+
   '@hono/node-server@2.1.11(hono@4.13.23)':
     dependencies:
       hono: 4.13.23
+
+  '@iconify-json/pixelarticons@1.2.10':
+    dependencies:
+      '@iconify/types': 2.0.0
 
   '@iconify-json/solar@1.2.18':
     dependencies:

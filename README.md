@@ -8,7 +8,7 @@
 | [character-template](character-template/) | 创建角色、恢复草稿、生成角色卡             |
 | [data](data/)                             | 建卡预设、心境词库、梦境回声及规则速查索引 |
 | [rulescript](rulescript/README.md)        | 配置和使用 `.tide`、`.wind`、`.dry`        |
-| [sandbox-node](sandbox-node/README.md)    | 简版与深海手记的预览、房间配置及发布       |
+| [sandbox-node](sandbox-node/README.md)    | 简版与深海手记的房间配置及发布、梦境 98 本地预览       |
 
 **沙盒查看权限**　简版和深海手记分别配置[角色可见范围](sandbox-node/README.md#角色可见范围)。默认情况下，PL 可以查看头像栏内所有 PC 的心境和怪诞碎片。若要限制查看范围，DK 可为每位 PL 指定名单。
 
@@ -28,6 +28,8 @@
 **后续计划**为[物品联动](#第二阶段物品联动)。可复制的【现实锚点】、DK 的【下一夜】和「慢点」重投仍在设计中。
 
 ## 本地构建与回声岛 CLI
+
+新增的[梦境 98](sandbox-node/README.md#梦境-98)为本地沙盒布局，使用 `pnpm dev:dream` 预览，`pnpm build:dream` 构建为 `dist/dream.html`。全量构建包含此文件，原有六个作品的发布绑定不变。
 
 使用 Node.js 22.12+（CI 使用 24）和 pnpm 10.33.2。在仓库根目录运行以下命令，本地验证无需作者令牌。
 
@@ -49,7 +51,7 @@ pnpm build:abyss  # 示例，只构建深海手记
 | 简版     | `pnpm build:card`     | `dist/card.html`     |
 | 深海手记 | `pnpm build:abyss`    | `dist/abyss.html`    |
 
-官方 CLI 要求入口位于项目目录内。构建脚本在根目录 `dist/.build/` 内为每次运行创建独立的临时项目，按原 `echois.json` 的 `entry` 放置文件。检查和测试通过后，单文件移入 `dist/`，临时项目自动清理。运行 `pnpm clean` 可清理六份产物和残留的临时目录，保留作品配置和本机发布基线。
+官方 CLI 要求入口位于项目目录内。构建脚本在根目录 `dist/.build/` 内为每次运行创建独立的临时项目，按原 `echois.json` 的 `entry` 放置文件。检查和测试通过后，单文件移入 `dist/`，临时项目自动清理。运行 `pnpm clean` 可清理七份产物和残留的临时目录，保留作品配置和本机发布基线。
 
 | 任务                           | 根目录命令                                                          |
 | ------------------------------ | ------------------------------------------------------------------- |
@@ -60,7 +62,7 @@ pnpm build:abyss  # 示例，只构建深海手记
 | 全量验证                       | `pnpm verify`                                                       |
 | 查看官方 CLI                   | `pnpm exec echois --help`                                           |
 
-修改共享心境规则、角色字段或构建流程后，运行 [全量验证](package.json)。它会检查格式、构建六个作品、核对作品 ID 唯一性和规则绑定一致性，并运行跨模块联测。发布测试使用官方 CLI、临时基线和本机模拟服务，检查六个作品的提交内容、版本回写和冲突处理，不写入回声岛。[GitHub Actions](.github/workflows/verify.yml) 在推送与 PR 时运行同一流程，不使用作者令牌或自动发布。房间内的角色权限、多人同步和宿主行为需另做[房间验收](sandbox-node/README.md#房间验收)。
+修改共享心境规则、角色字段或构建流程后，运行 [全量验证](package.json)。它会检查格式、构建六个作品和梦境 98、核对作品 ID 唯一性和规则绑定一致性，并运行跨模块联测。发布测试使用官方 CLI、临时基线和本机模拟服务，检查六个作品的提交内容、版本回写和冲突处理，不写入回声岛。[GitHub Actions](.github/workflows/verify.yml) 在推送与 PR 时运行同一流程，不使用作者令牌或自动发布。房间内的角色权限、多人同步和宿主行为需另做[房间验收](sandbox-node/README.md#房间验收)。
 
 ## 发布流程
 

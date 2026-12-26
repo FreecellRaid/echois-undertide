@@ -54,6 +54,7 @@ function pick(alias: string) {
                         :disabled="disabled(m.alias)"
                         @click="pick(m.alias)"
                     >
+                        <slot :mood="m" />
                         <em class="slot-number" :aria-hidden="!picked.includes(m.alias)">
                             {{
                                 picked.includes(m.alias)

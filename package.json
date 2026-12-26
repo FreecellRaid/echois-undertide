@@ -8,6 +8,8 @@
     "scripts": {
         "echois": "echois",
         "dev:template": "pnpm --dir character-template dev",
+        "dev:dream": "pnpm --dir sandbox-node exec vite --mode dream",
+        "build:dream": "node scripts/build.mjs dream",
         "dev:card": "pnpm --dir sandbox-node dev",
         "dev:abyss": "pnpm --dir sandbox-node dev:abyss",
         "build:template": "node scripts/build.mjs template",
@@ -21,7 +23,7 @@
         "test": "pnpm run verify:scripts && node --experimental-strip-types --test test/creator.test.mjs test/game.test.mjs sandbox-node/test/*.test.mjs",
         "verify:template": "pnpm run build:template",
         "verify:scripts": "node scripts/build.mjs tide wind dry",
-        "verify:frames": "node scripts/build.mjs card abyss",
+        "verify:frames": "node scripts/build.mjs card abyss dream",
         "verify": "pnpm run format:check && pnpm run build && node --experimental-strip-types --test test/game.test.mjs test/push.test.mjs sandbox-node/test/integration.test.mjs",
         "format": "prettier --write packages/core rulescript/**/*.ts rulescript/*.ts rulescript/*.mjs scripts test",
         "format:check": "prettier --check packages/core rulescript/**/*.ts rulescript/*.ts rulescript/*.mjs scripts test",

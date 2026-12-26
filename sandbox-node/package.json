@@ -21,6 +21,8 @@
   "dependencies": {
     "@undertide/core": "workspace:*",
     "@iconify-json/solar": "catalog:",
+    "@iconify-json/pixelarticons": "catalog:",
+    "@fontsource/silkscreen": "catalog:",
     "reka-ui": "catalog:",
     "vue": "catalog:"
   },

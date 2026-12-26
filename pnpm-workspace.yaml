@@ -18,3 +18,5 @@ catalog:
     vue-tsc: 3.2.8
     esbuild: 0.27.7
     "@iconify-json/solar": 1.2.18
+    "@iconify-json/pixelarticons": 1.2.10
+    "@fontsource/silkscreen": 6.0.0
