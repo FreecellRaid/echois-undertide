@@ -27,7 +27,7 @@
     text-shadow: 1px 1px #2e2862;
     background: #45358799;
     padding: 0 5px;
-    font: 14px var(--serif);
+    font: 13px var(--serif);
 }
 .desktop .face [aria-pressed="true"] .actor-name {
     background: #4332ab;
@@ -52,7 +52,7 @@
     margin: 0;
 }
 .explorer h2 {
-    font: bold 14px var(--serif);
+    font: bold 13px var(--serif);
     color: #5d4796;
 }
 .explorer h2:before {
@@ -91,10 +91,10 @@
     display: none;
 }
 .explorer .mood b {
-    font: 600 14px var(--serif);
+    font: 600 13px var(--serif);
 }
 .explorer .mood p {
-    font-size: 12px;
+    font-size: 13px;
     color: var(--muted);
     line-height: 1.35;
 }
@@ -116,7 +116,7 @@
 }
 .desktop .explorer .grid .mood[data-state] small {
     margin: 0;
-    font: 12px var(--serif);
+    font: 13px var(--serif);
     background: #4d4594;
     color: white;
 }
@@ -135,7 +135,7 @@
     right: 3px;
     top: 3px;
     bottom: auto;
-    font: 14px var(--serif);
+    font: 13px var(--serif);
     color: #fff;
     background: #5544b2;
     padding: 1px 4px;
@@ -159,7 +159,7 @@
 }
 .diary .switch button {
     padding: 6px 10px;
-    font-size: 15px;
+    font-size: 13px;
     flex: 1;
 }
 .diary .switch button[data-state="active"] {

@@ -79,7 +79,7 @@ withStage((stage) => {
             const html = readFileSync(file, "utf8");
             assert.ok(
                 html.includes("loadFont") &&
-                    html.includes("全小素") &&
+                    html.includes("WenQuanYi_Bitmap_Song_13px") &&
                     !html.includes("data:font/woff2") &&
                     !/<script[^>]+src=|<link[^>]+stylesheet/i.test(html),
             );

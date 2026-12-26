@@ -93,7 +93,11 @@ strong {
     max-height: 45%;
     overflow: auto;
     border: 2px ridge white;
-    font: 17px/1.65 var(--serif);
+    font:
+        17px/1.65 "PingFang SC",
+        "Microsoft YaHei",
+        "Noto Sans CJK SC",
+        sans-serif;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }

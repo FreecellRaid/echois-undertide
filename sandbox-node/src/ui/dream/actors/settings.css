@@ -44,7 +44,7 @@
     box-shadow: var(--well);
     background: #fffdff;
     padding: 6px 9px;
-    font: 14px/1.5 var(--serif);
+    font: 13px/1.5 var(--serif);
 }
 .desktop .picker .search button {
     box-shadow: var(--raised);
@@ -64,7 +64,7 @@
     min-height: 31px;
 }
 .desktop .menu .option small {
-    font: 12px var(--serif);
+    font: 13px var(--serif);
     color: inherit;
 }
 .desktop .menu .option:has(small) .tick {

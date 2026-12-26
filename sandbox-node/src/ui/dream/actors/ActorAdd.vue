@@ -108,7 +108,7 @@ dialog.add-dialog {
     display: flex;
     gap: 6px;
     align-items: center;
-    font-size: 14px;
+    font-size: 13px;
 }
 .location {
     margin-bottom: 8px;

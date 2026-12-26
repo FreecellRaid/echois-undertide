@@ -37,6 +37,6 @@ canvas {
     filter: drop-shadow(2px 3px #b5a1da);
 }
 b {
-    font: 16px var(--serif);
+    font: 13px var(--serif);
 }
 </style>
