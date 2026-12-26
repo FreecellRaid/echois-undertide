@@ -1,6 +1,6 @@
 import { computed, reactive, ref, watch } from "vue";
 import type { PanelView } from "../../../composables/panel.ts";
-import type { App, WindowKind, WindowLayout } from "./windows.ts";
+import type { WindowKind, WindowLayout } from "./windows.ts";
 
 export const programs = [
     { app: "folder", title: "角色文件夹", icon: "folder" },
@@ -10,27 +10,15 @@ export const programs = [
     { app: "pet", title: "小眠", icon: "stars" },
     { app: "control", title: "设置", icon: "settings" },
 ] as const;
-type Program = { app: App; title: string; icon: string; actor?: string };
+type Program = { app: WindowKind; title: string; icon: string; actor?: string };
 type WindowItem = Program & {
     hidden: boolean;
     index: number;
     layout: WindowLayout;
-    speech: WindowLayout;
 };
 export function useWindows({ viewer, names }: Pick<PanelView, "viewer" | "names">) {
     let minimized: WindowItem[] = [];
     const windows = ref<WindowItem[]>([]);
-    // 演出只占一个任务栏项。两个窗体持有同一个 item，独立保存窗口尺寸。
-    const panes = computed(() =>
-        windows.value.flatMap<{ item: WindowItem; kind: WindowKind; title: string }>((item) =>
-            item.app === "stage"
-                ? [
-                      { item, kind: "stage", title: "场景" },
-                      { item, kind: "speech", title: "发言" },
-                  ]
-                : [{ item, kind: item.app, title: item.title }],
-        ),
-    );
     // 锁定时关闭窗口只卸载内容，保留层级和几何信息，直到解锁。
     const order = ref<WindowItem[]>([]);
     const locked = ref(false);
@@ -52,6 +40,12 @@ export function useWindows({ viewer, names }: Pick<PanelView, "viewer" | "names"
     }
     const actors = computed(() => windows.value.filter((w) => w.app === "sheet"));
     function open(program: Program) {
+        if (program.app === "stage") {
+            show({ ...program, title: "场景" });
+            show({ app: "speech", title: "发言", icon: "terminal" });
+        } else show(program);
+    }
+    function show(program: Program) {
         let item = order.value.find((w) => w.app === program.app && w.actor === program.actor);
         if (!item) {
             item = reactive({
@@ -59,7 +53,6 @@ export function useWindows({ viewer, names }: Pick<PanelView, "viewer" | "names"
                 hidden: false,
                 index: actors.value.length,
                 layout: {},
-                speech: {},
             });
             order.value.push(item);
         }
@@ -95,7 +88,6 @@ export function useWindows({ viewer, names }: Pick<PanelView, "viewer" | "names"
         locked,
         toggleLock,
         windows,
-        panes,
         order,
         top,
         actors,

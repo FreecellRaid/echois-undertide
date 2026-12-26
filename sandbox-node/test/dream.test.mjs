@@ -40,8 +40,8 @@ test('角色窗口去重，显示桌面保留最小化状态，撤权和切换�
     const names = ref(['甲', '乙']);
     const scope = effectScope();
     const desk = scope.run(() => useWindows({ viewer, names }));
-    assert.deepEqual(desk.windows.value.map(w => w.app), ['clock', 'stage', 'portrait']);
-    assert.deepEqual(desk.order.value.map(w => w.app), ['clock', 'stage', 'portrait']);
+    assert.deepEqual(desk.windows.value.map(w => w.app), ['clock', 'stage', 'speech', 'portrait']);
+    assert.deepEqual(desk.order.value.map(w => w.app), ['clock', 'stage', 'speech', 'portrait']);
     desk.openActor('甲');
     desk.openActor('乙');
     desk.openActor('甲');
@@ -65,26 +65,29 @@ test('角色窗口去重，显示桌面保留最小化状态，撤权和切换�
     scope.stop();
 });
 
-test('场景和发言共用演出任务，联动置顶、最小化、关闭和重开', () => {
+test('演出快捷方式同时打开场景和发言，两个任务独立置顶、最小化和关闭', () => {
     const scope = effectScope();
     const desk = scope.run(() => useWindows({ viewer: ref('GM'), names: ref([]) }));
-    const pair = () => desk.panes.value.filter(p => p.item.app === 'stage');
-    const [scene, speech] = pair();
-    assert.deepEqual(pair().map(p => p.kind), ['stage', 'speech']);
-    assert.equal(scene.item, speech.item);
-    desk.front(speech.item);
-    assert.equal(desk.top.value, scene.item);
-    scene.item.hidden = true;
-    assert.ok(speech.item.hidden);
-    desk.front(scene.item);
-    assert.ok(!speech.item.hidden);
-    desk.remove(speech.item);
-    assert.equal(pair().length, 0);
     const app = programs.find(p => p.app === 'stage');
+    const [, scene, speech] = desk.windows.value;
+    assert.notEqual(scene.layout, speech.layout);
+    desk.front(scene);
+    assert.equal(desk.top.value, scene);
+    speech.hidden = true;
+    assert.equal(scene.hidden, false);
+    desk.remove(scene);
+    assert.ok(desk.windows.value.includes(speech));
+    assert.ok(speech.hidden);
+    desk.open(app);
+    assert.equal(desk.top.value, speech);
+    const reopened = desk.windows.value.find(w => w.app === 'stage');
+    assert.equal(reopened.hidden, false);
+    desk.remove(speech);
+    assert.equal(desk.top.value, reopened);
     desk.open(app);
     desk.open(app);
-    assert.equal(pair().length, 2);
-    assert.equal(desk.windows.value.filter(w => w.app === 'stage').length, 1);
+    assert.equal(desk.windows.value.length, 4);
+    assert.equal(desk.top.value.app, 'speech');
     scope.stop();
 });
 
@@ -92,9 +95,9 @@ test('锁定期间保留演出双窗和检定层级，撤权清理已关闭的�
     const scope = effectScope();
     const names = ref(['甲']);
     const desk = scope.run(() => useWindows({ viewer: ref('GM'), names }));
-    const [clock, stage, portrait] = desk.windows.value;
+    const [clock, stage, speech, portrait] = desk.windows.value;
     stage.layout.custom = { x: 14, y: 15, w: 600, h: 400 };
-    stage.speech.full = true;
+    speech.layout.full = true;
     desk.toggleLock();
     desk.front(clock);
     assert.equal(desk.top.value, portrait);
@@ -102,10 +105,10 @@ test('锁定期间保留演出双窗和检定层级，撤权清理已关闭的�
     desk.openActor('甲');
     const actor = desk.top.value;
     desk.open(programs.find(p => p.app === 'stage'));
-    assert.deepEqual(desk.order.value, [clock, stage, portrait, actor]);
+    assert.deepEqual(desk.order.value, [clock, stage, speech, portrait, actor]);
     assert.equal(desk.windows.value.at(-1), stage);
     assert.equal(stage.layout.custom.x, 14);
-    assert.equal(stage.speech.full, true);
+    assert.equal(speech.layout.full, true);
     desk.remove(actor);
     names.value = [];
     await nextTick();

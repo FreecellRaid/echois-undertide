@@ -46,6 +46,7 @@ export default defineConfig(({ mode, command }) => {
             stars: 'star',
             'close-circle': 'close',
             monitor: 'monitor',
+            terminal: 'terminal',
             folder: 'folder',
             book: 'book',
             moon: 'moon-stars',

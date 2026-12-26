@@ -8,29 +8,56 @@ const pane = ref<HTMLElement>();
 watch([author, text], () => pane.value?.scrollTo(0, 0), { flush: "post" });
 </script>
 <template>
-    <div ref="pane" class="subtitle" aria-live="polite" aria-atomic="true" tabindex="0">
-        <b v-if="author && text">{{ author }}</b>
-        <p>{{ text || "…" }}</p>
+    <div ref="pane" class="terminal" aria-live="polite" aria-atomic="true" tabindex="0">
+        <div class="prompt">
+            <span aria-hidden="true">C:&#92;梦境&#92;</span><b>{{ (text && author) || "发言" }}</b
+            ><span aria-hidden="true">&gt;</span>
+        </div>
+        <p>{{ text || "等待发言…" }}<i aria-hidden="true"></i></p>
     </div>
 </template>
 <style scoped>
-.subtitle {
+.terminal {
     flex: 1;
     min-height: 0;
     overflow: auto;
-    padding: 12px 18px;
-    background: #211849;
-    color: white;
+    padding: 10px 14px;
+    background: #050e13;
+    color: #ccffe3;
     box-shadow: var(--well);
     font:
-        17px/1.65 "PingFang SC",
-        "Microsoft YaHei",
-        "Noto Sans CJK SC",
-        sans-serif;
-    white-space: pre-wrap;
+        var(--dream-size)/1.5 var(--pixel, "WenQuanYi Bitmap Song 16px"),
+        monospace;
     overflow-wrap: anywhere;
+    text-shadow: 0 0 5px #47fa9226;
+}
+.prompt {
+    color: #58d6ae;
 }
 b {
-    color: #ffc2e3;
+    color: #ffea88;
+    font-weight: normal;
+}
+p {
+    margin: 4px 0 0;
+    white-space: pre-wrap;
+}
+i {
+    display: inline-block;
+    width: 0.5em;
+    height: 1em;
+    margin-left: 3px;
+    vertical-align: -0.125em;
+    background: #83ffba;
+}
+@media (prefers-reduced-motion: no-preference) {
+    i {
+        animation: blink 1.2s step-end infinite;
+    }
+}
+@keyframes blink {
+    50% {
+        opacity: 0;
+    }
 }
 </style>
