@@ -9,7 +9,7 @@ const reserved = { card: 7, abyss: 10, dream: 26 };
 const fields = [moodFields.moods, moodFields.exemptions];
 
 export function useInfiltrationFlags(
-    { host, names, card, name, viewer, needsInfiltration }: PanelView,
+    { host, names, card, name, viewer, busy, needsInfiltration }: PanelView,
     layout: keyof typeof reserved,
 ) {
     const limit = Math.floor((32 - reserved[layout]) / fields.length);
@@ -29,7 +29,15 @@ export function useInfiltrationFlags(
             const revisions = new Map<string, number>();
             let stopped = false;
             let timer: ReturnType<typeof setTimeout> | undefined;
+            // 当前角色由 session.run 回读，DK 在独立窗口结算的角色也要立即核对。
+            // 宿主可能只通知子路径，或该角色已超出订阅额度。
+            const stopAfterRun = layout === 'dream' ? watch(busy, (running) => {
+                if (!running) {
+                    for (const actor of flagged.value) void refresh(actor);
+                }
+            }) : undefined;
             cleanup(() => {
+                stopAfterRun?.();
                 stopped = true;
                 clearTimeout(timer);
                 pending.forEach((id) => clearTimeout(id));

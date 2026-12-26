@@ -220,3 +220,35 @@ test('渗透仅拦截可见角色，优先本人，撤权或切换身份后重�
     assert.equal(gate.confirmed.value, '');
     scope.stop();
 });
+
+test('DK 结算其他角色时即使没有心境表通知也能自动解除渗透拦截', async () => {
+    const { useInfiltrationFlags } = await import('../src/composables/useInfiltrationFlags.ts');
+    const scope = effectScope();
+    let due = true;
+    const view = {
+        host: { onVisible: () => () => {}, subscribe: () => () => {} },
+        names: ref(['甲', '乙']),
+        viewer: ref('GM'),
+        name: ref('甲'),
+        card: ref({ name: '甲', infiltrationDue: false }),
+        busy: ref(false),
+        panel: { needsFragmentRetry: () => false },
+        needsInfiltration: async actor => actor === '乙' && due,
+    };
+    const gate = scope.run(() => useInfiltrationGate(
+        view, useInfiltrationFlags(view, 'dream'), () => {},
+    ));
+    await new Promise(setImmediate);
+    gate.enter();
+    assert.equal(gate.confirmed.value, '乙');
+    for (const remaining of [true, false]) {
+        view.busy.value = true;
+        await nextTick();
+        due = remaining;
+        view.busy.value = false;
+        await new Promise(setImmediate);
+        assert.equal(gate.target.value, remaining ? '乙' : '');
+        assert.equal(gate.confirmed.value, remaining ? '乙' : '');
+    }
+    scope.stop();
+});

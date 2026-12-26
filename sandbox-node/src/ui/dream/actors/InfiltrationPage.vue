@@ -159,7 +159,7 @@ function reset() {
                     />
                 </svg>
             </div>
-            <form v-else-if="canAct" @submit.prevent="submitDream()">
+            <div v-else-if="canAct" class="fragment-entry">
                 <textarea
                     ref="input"
                     v-model="draft.text"
@@ -173,11 +173,16 @@ function reset() {
                     <button type="button" class="commit reset" :disabled="busy" @click="reset">
                         重置
                     </button>
-                    <button class="commit" :disabled="busy || !draft.text.trim()">
+                    <button
+                        type="button"
+                        class="commit"
+                        :disabled="busy || !draft.text.trim()"
+                        @click="submitDream()"
+                    >
                         {{ busy ? "写入中…" : "提交" }}
                     </button>
                 </div>
-            </form>
+            </div>
         </template>
         <p v-else role="status">正在同步角色卡…</p>
         <p v-if="canAct && message" role="status">{{ message }}</p>
@@ -300,7 +305,7 @@ h2,
         animation: none;
     }
 }
-form {
+.fragment-entry {
     max-width: 540px;
     margin: auto;
 }
