@@ -907,3 +907,28 @@ for (const [layout, limit] of [
         assert.equal(show, null);
     });
 }
+
+test('梦境 98 窗口拖动、八向缩放及视口缩小不越界', async () => {
+    const { apps, defaults, drag, fit } = await import('../src/ui/dream/windows.ts');
+    for (const area of [
+        { w: 1194, h: 766 },
+        { w: 810, h: 540 },
+        { w: 700, h: 380 },
+    ]) {
+        for (const app of apps) {
+            const start = fit(defaults(area)[app], area, app);
+            for (const edge of ['', 'n', 'e', 's', 'w', 'ne', 'nw', 'se', 'sw']) {
+                for (const delta of [-2000, 2000]) {
+                    const next = drag(start, area, app, edge, delta, delta);
+                    assert.deepEqual(fit(next, area, app), next);
+                    if (edge.includes('w')) assert.equal(next.x + next.w, start.x + start.w);
+                    if (edge.includes('n')) assert.equal(next.y + next.h, start.y + start.h);
+                }
+            }
+        }
+    }
+    const start = { x: 40, y: 50, w: 330, h: 350 };
+    const area = { w: 900, h: 600 };
+    assert.deepEqual(drag(start, area, 'diary', 'se', 50, 30), { ...start, w: 380, h: 380 });
+    assert.deepEqual(drag(start, area, 'diary', '', -50, 40), { ...start, x: 0, y: 90 });
+});

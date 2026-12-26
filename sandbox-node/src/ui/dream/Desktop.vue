@@ -1,34 +1,71 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import '@fontsource/silkscreen/latin-400.css';
-import fontLicense from '@fontsource/silkscreen/LICENSE?raw';
-import iconLicense from './Pixelarticons-LICENSE.txt?raw';
-import { usePanelView } from '../../composables/panel.ts';
-import { useSettings } from '../card/settings/useSettings.ts';
-import ActorList from '../card/roster/ActorList.vue';
-import JournalPanel from '../card/journal/JournalPanel.vue';
-import ScopeSettings from '../card/settings/ScopeSettings.vue';
-import InfiltrationPanel from '../card/InfiltrationPanel.vue';
-import MoodCheck from '../card/MoodCheck.vue';
-import TopBar from '../card/TopBar.vue';
-import Icon from '../card/components/Solar.vue';
-import fields from '../../resources/fields.json' with { type: 'json' };
-import Sky from './Sky.vue';
-import labels from '../../resources/labels.json' with { type: 'json' };
+import { computed, onMounted, reactive, onBeforeUnmount, ref, watch } from "vue";
+import "@fontsource/silkscreen/latin-400.css";
+import fontLicense from "@fontsource/silkscreen/LICENSE?raw";
+import iconLicense from "./Pixelarticons-LICENSE.txt?raw";
+import { usePanelView } from "../../composables/panel.ts";
+import { useSettings } from "../card/settings/useSettings.ts";
+import ActorList from "../card/roster/ActorList.vue";
+import JournalPanel from "../card/journal/JournalPanel.vue";
+import ScopeSettings from "../card/settings/ScopeSettings.vue";
+import InfiltrationPanel from "../card/InfiltrationPanel.vue";
+import MoodCheck from "../card/MoodCheck.vue";
+import TopBar from "../card/TopBar.vue";
+import Icon from "../card/components/Solar.vue";
+import fields from "../../resources/fields.json" with { type: "json" };
+import Pocket from "./Pocket.vue";
+import Signal from "./Signal.vue";
+import DeskWindow from "./DeskWindow.vue";
+import { apps, type App } from "./windows.ts";
+import Sky from "./Sky.vue";
+import labels from "../../resources/labels.json" with { type: "json" };
 
 const view = usePanelView();
 const { name, message, host, canAct, retryNeeded, card } = view;
 const settings = useSettings(view);
 const { editing, sceneCard, focus } = settings;
 const dreaming = computed(() => !editing.value && canAct.value && !!card.value?.infiltrationDue);
-const files = ref(true);
-const journal = ref(true);
+const stage = ref<HTMLElement>();
+const area = reactive({ w: 0, h: 0 });
+const observer = new ResizeObserver(([{ contentRect }]) => {
+    area.w = contentRect.width;
+    area.h = contentRect.height;
+});
+onMounted(() => observer.observe(stage.value!));
+onBeforeUnmount(() => observer.disconnect());
+const order = ref<App[]>(["signal", "pet", "diary", "explorer"]);
+const visible = reactive({ explorer: true, diary: true, pet: true, signal: true });
+const names = { explorer: "心境", diary: "手记", pet: "小眠", signal: "波形" };
+const icons = { explorer: "folder", diary: "book", pet: "stars", signal: "wind" };
+function front(app: App) {
+    if (order.value.at(-1) !== app) order.value = [...order.value.filter((a) => a !== app), app];
+}
+function toggle(app: App) {
+    const above = order.value
+        .slice()
+        .reverse()
+        .find((a) => visible[a]);
+    if (visible[app] && (above === app || window.innerWidth <= 760)) visible[app] = false;
+    else {
+        visible[app] = true;
+        front(app);
+    }
+}
+function bindings(app: App) {
+    return {
+        app,
+        area,
+        layer: order.value.indexOf(app) + 1,
+        onFront: () => front(app),
+        onHide: () => (visible[app] = false),
+    };
+}
 const about = ref<HTMLDialogElement>();
 const time = ref(new Date());
 const timer = window.setInterval(() => (time.value = new Date()), 10000);
 onBeforeUnmount(() => clearInterval(timer));
-window.EI.loadFont?.('全小素')
-    .then((font) => document.documentElement.style.setProperty('--pixel', font))
+window.EI.loadFont?.("全小素")
+    .then((font) => document.documentElement.style.setProperty("--pixel", font))
     .catch(() => {
         /* 离线使用系统字体 */
     });
@@ -36,11 +73,12 @@ watch(message, (text) => {
     if (text) host.toast(text);
 });
 watch([editing, dreaming, retryNeeded, name], () => {
-    files.value = journal.value = true;
+    visible.explorer = visible.diary = true;
+    front(editing.value || dreaming.value || retryNeeded.value ? "diary" : "explorer");
 });
 function desktop() {
-    const show = !files.value && !journal.value;
-    files.value = journal.value = show;
+    const show = !apps.some((a) => visible[a]);
+    for (const app of apps) visible[app] = show;
 }
 </script>
 <template>
@@ -54,18 +92,19 @@ function desktop() {
             <small>潮汐之下</small>
         </div>
         <nav :aria-label="labels.actors"><ActorList :settings="settings" /></nav>
-        <div class="windows">
-            <section v-show="files" class="win explorer" :class="{ solo: !journal }">
-                <div class="bar">
-                    <Icon icon="folder" />心境资源管理器 <small>MOODS.EXE</small>
-                    <button title="最小化心境" @click="files = false">_</button>
-                    <button title="切换手记窗口" @click="journal = !journal">□</button>
-                </div>
+        <div ref="stage" class="windows">
+            <DeskWindow
+                v-show="visible.explorer"
+                v-bind="bindings('explorer')"
+                title="心境资源管理器"
+            >
+                <template #icon><Icon icon="folder" /></template
+                ><template #file>MOODS.EXE</template>
                 <div class="address">
                     地址
                     <div>
                         <Icon icon="monitor" /> C:&#92;梦境&#92;{{ focus }}&#92;{{
-                            dreaming ? '渗透' : '心境'
+                            dreaming ? "渗透" : "心境"
                         }}
                     </div>
                 </div>
@@ -120,28 +159,37 @@ function desktop() {
                         个对象</span
                     ><span>☀ 亮面　☾ 暗面</span>
                 </footer>
-            </section>
-            <section v-show="journal" class="win diary" :class="{ solo: !files }">
-                <div class="bar">
-                    <Icon icon="book" />{{ editing ? '控制面板' : dreaming ? '渗透' : '梦境手记' }}
-                    <small>LOG.TXT</small>
-                    <button title="最小化手记" @click="journal = false">_</button>
-                    <button title="切换心境窗口" @click="files = !files">□</button>
-                </div>
+            </DeskWindow>
+            <DeskWindow
+                v-show="visible.diary"
+                v-bind="bindings('diary')"
+                :title="editing ? '控制面板' : dreaming ? '渗透' : '梦境手记'"
+            >
+                <template #icon><Icon icon="book" /></template><template #file>LOG.TXT</template>
                 <ScopeSettings v-if="editing" :settings="settings" />
                 <InfiltrationPanel v-else-if="dreaming || (canAct && retryNeeded)" />
                 <JournalPanel v-else :key="name" />
-            </section>
+            </DeskWindow>
+            <DeskWindow v-show="visible.pet" v-bind="bindings('pet')" title="小眠"
+                ><template #icon><Icon icon="stars" /></template><template #file>PET.EXE</template
+                ><Pocket
+            /></DeskWindow>
+            <DeskWindow v-show="visible.signal" v-bind="bindings('signal')" title="潮汐电波"
+                ><template #icon><Icon icon="wind" /></template><Signal
+            /></DeskWindow>
         </div>
         <div class="task">
             <button title="显示桌面 / 恢复窗口" @click="desktop">
                 <Icon icon="monitor" /><b>桌面</b>
             </button>
-            <button :aria-pressed="files" @click="files = !files" title="心境">
-                <Icon icon="folder" /><span>心境</span>
-            </button>
-            <button :aria-pressed="journal" @click="journal = !journal" title="手记">
-                <Icon icon="book" /><span>手记</span>
+            <button
+                v-for="app in apps"
+                :key="app"
+                :aria-pressed="visible[app]"
+                @click="toggle(app)"
+                :title="names[app]"
+            >
+                <Icon :icon="icons[app]" /><span>{{ names[app] }}</span>
             </button>
             <TopBar :settings="settings" />
             <time><Icon icon="clock" />{{ time.toTimeString().slice(0, 5) }}</time>
@@ -149,7 +197,7 @@ function desktop() {
         <dialog ref="about" class="win">
             <div class="bar">DREAM 98<button @click="about?.close()" title="关闭">×</button></div>
             <p>潮汐之下 · 梦境 98</p>
-            <pre>{{ fontLicense + '\n' + iconLicense }}</pre>
+            <pre>{{ fontLicense + "\n" + iconLicense }}</pre>
         </dialog>
     </main>
 </template>

@@ -1,7 +1,7 @@
 :root,
 :root:not([data-theme]) .dream {
     color-scheme: light;
-    --serif: var(--pixel, 'PingFang SC'), sans-serif;
+    --serif: var(--pixel, "PingFang SC"), sans-serif;
     --paper: #e2def6;
     --sheet: #fffaff;
     --ink: #27214b;
@@ -82,23 +82,32 @@
     padding: 0 5px;
     font: 14px var(--serif);
 }
-.desktop .face [aria-pressed='true'] .actor-name {
+.desktop .face [aria-pressed="true"] .actor-name {
     background: #4332ab;
     color: #fff;
     outline: 1px dotted white;
 }
-.desktop .face [aria-pressed='true'] span {
+.desktop .face [aria-pressed="true"] span {
     border-color: #fff7ab;
 }
 .windows {
-    display: flex;
-    align-self: center;
-    justify-self: center;
-    width: min(94%, 1200px);
-    height: min(79%, 685px);
-    gap: clamp(12px, 2vw, 36px);
-    margin-right: 4%;
+    position: relative;
+    isolation: isolate;
     pointer-events: none;
+    min-width: 0;
+    min-height: 0;
+}
+.windows > .win {
+    position: absolute;
+}
+.explorer {
+    container-type: inline-size;
+}
+.pet .bar {
+    background: linear-gradient(90deg, #ac337e, #fd94bd);
+}
+.signal .bar {
+    background: linear-gradient(90deg, #235785, #63cabf);
 }
 .win {
     pointer-events: auto;
@@ -111,16 +120,6 @@
         var(--raised),
         0 0 0 1px #322954,
         5px 6px #33266955;
-}
-.win.explorer {
-    flex: 2;
-}
-.win.diary {
-    flex: 1;
-    min-width: min(35%, 308px);
-    height: 92%;
-    align-self: end;
-    transform: translateY(4%);
 }
 dialog.win:not([open]) {
     display: none;
@@ -180,7 +179,7 @@ footer {
     margin-left: auto;
 }
 .desktop .bar button:active,
-.task > button[aria-pressed='true'],
+.task > button[aria-pressed="true"],
 .task button:active,
 .win .journal-actions button:active {
     box-shadow: var(--well);
@@ -248,8 +247,8 @@ footer {
     justify-content: center;
 }
 .explorer .mood span:after,
-.explorer .mood[aria-pressed='true']:after,
-.explorer .mood:not([aria-pressed='true']) .slot-number {
+.explorer .mood[aria-pressed="true"]:after,
+.explorer .mood:not([aria-pressed="true"]) .slot-number {
     display: none;
 }
 .explorer .mood b {
@@ -269,11 +268,11 @@ footer {
 .explorer .shade .file {
     color: #bba5ff;
 }
-.explorer .mood[data-state='2'] .file {
+.explorer .mood[data-state="2"] .file {
     color: #a2a1bb;
 }
-.explorer .mood[data-state='1'] .file,
-.explorer .mood[data-state='3'] .file {
+.explorer .mood[data-state="1"] .file,
+.explorer .mood[data-state="3"] .file {
     color: #77deff;
 }
 .desktop .explorer .grid .mood[data-state] small {
@@ -282,18 +281,18 @@ footer {
     background: #4d4594;
     color: white;
 }
-.desktop .explorer .grid .mood[data-state='0'] small {
+.desktop .explorer .grid .mood[data-state="0"] small {
     display: none;
 }
 .explorer .grid .mood:enabled:hover {
     background: #efebff;
     border: 1px dotted #998ace;
 }
-.explorer .grid .mood[aria-pressed='true'] {
+.explorer .grid .mood[aria-pressed="true"] {
     background: #d5d8ff;
     border: 1px dotted #3124ad;
 }
-.explorer .mood[aria-pressed='true'] .slot-number {
+.explorer .mood[aria-pressed="true"] .slot-number {
     right: 3px;
     top: 3px;
     bottom: auto;
@@ -335,7 +334,7 @@ footer span:first-child {
     font-size: 15px;
     flex: 1;
 }
-.diary .switch button[data-state='active'] {
+.diary .switch button[data-state="active"] {
     background: white;
     color: var(--accent);
     box-shadow: var(--raised);
@@ -375,7 +374,7 @@ time {
     padding: 0 12px;
 }
 .task > button + button {
-    min-width: 105px;
+    min-width: 86px;
 }
 .task .topbar {
     display: flex;
@@ -395,26 +394,27 @@ time {
 time {
     font: 13px Silkscreen;
 }
-@media (max-height: 670px) {
-    .windows {
-        height: 90%;
-    }
-    .brand {
-        display: none;
-    }
-    .win.diary {
-        transform: none;
-        height: 100%;
+@container (min-width: 540px) {
+    .explorer .growth {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
     }
 }
-@media (max-width: 950px) {
-    .windows {
-        width: 97%;
-        margin: 0;
-    }
+@container (max-width: 510px) {
     .explorer .grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
+}
+@container (max-width: 340px) {
+    .explorer .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media (max-height: 654px) {
+    .brand {
+        display: none;
+    }
+}
+@media (max-width: 1100px) {
     .task > button + button {
         min-width: 0;
     }
@@ -452,21 +452,34 @@ time {
         display: none;
     }
     .windows {
-        flex-direction: column;
-        height: auto;
-        width: 96%;
-        align-self: start;
-        padding-bottom: 16px;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        padding: 0 7px 12px;
+        align-content: start;
     }
-    .win.explorer,
-    .win.diary {
-        width: 100%;
-        flex: none;
-        height: max(280px, calc(55dvh - 79px));
-        transform: none;
+    .windows > .win {
+        position: relative;
+        inset: auto !important;
+        width: 100% !important;
+        height: 180px !important;
     }
-    .win.diary {
-        height: max(265px, calc(45dvh - 70px));
+    .windows > .win.explorer,
+    .windows > .win.diary {
+        grid-column: 1/-1;
+        height: max(285px, calc(55dvh - 84px)) !important;
+    }
+    .windows > .win.diary {
+        height: max(265px, calc(45dvh - 80px)) !important;
+    }
+    .task button svg {
+        width: 16px;
+    }
+    .task .topbar .gauge label {
+        font-size: 11px;
+    }
+    .task .topbar .toggle {
+        padding: 0 3px;
     }
     .task {
         position: sticky;
@@ -499,28 +512,27 @@ time {
     }
 }
 
-@media (min-width: 1100px) {
-    .explorer .growth {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-    }
-}
-@media (max-width: 760px) {
-    .windows {
-        gap: 8px;
-    }
-
-    .desktop .windows .solo {
-        height: max(330px, calc(100dvh - 145px));
-    }
-}
-@media (max-width: 385px) {
-    .task .toggle {
-        font-size: 11px;
-    }
+@media (max-width: 450px) {
     .task > button {
         padding: 0 4px;
     }
     .task .gauges .number-input {
-        width: 4.4em;
+        width: 4em;
+    }
+    .task .toggle {
+        font-size: 11px;
+    }
+}
+@media (max-width: 365px) {
+    .task .topbar .gauge label {
+        display: none;
+    }
+    .windows {
+        grid-template-columns: 1fr;
+    }
+}
+@media (min-width: 761px) and (max-width: 900px) {
+    .task > button span {
+        display: none;
     }
 }

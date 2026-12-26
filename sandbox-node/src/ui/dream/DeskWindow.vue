@@ -1,0 +1,142 @@
+<script setup lang="ts">
+import { computed, ref } from "vue";
+import { defaults, drag, fit, type App, type Area, type Box } from "./windows.ts";
+const props = defineProps<{ app: App; area: Area; title: string; layer: number }>();
+const emit = defineEmits(["front", "hide"]);
+const custom = ref<Box>();
+const full = ref(false);
+const box = computed(() =>
+    full.value
+        ? { ...props.area, x: 0, y: 0 }
+        : fit(custom.value ?? defaults(props.area)[props.app], props.area, props.app),
+);
+const style = computed(() => {
+    const { x, y, w, h } = box.value;
+    return {
+        left: x + "px",
+        top: y + "px",
+        width: w + "px",
+        height: h + "px",
+        zIndex: props.layer,
+    };
+});
+let gesture: { id: number; x: number; y: number; box: Box; edge: string } | undefined;
+function start(e: PointerEvent, edge = "") {
+    if (
+        !e.isPrimary ||
+        e.button !== 0 ||
+        full.value ||
+        (e.target as Element).closest("button") ||
+        window.innerWidth <= 760
+    )
+        return;
+    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    gesture = { id: e.pointerId, x: e.clientX, y: e.clientY, box: box.value, edge };
+}
+function move(e: PointerEvent) {
+    const g = gesture;
+    if (g && g.id === e.pointerId)
+        custom.value = drag(g.box, props.area, props.app, g.edge, e.clientX - g.x, e.clientY - g.y);
+}
+function reset() {
+    custom.value = undefined;
+    full.value = false;
+}
+</script>
+<template>
+    <section
+        class="win"
+        :class="app"
+        :style="style"
+        :aria-label="title"
+        @pointerdown.capture="emit('front')"
+        @focusin="emit('front')"
+        @pointermove="move"
+        @lostpointercapture="gesture = undefined"
+    >
+        <div class="bar" @pointerdown="start($event)" @dblclick.self="full = !full">
+            <slot name="icon" />{{ title }}<small><slot name="file" /></small>
+            <button :title="'最小化' + title" @click="emit('hide')">_</button>
+            <button class="maximize" :title="full ? '还原' : '最大化'" @click="full = !full">
+                {{ full ? "❐" : "□" }}
+            </button>
+        </div>
+        <slot />
+        <template v-if="!full"
+            ><i
+                v-for="edge in ['n', 'e', 's', 'w', 'ne', 'nw', 'se', 'sw']"
+                :key="edge"
+                class="edge"
+                :class="edge"
+                :style="{ cursor: edge + '-resize' }"
+                @pointerdown="start($event, edge)"
+                @dblclick="reset"
+                title="拖动调整大小，双击复位"
+        /></template>
+    </section>
+</template>
+<style scoped>
+.bar {
+    cursor: move;
+    user-select: none;
+    touch-action: none;
+    white-space: nowrap;
+}
+.edge {
+    position: absolute;
+    touch-action: none;
+    width: 12px;
+    height: 12px;
+    z-index: 3;
+}
+.n,
+.s {
+    height: 7px;
+    width: auto;
+    left: 8px;
+    right: 8px;
+}
+.e,
+.w {
+    width: 7px;
+    height: auto;
+    top: 8px;
+    bottom: 8px;
+}
+.n,
+.ne,
+.nw {
+    top: -3px;
+}
+.s,
+.se,
+.sw {
+    bottom: -3px;
+}
+.w,
+.nw,
+.sw {
+    left: -3px;
+}
+.e,
+.ne,
+.se {
+    right: -3px;
+}
+.se {
+    background: repeating-linear-gradient(135deg, #77689f 0 1px, white 1px 2px);
+    clip-path: polygon(100% 0, 100% 100%, 0 100%);
+    bottom: 1px;
+    right: 1px;
+}
+@media (max-width: 760px) {
+    .edge,
+    .maximize {
+        display: none;
+    }
+    .bar {
+        touch-action: auto;
+        cursor: default;
+    }
+}
+</style>
