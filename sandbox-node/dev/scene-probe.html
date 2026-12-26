@@ -1,0 +1,114 @@
+<!-- 源代码 https://github.com/FreecellRaid/echois-undertide/blob/main/sandbox-node/dev/scene-probe.html -->
+<!doctype html>
+<html lang="zh-CN">
+    <meta charset="utf-8" />
+    <meta name="ei-design-size" content="840x460" />
+    <title>当前场景图测试</title>
+    <style>
+        body {
+            background: #17182a;
+            color: #f8f6ff;
+            font: 16px/1.5 system-ui;
+            padding: 12px;
+            overflow-wrap: anywhere;
+        }
+        button {
+            float: right;
+            font: inherit;
+            padding: 4px 16px;
+        }
+        main {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+        section {
+            min-width: 0;
+            padding: 12px;
+            background: #2c2c48;
+        }
+        img {
+            display: block;
+            width: 100%;
+            height: 200px;
+            object-fit: contain;
+            background: #111220;
+        }
+        output {
+            display: block;
+            color: #9de6d8;
+            white-space: pre-line;
+        }
+    </style>
+    <button id="retry">重新读取</button>
+    <strong>当前场景图 · 只读测试</strong>
+    <p id="source">等待回声岛…</p>
+    <main>
+        <section>
+            A · 直接设置 img.src
+            <div id="direct"></div>
+        </section>
+        <section>
+            B · EI.loadAsset → Blob
+            <div id="asset"></div>
+        </section>
+    </main>
+    <script>
+        const get = (id) => document.getElementById(id);
+        let revision = 0,
+            blobUrl;
+        function preview(id) {
+            const img = new Image(),
+                log = document.createElement("output");
+            get(id).replaceChildren(img, log);
+            const start = Date.now();
+            const report = (text) =>
+                (log.textContent += ((Date.now() - start) / 1000).toFixed(1) + "s  " + text + "\n");
+            img.onload = () => report("成功 " + img.naturalWidth + " × " + img.naturalHeight);
+            // 保留元素，便于观察宿主解析站内素材后是否再次触发 load。
+            img.onerror = () => report("图片加载失败，请核对 Network 状态码");
+            report("开始加载");
+            return { img, report };
+        }
+        async function test() {
+            const id = ++revision;
+            if (blobUrl) URL.revokeObjectURL(blobUrl);
+            get("direct").replaceChildren();
+            get("asset").replaceChildren();
+            const source = get("source");
+            if (!window.EI) {
+                source.textContent = "请把完整 HTML 粘贴到回声岛代码节点中运行。";
+                return;
+            }
+            source.textContent = "读取当前.场景图…";
+            try {
+                await EI.ready;
+                const url = await EI.read("当前.场景图");
+                if (id !== revision) return;
+                if (typeof url !== "string" || !url.trim() || ["??", "未知变量"].includes(url)) {
+                    source.textContent = "没有读到场景图链接，请切到有图片的场景后重新读取。";
+                    return;
+                }
+                // 只在展示时隐藏查询参数，加载时使用原值。
+                source.textContent = "当前.场景图　" + url.split(/[?#]/)[0].slice(0, 240);
+                preview("direct").img.src = url;
+                const b = preview("asset");
+                if (!EI.loadAsset) return b.report("本节点没有 loadAsset 接口");
+                try {
+                    const bytes = await EI.loadAsset(url);
+                    if (id !== revision) return;
+                    b.report("收到 " + bytes.byteLength + " 字节");
+                    blobUrl = URL.createObjectURL(new Blob([bytes]));
+                    b.img.src = blobUrl;
+                } catch (err) {
+                    b.report("宿主读取失败　" + (err.code || err.name || "未知错误"));
+                }
+            } catch (err) {
+                if (id === revision)
+                    source.textContent = "读取失败　" + (err.code || err.name || "未知错误");
+            }
+        }
+        get("retry").onclick = test;
+        test();
+    </script>
+</html>
