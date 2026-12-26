@@ -28,10 +28,9 @@ function choose(alias: string) {
 </script>
 <template>
     <section class="tape">
-        <div class="record">● REC　 /　{{ name }}　·　潮汐池</div>
-        <h2>有些东西，跟着你回来了。</h2>
+        <h2>它们还记得你……</h2>
         <template v-if="canAct && retryNeeded">
-            <p>写入结果尚未确认，请核对本次渗透。</p>
+            <p>写入结果尚未确认，请核对本次渗透</p>
             <button class="commit" :disabled="busy" @click="retryDream()">
                 {{ labels.retry }}
             </button>
@@ -42,7 +41,7 @@ function choose(alias: string) {
         </template>
         <template v-else-if="card?.infiltrationDue">
             <p v-if="canAct">选择三个湿格沉底　[ {{ draft.chosen.length }} / 3 ]</p>
-            <p v-else role="status">等待 {{ name }} 或 DK 完成渗透。结算后会自动返回。</p>
+            <p v-else role="status">等待 {{ name }} 或 DK 结算渗透……</p>
             <div class="pool">
                 <button
                     v-for="m in wet"
@@ -71,7 +70,6 @@ function choose(alias: string) {
                     />
                 </label>
                 <div class="submit">
-                    <span>沉底三格　/　梦的指针 +1</span>
                     <button
                         class="commit"
                         :disabled="busy || draft.chosen.length !== 3 || !draft.text.trim()"
@@ -90,13 +88,6 @@ function choose(alias: string) {
     padding: clamp(16px, 3vw, 34px);
     background: linear-gradient(165deg, #381a2c, #110e18 52%, #211329);
     overflow-wrap: anywhere;
-}
-.record {
-    color: #ff8278;
-    letter-spacing: 2px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
 }
 .record::after {
     content: "";

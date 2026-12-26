@@ -1,13 +1,13 @@
-import { decodeMoodTable, exemptions, stateLabels, dryingSteps, canWind } from '@undertide/core';
-import { fixture } from './fixture';
+import { decodeMoodTable, exemptions, stateLabels, dryingSteps, canWind } from "@undertide/core";
+import { fixture } from "./fixture";
 
 type Variables = Record<string, EIJson>;
 const clone = <T>(value: T) => structuredClone(value);
 
 function segments(path: string) {
-    const parts = path.split('.');
-    if (parts.some((key) => !key || ['__proto__', 'constructor', 'prototype'].includes(key))) {
-        throw Object.assign(new Error(path), { code: 'INVALID_PATH', path });
+    const parts = path.split(".");
+    if (parts.some((key) => !key || ["__proto__", "constructor", "prototype"].includes(key))) {
+        throw Object.assign(new Error(path), { code: "INVALID_PATH", path });
     }
     return parts;
 }
@@ -17,7 +17,7 @@ function rowIndex(rows: EIJson[], key: string) {
     return rows.findIndex(
         (row) =>
             row &&
-            typeof row === 'object' &&
+            typeof row === "object" &&
             !Array.isArray(row) &&
             String(Object.values(row)[0]) === key,
     );
@@ -26,7 +26,7 @@ function rowIndex(rows: EIJson[], key: string) {
 function lookup(root: EIJson, parts: string[]) {
     let value: EIJson | undefined = root;
     for (const key of parts) {
-        if (!value || typeof value !== 'object') return undefined;
+        if (!value || typeof value !== "object") return undefined;
         value = Array.isArray(value)
             ? value[rowIndex(value, key)]
             : Object.hasOwn(value, key)
@@ -40,8 +40,8 @@ function write(root: Variables, path: string, value: EIJson) {
     const parts = segments(path);
     const key = parts.pop()!;
     const parent = lookup(root, parts);
-    const invalid = () => Object.assign(new Error(path), { code: 'INVALID_PATH', path });
-    if (!parent || typeof parent !== 'object') throw invalid();
+    const invalid = () => Object.assign(new Error(path), { code: "INVALID_PATH", path });
+    if (!parent || typeof parent !== "object") throw invalid();
     if (Array.isArray(parent)) {
         const i = rowIndex(parent, key);
         if (i < 0 || i >= parent.length) {
@@ -64,30 +64,30 @@ export function installMock() {
         all: [...fixture.players, ...fixture.npcs],
     };
     const cards = clone(fixture.cards);
-    if (import.meta.env.MODE === 'dream') {
-        const actor = new URLSearchParams(location.search).get('infiltration');
+    if (import.meta.env.MODE === "dream") {
+        const actor = new URLSearchParams(location.search).get("infiltration");
         if (actor && fixture.players.includes(actor)) {
-            for (const mood of cards[actor].心境表.slice(0, 3)) mood.状态 = '湿格';
+            for (const mood of cards[actor].心境表.slice(0, 3)) mood.状态 = "湿格";
         }
     }
     const presets: Variables = {
         当前: {
             观看者: fixture.me,
-            发言者: '阿遥',
-            角色: ['阿遥'],
-            场景名: '潮声站台',
-            消息: '你听见了吗？末班车正从海底开过来。',
+            发言者: "阿遥",
+            角色: ["阿遥"],
+            场景名: "潮声站台",
+            消息: "你听见了吗？末班车正从海底开过来。",
         },
         角色: { 玩家: now.players, ...cards },
     };
-    const get = (path: string, scope: EIScope = 'scope') => {
+    const get = (path: string, scope: EIScope = "scope") => {
         const parts = segments(path);
         return lookup(Object.hasOwn(presets, parts[0]) ? presets : state[scope], parts);
     };
     const listeners = new Set<() => void>();
     let design = document
         .querySelector<HTMLMetaElement>('meta[name="ei-design-size"]')
-        ?.content.split('x')
+        ?.content.split("x")
         .map(Number);
     const viewport = () => ({
         w: innerWidth,
@@ -97,8 +97,8 @@ export function installMock() {
         dpr: devicePixelRatio,
     });
     const resize = () =>
-        document.documentElement.style.setProperty('--ei-fit', String(viewport().fit));
-    window.addEventListener('resize', resize);
+        document.documentElement.style.setProperty("--ei-fit", String(viewport().fit));
+    window.addEventListener("resize", resize);
     resize();
 
     const mock = {
@@ -107,8 +107,8 @@ export function installMock() {
         ready: Promise.resolve(),
         async loadFont(name) {
             const size = /^WenQuanYi_Bitmap_Song_(13|16)px$/.exec(name)?.[1];
-            if (!size) throw new Error('INVALID_SRC');
-            const family = 'DreamLocalSong';
+            if (!size) throw new Error("INVALID_SRC");
+            const family = "DreamLocalSong";
             const font = new FontFace(
                 family,
                 `local("WenQuanYi Bitmap Song ${size}px"), local("WenQuanYiBitmapSong${size}px"), local("文泉驿点阵宋体${size}px")`,
@@ -120,29 +120,29 @@ export function installMock() {
             fn();
         },
         me: fixture.me,
-        isGM: fixture.me === 'GM',
+        isGM: fixture.me === "GM",
         now,
         dataFiles: [],
         get theme() {
-            return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
         },
         localVariables: clone(state.scope),
         globalVariables: clone(state.db),
         async read(path, scope) {
             return clone(get(path, scope));
         },
-        async assign(path: string | Variables, value?: EIJson, scope: EIScope = 'scope') {
-            const batch = typeof path === 'string' ? { [path]: value! } : path;
-            const target = typeof path === 'string' ? scope : ((value ?? 'scope') as EIScope);
+        async assign(path: string | Variables, value?: EIJson, scope: EIScope = "scope") {
+            const batch = typeof path === "string" ? { [path]: value! } : path;
+            const target = typeof path === "string" ? scope : ((value ?? "scope") as EIScope);
             const paths = Object.keys(batch);
             if (!paths.length || paths.length > 16)
-                throw Object.assign(new Error('批量路径数量无效'), { code: 'TOO_MANY_PATHS' });
+                throw Object.assign(new Error("批量路径数量无效"), { code: "TOO_MANY_PATHS" });
             const next = clone(state[target]);
             const roles = clone(presets);
             for (const [key, item] of Object.entries(batch)) {
-                if (paths.some((other) => key.startsWith(other + '.')))
-                    throw Object.assign(new Error(key), { code: 'INVALID_PATH', path: key });
-                write(key.startsWith('角色.') ? roles : next, key, item);
+                if (paths.some((other) => key.startsWith(other + ".")))
+                    throw Object.assign(new Error(key), { code: "INVALID_PATH", path: key });
+                write(key.startsWith("角色.") ? roles : next, key, item);
             }
             presets.角色 = roles.角色!;
             state[target] = next;
@@ -164,64 +164,64 @@ export function installMock() {
         },
         async parse(template) {
             const resolve = (path: string) =>
-                path.startsWith('全局.')
-                    ? get(path.slice(3), 'db')
-                    : get(path.replace(/^变量\./, ''));
+                path.startsWith("全局.")
+                    ? get(path.slice(3), "db")
+                    : get(path.replace(/^变量\./, ""));
             const exact = template.match(/^\$\{([^{}]+)\}$/);
             return exact
                 ? clone(resolve(exact[1]))
-                : template.replace(/\$\{([^{}]+)\}/g, (_, path) => String(resolve(path) ?? ''));
+                : template.replace(/\$\{([^{}]+)\}/g, (_, path) => String(resolve(path) ?? ""));
         },
         msg(text) {
-            console.info('[EI.msg]', text);
-            if (import.meta.env.MODE === 'dream') {
+            console.info("[EI.msg]", text);
+            if (import.meta.env.MODE === "dream") {
                 const actor = /^%([^%]+)%/.exec(text)?.[1] ?? fixture.me;
-                write(presets, '当前.发言者', actor);
-                write(presets, '当前.消息', text.replace(/^%[^%]+%/, ''));
+                write(presets, "当前.发言者", actor);
+                write(presets, "当前.消息", text.replace(/^%[^%]+%/, ""));
                 for (const notify of listeners) notify();
             }
             const result = /^(?:%([^%]+)%)?\.(wind|dry)(?: (.+))?$/.exec(text);
             if (!result) return;
             const [, actor, command, arg] = result;
-            const base = '角色.' + (actor || fixture.me) + '.';
-            const moods = decodeMoodTable(get(base + '心境表'), get(base + '渗透豁免'));
+            const base = "角色." + (actor || fixture.me) + ".";
+            const moods = decodeMoodTable(get(base + "心境表"), get(base + "渗透豁免"));
             for (const m of moods) {
-                if (command === 'wind') {
+                if (command === "wind") {
                     if (m.alias === arg && canWind(m.state)) m.state = 0;
-                } else if (m.region === 'pool') {
+                } else if (m.region === "pool") {
                     const step = dryingSteps.find((s) => s.matches(m.state));
-                    if (step && (!arg || arg === 'all' || step.phase === arg))
+                    if (step && (!arg || arg === "all" || step.phase === arg))
                         m.state = step.target;
                 }
                 m.row.状态 = stateLabels[m.state];
             }
-            write(presets, base + '渗透豁免', exemptions(moods));
+            write(presets, base + "渗透豁免", exemptions(moods));
             for (const notify of listeners) notify();
         },
         toast(text) {
-            console.info('[EI.toast]', text);
+            console.info("[EI.toast]", text);
         },
         setDesignSize(w, h) {
             design = [w, h];
-            window.dispatchEvent(new Event('resize'));
+            window.dispatchEvent(new Event("resize"));
         },
         get viewport() {
             return viewport();
         },
         onResize(cb) {
             const update = () => cb(viewport());
-            window.addEventListener('resize', update);
+            window.addEventListener("resize", update);
             update();
-            return () => window.removeEventListener('resize', update);
+            return () => window.removeEventListener("resize", update);
         },
         get visible() {
             return !document.hidden;
         },
         onVisible(cb) {
             const update = () => cb(!document.hidden);
-            document.addEventListener('visibilitychange', update);
-            return () => document.removeEventListener('visibilitychange', update);
+            document.addEventListener("visibilitychange", update);
+            return () => document.removeEventListener("visibilitychange", update);
         },
     } satisfies Partial<EIApi>;
-    Object.defineProperty(window, 'EI', { configurable: true, value: mock });
+    Object.defineProperty(window, "EI", { configurable: true, value: mock });
 }

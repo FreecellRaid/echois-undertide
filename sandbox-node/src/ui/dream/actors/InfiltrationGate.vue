@@ -20,7 +20,7 @@ watchPostEffect(() => {
         @keydown.esc.prevent
     >
         <header>
-            <span id="signal">{{ actor }} · {{ entered ? "潮汐检定　/　渗透" : "渗透警报" }}</span
+            <span id="signal">{{ actor }} · {{ entered ? "心境" : "渗透" }}</span
             ><span>CH. 03 ▮▮▮</span>
         </header>
         <section v-if="actor && !entered" class="warning">
@@ -32,9 +32,12 @@ watchPostEffect(() => {
                 <path fill="#170d1b" d="M16 9h3V6h12v3h3v12h-3v3H19v-3h-3z" />
                 <path fill="currentColor" d="M24 8h2v14h-2zm-5 2h3v3h-3z" />
             </svg>
-            <h2>水位已越过警戒线</h2>
+            <h2>潮水正在涌来</h2>
             <p>{{ actor }} 的潮汐池已触发渗透。</p>
-            <button autofocus @click="$emit('confirm')">确认 · 进入检定</button>
+            <div class="confirm">
+                <button autofocus @click="$emit('confirm')">确认</button>
+                <button @click="$emit('confirm')">确认</button>
+            </div>
         </section>
         <div id="infiltration-page"></div>
     </dialog>
@@ -102,7 +105,6 @@ h2 {
     text-shadow:
         2px 0 #941137,
         -2px 0 #126875;
-    margin: 10px 0;
 }
 button {
     margin-top: 24px;
@@ -120,6 +122,12 @@ button:hover:enabled {
 button:focus-visible {
     outline: 1px dotted #490b22;
     outline-offset: -5px;
+}
+.confirm {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    align-items: center;
 }
 @keyframes tracking {
     92% {
