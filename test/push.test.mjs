@@ -17,7 +17,7 @@ import { promisify } from "node:util";
 import { artifact, readConfig, works } from "../scripts/works.mjs";
 
 // 真实 CLI 只访问回环地址。独立工作目录中使用合成基线，不读取作者令牌和本机版本。
-test("六个发布入口使用已验证产物，失败不覆盖基线，成功后回写版本", async (t) => {
+test("七个发布入口使用已验证产物，失败不覆盖基线，成功后回写版本", async (t) => {
     const cwd = mkdtempSync(join(tmpdir(), "undertide-push-"));
     t.after(() => rmSync(cwd, { recursive: true, force: true }));
     mkdirSync(join(cwd, "dist"));

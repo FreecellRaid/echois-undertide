@@ -8,13 +8,13 @@
 | [character-template](character-template/) | 创建角色、恢复草稿、生成角色卡                   |
 | [data](data/)                             | 建卡预设、心境词库、梦境回声及规则速查索引       |
 | [rulescript](rulescript/README.md)        | 配置和使用 `.tide`、`.wind`、`.dry`              |
-| [sandbox-node](sandbox-node/README.md)    | 简版与深海手记的房间配置及发布、梦境 98 本地预览 |
+| [sandbox-node](sandbox-node/README.md)    | 简版与深海手记的房间配置及发布、梦境 98 |
 
 **沙盒查看权限**　简版和深海手记分别配置[角色可见范围](sandbox-node/README.md#角色可见范围)。默认情况下，PL 可以查看头像栏内所有 PC 的心境和怪诞碎片。若要限制查看范围，DK 可为每位 PL 指定名单。
 
 ## 当前进度
 
-**2026-12-26 本地进度**　[梦境 98](sandbox-node/README.md#梦境-98) 已支持多角色窗口、梦钟、演出和立绘。全量构建生成七份产物，91 项测试通过。梦境 98 尚未绑定作品或进行真实房间验收。
+**2026-12-26 本地进度**　[梦境 98](sandbox-node/README.md#梦境-98) 已支持多角色窗口、梦钟、演出和立绘。全量构建生成七份产物，91 项测试通过。梦境 98 已绑定私密作品，尚未完成真实房间验收。
 
 原有六个作品已于 2026-12-25 完成角色变量重构后的房间测试。下表中沙盒状态已更新至 2026-12-26，创建器和指令状态沿用 2026-12-25 的核对结果。
 
@@ -31,7 +31,7 @@
 
 ## 本地构建与回声岛 CLI
 
-新增的[梦境 98](sandbox-node/README.md#梦境-98)为本地沙盒布局，使用 `pnpm dev:dream` 预览，`pnpm build:dream` 构建为 `dist/dream.html`。全量构建包含此文件，原有六个作品的发布绑定不变。
+新增的[梦境 98](sandbox-node/README.md#梦境-98)为独立沙盒作品，使用 `pnpm dev:dream` 预览，`pnpm build:dream` 构建为 `dist/dream.html`。全量构建包含此文件，原有六个作品的发布绑定不变。
 
 使用 Node.js 22.12+（CI 使用 24）和 pnpm 10.33.2。在仓库根目录运行以下命令，本地验证无需作者令牌。
 
@@ -65,7 +65,7 @@ pnpm build:abyss  # 示例，只构建深海手记
 | 全量验证                       | `pnpm verify`                                                            |
 | 查看官方 CLI                   | `pnpm exec echois --help`                                                |
 
-修改共享心境规则、角色字段或构建流程后，运行 [全量验证](package.json)。它会检查格式、构建六个作品和梦境 98、核对作品 ID 唯一性和规则绑定一致性，并运行跨模块联测。发布测试使用官方 CLI、临时基线和本机模拟服务，检查六个作品的提交内容、版本回写和冲突处理，不写入回声岛。[GitHub Actions](.github/workflows/verify.yml) 在推送与 PR 时运行同一流程，不使用作者令牌或自动发布。房间内的角色权限、多人同步和宿主行为需另做[房间验收](sandbox-node/README.md#房间验收)。
+修改共享心境规则、角色字段或构建流程后，运行 [全量验证](package.json)。它会检查格式、构建七个作品、核对作品 ID 唯一性和规则绑定一致性，并运行跨模块联测。发布测试使用官方 CLI、临时基线和本机模拟服务，检查七个作品的提交内容、版本回写和冲突处理，不写入回声岛。[GitHub Actions](.github/workflows/verify.yml) 在推送与 PR 时运行同一流程，不使用作者令牌或自动发布。房间内的角色权限、多人同步和宿主行为需另做[房间验收](sandbox-node/README.md#房间验收)。
 
 ## 图片资源管理
 
@@ -130,6 +130,7 @@ pnpm exec echois frame pull 44cc37d00e0c535ca3cdc5d0895e6abb --node c3694241-5a1
 | [晾干](rulescript/dry/echois.json)         | `pnpm push:dry`      | 保存当前稿           |
 | [简版](sandbox-node/echois.json)           | `pnpm push:card`     | 发布简版代码节点     |
 | [深海手记](sandbox-node/abyss/echois.json) | `pnpm push:abyss`    | 发布深海手记代码节点 |
+| [梦境 98](sandbox-node/dream/echois.json)  | `pnpm push:dream`    | 发布梦境 98 代码节点  |
 
 1. 确认本次范围。若共享数据有改动，先核对平台规则数据文件及四个模块的兼容性。作品命令不会上传规则级 JSON。
 2. 模板和指令保存后，[发布脚本](scripts/push.mjs) 核对回执的 ID 与本机 revision。待审稿只读。作者自己房间下次加载会采用当前指令稿，其他普通房间使用已发布版本。在预设游戏试跑，并在网页完成公开或送审。

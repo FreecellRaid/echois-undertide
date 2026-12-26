@@ -34,6 +34,7 @@
         "push:wind": "pnpm run build:wind && node scripts/push.mjs wind",
         "push:dry": "pnpm run build:dry && node scripts/push.mjs dry",
         "push:card": "pnpm run build:card && node scripts/push.mjs card",
+        "push:dream": "pnpm run build:dream && node scripts/push.mjs dream",
         "push:abyss": "pnpm run build:abyss && node scripts/push.mjs abyss"
     },
     "devDependencies": {

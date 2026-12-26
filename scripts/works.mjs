@@ -8,6 +8,7 @@ export const works = {
     wind: { group: "script", dir: "rulescript/wind" },
     dry: { group: "script", dir: "rulescript/dry" },
     card: { group: "frame", dir: "sandbox-node" },
+    dream: { group: "frame", dir: "sandbox-node/dream" },
     abyss: { group: "frame", dir: "sandbox-node/abyss" },
 };
 

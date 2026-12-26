@@ -1,6 +1,6 @@
 # 潮汐之下 · 沙盒节点
 
-本目录包含共用的无头面板、简版、深海手记和梦境 98。简版与深海手记各自绑定独立作品，梦境 98 目前只在本地构建。
+本目录包含共用的无头面板、简版、深海手记和梦境 98。三个布局各自绑定独立作品。
 
 ## 快速开始
 
@@ -10,7 +10,7 @@
 
 ### 梦境 98
 
-运行 `pnpm dev:dream` 预览，追加 `?view=pl` 切换玩家视角。运行 `pnpm build:dream` 生成 `dist/dream.html`，由回声岛宿主提供 Vue 和 EI。此版尚未绑定作品，没有发布命令。
+运行 `pnpm dev:dream` 预览，追加 `?view=pl` 切换玩家视角。运行 `pnpm build:dream` 生成 `dist/dream.html`，由回声岛宿主提供 Vue 和 EI。运行 `pnpm push:dream` 更新[已绑定的私密作品](dream/echois.json)。
 
 [梦境桌面](src/ui/dream/Desktop.vue)优先按大屏使用。初始桌面以演出为主，左侧梦钟和右上角立绘浮在前方，角色文件夹与小眠在后方，可从任务栏置顶。单击桌面图标启动应用，拖动标题栏移动，拖动边缘或四角调整大小，双击边缘复位。任务栏可以置顶、最小化和恢复窗口。「桌面」隐藏所有窗口，再点一次恢复原先显示的窗口。
 
@@ -42,13 +42,13 @@
 | ----------------------------- | ------------------ | ----------------- | ----------------- |
 | [简版](echois.json)           | `pnpm build:card`  | `dist/card.html`  | `pnpm push:card`  |
 | [深海手记](abyss/echois.json) | `pnpm build:abyss` | `dist/abyss.html` | `pnpm push:abyss` |
-| [梦境 98](#梦境-98)           | `pnpm build:dream` | `dist/dream.html` | 未绑定，仅本地    |
+| [梦境 98](#梦境-98)           | `pnpm build:dream` | `dist/dream.html` | `pnpm push:dream` |
 
-Vite 在根目录 `dist/.build/` 的临时项目中内联 CSS，官方 CLI 通过 `frame build --out` 内联 JS。验证通过后单文件移入根目录 `dist/`。发布时按原作品配置将该单文件放入临时项目的 `build/index.html`。使用表中的发布命令会重新构建对应版本。两版绑定独立，发布作品不会迁移已有沙盒的局部变量。
+Vite 在根目录 `dist/.build/` 的临时项目中内联 CSS，官方 CLI 通过 `frame build --out` 内联 JS。验证通过后单文件移入根目录 `dist/`。发布时按原作品配置将该单文件放入临时项目的 `build/index.html`。使用表中的发布命令会重新构建对应版本。三版绑定独立，发布作品不会迁移已有沙盒的局部变量。
 
 ### 作品与凭据
 
-维护现有作品时沿用各版的 `echois.json`。CLI 0.1.4 将版本、revision 和代码哈希写入各版的 `echois.local.json`，后续推送时用于检查云端修改。该文件仅留在本机。两条推送命令转到仓库根的[发布流程](../README.md#发布流程)，核对云端版本与构建结果。发布记录写在 [CHANGELOG.md](../CHANGELOG.md)，无需回填绑定文件。复用当前用户环境中的 `ECHOIS_TOKEN`，仅用于回声岛作者接口。不要将令牌写入仓库、命令示例、日志或聊天。
+维护现有作品时沿用各版的 `echois.json`。CLI 0.1.4 将版本、revision 和代码哈希写入各版的 `echois.local.json`，后续推送时用于检查云端修改。该文件仅留在本机。三条推送命令转到仓库根的[发布流程](../README.md#发布流程)，核对云端版本与构建结果。发布记录写在 [CHANGELOG.md](../CHANGELOG.md)，无需回填绑定文件。复用当前用户环境中的 `ECHOIS_TOKEN`，仅用于回声岛作者接口。不要将令牌写入仓库、命令示例、日志或聊天。
 
 ## 面板用法
 
