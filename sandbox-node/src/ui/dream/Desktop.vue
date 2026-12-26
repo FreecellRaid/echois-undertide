@@ -22,7 +22,7 @@ import Theatre from "./theatre/Theatre.vue";
 import { useBroadcast } from "./theatre/broadcast.ts";
 import { programs, useWindows } from "./shell/useWindows.ts";
 const view = usePanelView();
-const { host, gm, names, busy, message } = view;
+const { host, gm, names, busy, message, progress } = view;
 const feed = useBroadcast(host, view.viewer);
 const flagged = useInfiltrationFlags(view, "dream");
 const settings = useSettings(view, false);
@@ -78,7 +78,7 @@ function closeControl() {
 </script>
 <template>
     <main class="desktop">
-        <Sky />
+        <Sky :pointer="progress.dreamPointer" />
         <InfiltrationGate :actor="target" :entered="!!confirmed" @confirm="enter" />
         <div id="layers" style="display: contents"></div>
         <nav aria-label="桌面应用">

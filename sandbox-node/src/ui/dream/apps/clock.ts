@@ -1,5 +1,13 @@
+function ticks(pointer: number) {
+    return Math.max(0, Math.trunc(pointer) || 0);
+}
+
+export function wallpaperShade(pointer: number) {
+    return Math.min(12, ticks(pointer)) * 0.06;
+}
+
 export function dreamTime(pointer: number) {
-    const tick = Math.max(0, Math.trunc(pointer) || 0);
+    const tick = ticks(pointer);
     return {
         hour: tick === 0 ? 0 : ((tick - 1) % 12) + 1,
         phase: ["涟漪", "退潮", "倒灌", "沉没"][Math.min(3, Math.floor(tick / 3))],

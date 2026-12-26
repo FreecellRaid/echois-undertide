@@ -6,7 +6,15 @@ import { fixture } from './fixture.mjs';
 import { effectScope, nextTick, ref } from 'vue';
 import { programs, useWindows } from '../src/ui/dream/shell/useWindows.ts';
 import { useInfiltrationGate } from '../src/ui/dream/actors/useInfiltrationGate.ts';
-import { drawClock, dreamTime } from '../src/ui/dream/apps/clock.ts';
+import { drawClock, dreamTime, wallpaperShade } from '../src/ui/dream/apps/clock.ts';
+
+test('壁纸逐格加深，指针超过十二格后保持最深色，回退时恢复', () => {
+    assert.equal(wallpaperShade(0), 0);
+    for (let i = 1; i <= 12; i++) assert.ok(wallpaperShade(i) > wallpaperShade(i - 1));
+    for (const i of [13, 24, 25]) assert.equal(wallpaperShade(i), wallpaperShade(12));
+    assert.equal(wallpaperShade(6.5), wallpaperShade(6));
+    assert.equal(wallpaperShade(-1), 0);
+});
 
 test('梦钟满十二格后重新着色，阶段始终按原始指针计算', () => {
     assert.deepEqual(dreamTime(0), { hour: 0, phase: '涟漪' });

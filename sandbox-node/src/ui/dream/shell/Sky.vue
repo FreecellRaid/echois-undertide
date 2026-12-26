@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onBeforeUnmount, ref } from "vue";
+import { wallpaperShade } from "../apps/clock.ts";
+defineProps<{ pointer: number }>();
 const canvas = ref<HTMLCanvasElement>();
 // 低分辨率绘制云层和海面，缩放时保留像素边缘。
 function paint() {
@@ -197,6 +199,7 @@ onBeforeUnmount(() => observer.disconnect());
                 animationDelay: -n * 0.67 + 's',
             }"
         />
+        <div class="shade" :style="{ opacity: wallpaperShade(pointer) }" />
     </div>
 </template>
 <style scoped>
@@ -209,6 +212,16 @@ canvas {
     image-rendering: pixelated;
     overflow: hidden;
     pointer-events: none;
+}
+.shade {
+    position: absolute;
+    inset: 0;
+    background: #030724;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .shade {
+        transition: opacity 0.6s ease;
+    }
 }
 svg {
     position: absolute;
