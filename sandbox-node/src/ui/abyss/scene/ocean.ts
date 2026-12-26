@@ -20,16 +20,16 @@ function noiseField(r: () => number) {
     };
 }
 
-// 低频色块只需四分之一边长。复用噪声场，改变梦境深度时不重建纹理。
+// 低频色块只需四分之一边长。复用噪声场，改变梦的指针时不重建纹理。
 const noise = noiseField(randomFor('undertide'));
 
-export function washPixels(image: ImageData, depth: number, padding = 0) {
+export function washPixels(image: ImageData, pointer: number, padding = 0) {
     const { height, data } = image;
     // 以原 16:9 画布左边为零点，扩展区采样负坐标，保持原海域纹理和渐隐位置。
     const extension = image.width * 4 - width - padding;
     const [red, green, blue] = waterConfig.deep;
     const [dr, dg, db] = waterConfig.surface.map((v, i) => v - waterConfig.deep[i]);
-    const dark = clamp((depth - 1) / 9);
+    const dark = clamp(pointer / 9);
     for (let row = 0; row < height; row++) {
         const v = row / height,
             y = row * 4;
@@ -71,7 +71,7 @@ function paperGrain(ctx: CanvasRenderingContext2D) {
 
 let wash: HTMLCanvasElement | undefined;
 let paper: CanvasPattern | undefined;
-export function paintSea(canvas: HTMLCanvasElement, depth: number, padding = 0) {
+export function paintSea(canvas: HTMLCanvasElement, pointer: number, padding = 0) {
     const { height, width: fullWidth } = canvas;
     const washWidth = fullWidth / 4;
     const extension = fullWidth - width - padding;
@@ -82,7 +82,7 @@ export function paintSea(canvas: HTMLCanvasElement, depth: number, padding = 0) 
     if (wash.height !== rows) wash.height = rows;
     const brush = wash.getContext('2d')!;
     const pixels = brush.createImageData(washWidth, rows);
-    washPixels(pixels, depth, padding);
+    washPixels(pixels, pointer, padding);
     brush.putImageData(pixels, 0, 0);
     ctx.clearRect(0, 0, fullWidth, height);
     ctx.drawImage(wash, 0, 0, fullWidth, height);

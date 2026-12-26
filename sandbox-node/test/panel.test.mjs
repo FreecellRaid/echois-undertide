@@ -57,6 +57,8 @@ test('DK 可手动修正、重置授权、直接结算渗透', async () => {
     ei.me = 'GM';
     const panel = await createPanel(ei);
     await panel.setRoom('dreamPointer', 5);
+    assert.deepEqual(await panel.progress(), { dreamPointer: 5 });
+    assert.deepEqual(await panel.room(), { dreamPointer: 5 });
     const fragment = await panel.saveFragment('乙', { description: '雨' });
     await panel.saveFragment('乙', { index: fragment, original: '雨', description: '灰色的雨' });
     const [entry] = (await panel.character('乙')).fragments;
@@ -118,7 +120,7 @@ test('DK 初始化只补缺项，重复打开和 PL 打开不写入', async () =
     const { ei, data } = fixture();
     data.set('潮汐当前渗透', null);
     ei.localVariables = Object.fromEntries(data);
-    ei.globalVariables = { dreamDepth: 99 };
+    ei.globalVariables = { 梦的指针: 99 };
     const writes = [];
     const assign = ei.assign;
     ei.assign = async (patch, scope) => {
@@ -133,7 +135,6 @@ test('DK 初始化只补缺项，重复打开和 PL 打开不写入', async () =
         {
             scope: 'scope',
             patch: {
-                梦境深度: 4,
                 角色可见范围: { 头像栏: null, 个人名单: {} },
             },
         },
@@ -691,7 +692,7 @@ test('仅订阅整表即可刷新行数不变的检定和风干，多格与豁�
     const panel = await createPanel(ei);
     let updates = 0;
     panel.onChange(() => updates++);
-    assert.equal(listeners.size, 8);
+    assert.equal(listeners.size, 7);
     const update = (key, value) => {
         data.set(key, value);
         listeners.get(key)(value);
@@ -724,7 +725,7 @@ test('仅订阅整表即可刷新行数不变的检定和风干，多格与豁�
     previous();
     t.mock.timers.tick(20);
     assert.equal(updates, 3);
-    assert.equal(listeners.size, 8);
+    assert.equal(listeners.size, 7);
     assert.ok(![...listeners.keys()].some((k) => k.startsWith('角色.甲.')));
     assert.ok(![...listeners.keys()].some((key) => key.startsWith('角色.乙.心境表.')));
     listeners.get('角色.乙.心境表')();
@@ -817,7 +818,7 @@ test('DK 的头像提示按空名单处理失效豁免，不写角色变量', as
 
 for (const [layout, limit] of [
     ['card', 12],
-    ['abyss', 10],
+    ['abyss', 11],
 ]) {
     test(layout + ' 头像只刷新变动角色，超额轮询，切角和撤权释放订阅', async (t) => {
         const { effectScope, ref, nextTick } = await import('vue');

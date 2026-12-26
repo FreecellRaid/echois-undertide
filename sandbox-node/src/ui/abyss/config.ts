@@ -79,7 +79,7 @@ export const crackConfig = {
 export const waterConfig = {
     paper: "#efece1", // 同时用于两侧留白与碎片裂痕
     darkPaper: "#171e23", // 仅外围、裂痕和提示跟随宿主主题
-    surface: [129, 174, 176], // RGB 三通道，取值 0 到 255。实际颜色还受梦境深度、噪点和光照影响
+    surface: [129, 174, 176], // RGB 三通道，取值 0 到 255。实际颜色还受梦的指针、噪点和光照影响
     deep: [4, 15, 32],
     falloff: 1.48, // 越大则越靠近水面就开始变暗
     grain: 0.074,

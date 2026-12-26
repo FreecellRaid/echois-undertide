@@ -45,14 +45,14 @@ export function paintMotion(
     ctx: CanvasRenderingContext2D,
     time: number,
     quality: Quality,
-    depth: number,
+    pointer: number,
     light: number,
 ) {
     const { width, height } = ctx.canvas;
     ctx.clearRect(0, 0, width, height);
     if (quality === 'still') return;
     const fine = quality === 'fine';
-    const brightness = Math.max(0.28, 1 - Math.max(0, depth - 1) * 0.075) * light;
+    const brightness = (1 - Math.min(9, Math.max(0, pointer)) * 0.08) * light;
     ctx.save();
     const extension = width - 400;
     ctx.translate(extension, 0);

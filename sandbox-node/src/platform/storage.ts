@@ -4,7 +4,7 @@ import messages from '../resources/messages.json' with { type: 'json' };
 
 export type Storage = ReturnType<typeof createStorage>;
 // EI keys, validation and single-field reads shared by both layouts.
-const progressDefaults = { 梦境深度: 4, 梦的指针: 0 };
+const progressDefaults = { 梦的指针: 0 };
 const roomKeys = Object.keys(progressDefaults);
 const scopeKey = '角色可见范围';
 export const fragmentKey = '怪诞碎片';

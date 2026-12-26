@@ -8,7 +8,7 @@ export function useSession(panel: Panel, host: EIApi) {
         names = ref<string[]>([]),
         name = ref(''),
         card = ref<Card | null>(null);
-    const progress = ref({ dreamDepth: 0, dreamPointer: 0 }),
+    const progress = ref({ dreamPointer: 0 }),
         viewer = ref('');
     const busy = ref(false),
         message = ref('');

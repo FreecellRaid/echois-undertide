@@ -1,26 +1,21 @@
 import messages from '../resources/messages.json' with { type: 'json' };
-import { check, number, roomKeys, type Storage } from '../platform/storage.ts';
+import { check, number, type Storage } from '../platform/storage.ts';
 import type { Edit } from '../types/models.ts';
 export function createProgress({ read, write }: Storage, edit: Edit, gm: () => void) {
-    const keys: Record<string, string> = { dreamDepth: '梦境深度', dreamPointer: '梦的指针' };
+    async function progress() {
+        return { dreamPointer: await read('梦的指针') };
+    }
     return {
-        async progress() {
-            const [depth, pointer] = await Promise.all([read('梦境深度'), read('梦的指针')]);
-            return { dreamDepth: depth, dreamPointer: pointer };
-        },
+        progress,
         async room() {
             gm();
-            return Object.fromEntries(
-                await Promise.all(
-                    Object.entries(keys).map(async ([key, k]) => [key, await read(k)]),
-                ),
-            );
+            return progress();
         },
         setRoom(key: string, value: number) {
             return edit(() => {
-                check(roomKeys.includes(keys[key]), messages.unknownProgress);
+                check(key === 'dreamPointer', messages.unknownProgress);
                 number(value);
-                return write(keys[key], value);
+                return write('梦的指针', value);
             });
         },
         advancePointer(delta = 1) {

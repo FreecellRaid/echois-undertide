@@ -218,9 +218,14 @@ test("低分辨率底图在两端比例下均铺满左侧，右侧渐隐至纸�
             assert.ok(alpha(edge - 25, y) > 0 && alpha(edge - 25, y) < 255);
             assert.equal(alpha(edge + 5, y), 0);
         }
-        const shallow = data[0];
-        washPixels(image, 10);
-        assert.ok(data[0] < shallow);
+        let previous = 256;
+        for (let pointer = 0; pointer <= 9; pointer++) {
+            washPixels(image, pointer);
+            assert.ok(data[0] < previous);
+            previous = data[0];
+        }
+        washPixels(image, 13);
+        assert.equal(data[0], previous);
     }
 });
 

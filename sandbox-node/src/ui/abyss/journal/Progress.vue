@@ -7,41 +7,33 @@ import Solar from '../components/Solar.vue';
 const { gm, progress, busy, changeProgress } = usePanelView();
 </script>
 <template>
-    <div class="gauges">
-        <div class="gauge" v-for="key in ['dreamDepth', 'dreamPointer'] as const" :key="key">
-            <label :for="gm ? key : undefined">
-                <Solar :icon="key === 'dreamDepth' ? 'water' : 'compass'" />
-                {{ labels[key] }}
-            </label>
-            <NumberInput
-                v-if="gm"
-                :id="key"
-                :min="0"
-                :model-value="progress[key]"
-                :disabled="busy"
-                @update:model-value="changeProgress(key, $event)"
-            />
-            <b v-else>{{ progress[key] ?? '—' }}</b>
-        </div>
+    <div class="gauge">
+        <label :for="gm ? 'dreamPointer' : undefined">
+            <Solar icon="compass" />
+            {{ labels.dreamPointer }}
+        </label>
+        <NumberInput
+            v-if="gm"
+            id="dreamPointer"
+            :min="0"
+            :model-value="progress.dreamPointer"
+            :disabled="busy"
+            @update:model-value="changeProgress('dreamPointer', $event)"
+        />
+        <b v-else>{{ progress.dreamPointer ?? '—' }}</b>
     </div>
 </template>
 <style scoped>
-.gauges {
+.gauge {
     padding: 14px 0;
     border-block: 1px solid var(--rule);
-    gap: 10px;
     width: 100%;
-    display: flex;
-    flex-direction: column;
-}
-
-.gauge {
     justify-content: flex-end;
     display: flex;
     align-items: center;
     gap: 6px;
 }
-.gauges b {
+.gauge b {
     text-align: right;
 }
 </style>

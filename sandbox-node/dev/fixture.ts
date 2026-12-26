@@ -63,5 +63,5 @@ export const fixture = {
     npcs: ['向导'],
     speaker: '调查员',
     global: {} as Record<string, EIJson>,
-    local: { 梦境深度: 4, 梦的指针: 0 } as Record<string, EIJson>,
+    local: { 梦的指针: 0 } as Record<string, EIJson>,
 };

@@ -73,7 +73,7 @@ export function useOcean(
                 canvas.getContext('2d')!,
                 time,
                 quality,
-                Number(progress.value.dreamDepth) || 0,
+                Number(progress.value.dreamPointer) || 0,
                 props.light,
             );
             const ctx = sea.value!.getContext('2d')!;
@@ -177,9 +177,9 @@ export function useOcean(
         original.height = sea.value.height;
         bands = slices(original.height);
         nextMotion = 0;
-        paintSea(original, Number(progress.value.dreamDepth) || 0, margin);
+        paintSea(original, Number(progress.value.dreamPointer) || 0, margin);
     }
-    watch(() => progress.value.dreamDepth, repaint);
+    watch(() => progress.value.dreamPointer, repaint);
     // Keep the existing wash visible during resize, then regenerate the grain once.
     watch([() => props.height, () => props.extension], (_, __, onCleanup) => {
         const timer = setTimeout(repaint, 120);
