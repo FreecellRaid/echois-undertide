@@ -13,6 +13,8 @@ import Pocket from "./apps/Pocket.vue";
 import DeskWindow from "./shell/DeskWindow.vue";
 import Sky from "./shell/Sky.vue";
 
+import InfiltrationGate from "./actors/InfiltrationGate.vue";
+import { useInfiltrationGate } from "./actors/useInfiltrationGate.ts";
 import ActorWindow from "./actors/ActorWindow.vue";
 import DreamClock from "./apps/DreamClock.vue";
 import Theatre from "./theatre/Theatre.vue";
@@ -33,6 +35,7 @@ const observer = new ResizeObserver(([{ contentRect }]) => {
 onMounted(() => observer.observe(stage.value!));
 onBeforeUnmount(() => observer.disconnect());
 const { windows, order, top, actors, open, front, remove, openActor, desktop } = useWindows(view);
+const { target, confirmed, enter } = useInfiltrationGate(view, flagged, openActor);
 const shortcuts = computed(() => programs.filter((p) => p.app !== "control" || gm.value));
 async function launch(program: (typeof programs)[number]) {
     if (program.app === "control" && !editing.value) {
@@ -74,6 +77,7 @@ function closeControl() {
 <template>
     <main class="desktop">
         <Sky />
+        <InfiltrationGate :actor="target" :entered="!!confirmed" @confirm="enter" />
         <div id="layers" style="display: contents"></div>
         <nav aria-label="桌面应用">
             <button v-for="p in shortcuts" :key="p.app" :class="p.app" @click="launch(p)">
@@ -118,6 +122,7 @@ function closeControl() {
                 <ActorWindow
                     v-else-if="item.actor"
                     :actor="item.actor"
+                    :infiltrating="confirmed === item.actor"
                     :live="actors.indexOf(item) < 4"
                 />
                 <DreamClock v-else-if="item.app === 'clock'" />

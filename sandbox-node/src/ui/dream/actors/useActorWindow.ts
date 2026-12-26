@@ -91,5 +91,5 @@ export function useActorWindow(actor: string, live: () => boolean) {
         },
     });
     provideWindowView(view);
-    return { ...view, error };
+    return { ...view, error, reload };
 }

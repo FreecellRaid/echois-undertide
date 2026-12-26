@@ -5,6 +5,7 @@ import { createPanel } from '../src/panel.ts';
 import { fixture } from './fixture.mjs';
 import { effectScope, nextTick, ref } from 'vue';
 import { useWindows } from '../src/ui/dream/shell/useWindows.ts';
+import { useInfiltrationGate } from '../src/ui/dream/actors/useInfiltrationGate.ts';
 import { drawClock, dreamTime } from '../src/ui/dream/apps/clock.ts';
 
 test('梦钟满十二格后重新着色，阶段始终按原始指针计算', () => {
@@ -148,4 +149,43 @@ test('演出使用显示名，只有首位角色发言且有字幕时点亮立�
     assert.equal(feed.author.value, '');
     scope.stop();
     assert.ok([...callbacks.values()].every((subs) => !subs.size));
+});
+
+test('渗透仅拦截可见角色，优先本人，撤权或切换身份后重新确认', () => {
+    const names = ref(['乙', '甲']);
+    const viewer = ref('甲');
+    const busy = ref(false);
+    const due = ref(new Set(['丙', '乙']));
+    const opened = [];
+    const scope = effectScope();
+    let retry = false;
+    const gate = scope.run(() => useInfiltrationGate(
+        { names, viewer, busy, panel: { needsFragmentRetry: () => retry } },
+        n => due.value.has(n),
+        n => opened.push(n),
+    ));
+    assert.equal(gate.target.value, '乙');
+    gate.enter();
+    due.value.add('甲');
+    assert.equal(gate.confirmed.value, '');
+    assert.equal(gate.target.value, '甲');
+    gate.enter();
+    assert.deepEqual(opened, ['乙', '甲']);
+    busy.value = true;
+    due.value.delete('甲');
+    retry = true;
+    busy.value = false;
+    assert.equal(gate.confirmed.value, '甲');
+    busy.value = true;
+    retry = false;
+    busy.value = false;
+    assert.equal(gate.target.value, '乙');
+    gate.enter();
+    viewer.value = 'GM';
+    assert.equal(gate.confirmed.value, '');
+    gate.enter();
+    names.value = ['甲'];
+    assert.equal(gate.target.value, '');
+    assert.equal(gate.confirmed.value, '');
+    scope.stop();
 });

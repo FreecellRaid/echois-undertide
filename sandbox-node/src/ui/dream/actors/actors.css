@@ -93,11 +93,6 @@
 .explorer .mood b {
     font: 600 var(--dream-size) var(--serif);
 }
-.explorer .mood p {
-    font-size: var(--dream-size);
-    color: var(--muted);
-    line-height: 1.35;
-}
 .explorer .mood .file {
     width: 42px;
     flex: none;
@@ -114,14 +109,13 @@
 .explorer .mood[data-state="3"] .file {
     color: #77deff;
 }
-.desktop .explorer .grid .mood[data-state] small {
-    margin: 0;
-    font: var(--dream-size) var(--serif);
-    background: #4d4594;
-    color: white;
-}
-.desktop .explorer .grid .mood[data-state="0"] small {
-    display: none;
+.desktop .explorer .grid .mood[data-state] small,
+.explorer .mood p {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
 }
 .explorer .grid .mood:enabled:hover {
     background: #efebff;

@@ -63,6 +63,13 @@ export function installMock() {
         npcs: fixture.npcs,
         all: [...fixture.players, ...fixture.npcs],
     };
+    const cards = clone(fixture.cards);
+    if (import.meta.env.MODE === 'dream') {
+        const actor = new URLSearchParams(location.search).get('infiltration');
+        if (actor && fixture.players.includes(actor)) {
+            for (const mood of cards[actor].心境表.slice(0, 3)) mood.状态 = '湿格';
+        }
+    }
     const presets: Variables = {
         当前: {
             观看者: fixture.me,
@@ -71,7 +78,7 @@ export function installMock() {
             场景名: '潮声站台',
             消息: '你听见了吗？末班车正从海底开过来。',
         },
-        角色: { 玩家: now.players, ...clone(fixture.cards) },
+        角色: { 玩家: now.players, ...cards },
     };
     const get = (path: string, scope: EIScope = 'scope') => {
         const parts = segments(path);

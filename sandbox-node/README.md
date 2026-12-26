@@ -14,7 +14,8 @@
 
 [梦境桌面](src/ui/dream/Desktop.vue)优先按大屏使用。初始桌面以演出为主，左侧梦钟和右上角立绘浮在前方，角色文件夹与小眠在后方，可从任务栏置顶。单击桌面图标启动应用，拖动标题栏移动，拖动边缘或四角调整大小，双击边缘复位。任务栏可以置顶、最小化和恢复窗口。「桌面」隐藏所有窗口，再点一次恢复原先显示的窗口。
 
-- **角色文件夹** 列出可见角色。单击头像打开该角色的检定窗口，重复打开会置顶同一个窗口。心境、检定、碎片和渗透共用一个窗口。每个角色独立保留选择、骰数修正和输入草稿，最小化保留，关闭后清除。PL 只能操作自己，DK 按窗口对应的角色代骰。切换观看者或撤回可见权限会关闭失效窗口。
+- **角色文件夹** 列出可见角色。单击头像打开该角色的检定窗口，重复打开会置顶同一个窗口。心境文件名只显示简称，悬停或聚焦可查看全称、面向和状态。日月表示正常亮暗面，水滴表示湿格，加号表示豁免湿格，向下箭头表示沉底。每个角色独立保留选择、骰数修正和输入草稿，最小化保留，关闭后清除。PL 只能操作自己，DK 按窗口对应的角色代骰。切换观看者或撤回可见权限会关闭失效窗口。
+- **渗透** 可见角色的潮汐池满三个计入渗透的湿格时，桌面弹出不可关闭的警报。确认后进入该角色的渗透页。本人或 DK 选择三个湿格、填写怪诞碎片并提交，其他玩家只读等待。角色卡不再触发渗透或角色移出可见范围时解除拦截。多名角色同时触发时优先本人，再依次处理其余角色。拦截只作用于本沙盒。
 - **设置** 仅 DK 可用，独立增删角色和配置可见范围。最小化保留草稿，有修改时关闭会询问是否保存。
 - **梦的指针** 按试玩版印刷第 65–68 页显示涟漪（0–2）、退潮（3–5）、倒灌（6–8）、沉没（9 以上）。像素表盘只读，跟随房间变量 `梦的指针` 顺时针着色。0 格空白，12 格满盘，13 格从 1 点重新开始。阶段按原始格数计算。
 - **演出与角色立绘** 共享[场景与发言订阅](src/ui/dream/theatre/broadcast.ts)。演出读取当前场景图、场景名、发言者显示名和字幕，场景图为空或加载失败时显示像素海面。立绘取 `当前.角色.1` 的显示名称，用 `<character mode="full">` 展示。该角色发言且字幕非空时提亮，空位显示等待提示。本地预览使用示例立绘与字幕。演出美术可在 [Theatre.vue](src/ui/dream/theatre/Theatre.vue) 更换。
@@ -170,10 +171,12 @@ PL 可登记自己的碎片。本人或 DK 可直接结算渗透。玩家需要�
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 桌面与窗口 | [useWindows.ts](src/ui/dream/shell/useWindows.ts) 管理窗口列表、置顶、最小化和撤权关闭。[windows.ts](src/ui/dream/shell/windows.ts) 计算位置与缩放边界，[DeskWindow.vue](src/ui/dream/shell/DeskWindow.vue) 处理指针操作。 |
 | 外观       | [desktop.css](src/ui/dream/shell/desktop.css) 管主题、任务栏和窗口外框。[Shortcut.vue](src/ui/dream/shell/Shortcut.vue) 绘制快捷方式，[Sky.vue](src/ui/dream/shell/Sky.vue) 绘制桌面与缺省场景。                           |
-| 角色窗口   | [ActorWindow.vue](src/ui/dream/actors/ActorWindow.vue) 组合简版心境、手记和渗透面板。[useActorWindow.ts](src/ui/dream/actors/useActorWindow.ts) 绑定角色和订阅，[actors.css](src/ui/dream/actors/actors.css) 适配样式。    |
+| 角色窗口   | [ActorWindow.vue](src/ui/dream/actors/ActorWindow.vue) 组合心境文件和手记。[useActorWindow.ts](src/ui/dream/actors/useActorWindow.ts) 绑定角色和订阅，[actors.css](src/ui/dream/actors/actors.css) 适配样式。              |
 | 角色设置   | [ActorAdd.vue](src/ui/dream/actors/ActorAdd.vue) 暂存本次勾选，点「完成」后才合并进控制面板草稿。点「保存设置」才写回房间。样式见 [settings.css](src/ui/dream/actors/settings.css)。                                       |
 | 演出与立绘 | [broadcast.ts](src/ui/dream/theatre/broadcast.ts) 读取宿主字段并解析显示名，[Theatre.vue](src/ui/dream/theatre/Theatre.vue) 渲染场景、字幕和第一立绘位。                                                                   |
 | 独立应用   | [DreamClock.vue](src/ui/dream/apps/DreamClock.vue) 显示指针和阶段，[Pocket.vue](src/ui/dream/apps/Pocket.vue) 管理本地电子宠物。                                                                                           |
+
+[useInfiltrationGate.ts](src/ui/dream/actors/useInfiltrationGate.ts) 复用可见名单和角色卡渗透提示。[InfiltrationGate.vue](src/ui/dream/actors/InfiltrationGate.vue) 用原生模态对话框拦截桌面操作，[InfiltrationPage.vue](src/ui/dream/actors/InfiltrationPage.vue) 使用对应窗口已有的草稿、提交与重试逻辑。确认仅打开窗口，不写角色卡，不增加房间变量。本地预览追加 `?infiltration=小满` 模拟 DK 处理，`?view=pl&infiltration=阿遥` 预览本人提交，`?view=pl&infiltration=小满` 预览旁观等待。模拟页互不联通，退出等待预览时去掉参数并刷新。
 
 角色窗口通过 [panel.ts](src/panel.ts) 的 `bindChecks(name)` 固定指令目标，再由 [composeView](src/composables/panel.ts) 组合该窗口的检定、渗透和碎片草稿。不要用全桌的 `selectTarget()` 实现窗口置顶。检定仍由指令写入湿格。修改简版共用组件时运行 `pnpm verify:frames`，同时检查简版和梦境 98 的显示。
 
@@ -258,6 +261,8 @@ DK 先选房间头像栏，再为观看者指定名单。假设阿遥和小满�
 简版与深海手记已完成 2026-12-25 的房间测试。梦境 98 尚未在真实房间验收。本地模拟页相互独立，无法验证多人同步。真实房间验收会产生聊天记录或修改角色数据。使用测试角色，先记录初始状态，依次核对以下行为。
 
 ### 梦境 98 待验收
+
+- 本人、DK、可见旁观者和不可见玩家同时在线时，核对警报范围、Esc 和下层点击拦截、只读等待与撤权。任选本人或 DK 提交一次，检查三格沉底、碎片新增、指针加一及各端自动解锁。
 
 - 同时打开甲、乙，各选不同心境并填写修正。切换任务栏、最小化和恢复后，核对两边草稿、代骰身份和湿格写入。撤回权限或切换观看者后检查失效窗口是否关闭。
 - 验证 DK 在设置里取消添加和保存名单。修改房间变量 `梦的指针`，核对 DK 与 PL 的只读梦钟同步刷新、阶段边界 3、6、9 及 12→13、24→25 的着色变化。
