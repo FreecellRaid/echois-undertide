@@ -2,7 +2,7 @@
 <!doctype html>
 <html lang="zh-CN">
     <meta charset="utf-8" />
-    <meta name="ei-design-size" content="840x460" />
+    <meta name="ei-design-size" content="840x560" />
     <title>当前场景图测试</title>
     <style>
         body {
@@ -30,9 +30,12 @@
         img {
             display: block;
             width: 100%;
-            height: 200px;
+            height: 160px;
             object-fit: contain;
             background: #111220;
+        }
+        #source {
+            white-space: pre-wrap;
         }
         output {
             display: block;
@@ -41,7 +44,7 @@
         }
     </style>
     <button id="retry">重新读取</button>
-    <strong>当前场景图 · 只读测试</strong>
+    <strong>当前场景图 · 只读测试 v2</strong>
     <p id="source">等待回声岛…</p>
     <main>
         <section>
@@ -57,6 +60,27 @@
         const get = (id) => document.getElementById(id);
         let revision = 0,
             blobUrl;
+        function describe(value) {
+            if (typeof value !== "string") return value === null ? "null" : typeof value;
+            const v = value.trim();
+            const prefix = "字符串 · " + value.length + " 字符 · ";
+            if (!v) return prefix + "空值";
+            if (/^[?#]+$/.test(v)) return prefix + JSON.stringify(v.slice(0, 20));
+            if (/^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i.test(v))
+                return prefix + "疑似颜色值 " + v;
+            if (/^[?#]/.test(v)) return prefix + "以 " + v[0] + " 开头，后续内容已隐藏";
+            if (v.startsWith("data:")) return prefix + "data 地址";
+            const path = v.split(/[?#]/)[0];
+            return (
+                prefix + JSON.stringify(path.slice(0, 180)) + (path !== v ? "（参数已隐藏）" : "")
+            );
+        }
+        function usable(value) {
+            return (
+                typeof value === "string" &&
+                /^(https:\/\/|echois-|blob:|data:image\/)/i.test(value.trim())
+            );
+        }
         function preview(id) {
             const img = new Image(),
                 log = document.createElement("output");
@@ -64,9 +88,13 @@
             const start = Date.now();
             const report = (text) =>
                 (log.textContent += ((Date.now() - start) / 1000).toFixed(1) + "s  " + text + "\n");
-            img.onload = () => report("成功 " + img.naturalWidth + " × " + img.naturalHeight);
+            function actual() {
+                return "\n实际地址　" + describe(img.currentSrc || img.src);
+            }
+            img.onload = () =>
+                report("成功 " + img.naturalWidth + " × " + img.naturalHeight + actual());
             // 保留元素，便于观察宿主解析站内素材后是否再次触发 load。
-            img.onerror = () => report("图片加载失败，请核对 Network 状态码");
+            img.onerror = () => report("图片加载失败" + actual());
             report("开始加载");
             return { img, report };
         }
@@ -83,14 +111,29 @@
             source.textContent = "读取当前.场景图…";
             try {
                 await EI.ready;
-                const url = await EI.read("当前.场景图");
+                const [read, parsed, scene] = await Promise.allSettled([
+                    EI.read("当前.场景图"),
+                    EI.parse("${当前.场景图}"),
+                    EI.read("当前.场景名"),
+                ]);
                 if (id !== revision) return;
-                if (typeof url !== "string" || !url.trim() || ["??", "未知变量"].includes(url)) {
-                    source.textContent = "没有读到场景图链接，请切到有图片的场景后重新读取。";
+                const show = (result) =>
+                    result.status === "fulfilled"
+                        ? describe(result.value)
+                        : "读取失败 " + (result.reason?.code || "");
+                source.textContent = [
+                    "场景名　" + (scene.value || "未设置"),
+                    "EI.read　" + show(read),
+                    "EI.parse　" + show(parsed),
+                ].join("\n");
+                const candidate = [read, parsed].find((result) => usable(result.value));
+                if (!candidate) {
+                    source.textContent +=
+                        "\n没有可用图片地址，未发起图片请求。请核对当前频道和场景设置。";
                     return;
                 }
-                // 只在展示时隐藏查询参数，加载时使用原值。
-                source.textContent = "当前.场景图　" + url.split(/[?#]/)[0].slice(0, 240);
+                const url = candidate.value.trim();
+                source.textContent += "\n本次使用 " + (candidate === read ? "EI.read" : "EI.parse");
                 preview("direct").img.src = url;
                 const b = preview("asset");
                 if (!EI.loadAsset) return b.report("本节点没有 loadAsset 接口");
@@ -101,7 +144,11 @@
                     blobUrl = URL.createObjectURL(new Blob([bytes]));
                     b.img.src = blobUrl;
                 } catch (err) {
-                    b.report("宿主读取失败　" + (err.code || err.name || "未知错误"));
+                    b.report(
+                        err.code === "UNAVAILABLE_HERE"
+                            ? "本节点不支持 loadAsset，无法测试 B"
+                            : "宿主读取失败　" + (err.code || err.name || "未知错误"),
+                    );
                 }
             } catch (err) {
                 if (id === revision)
