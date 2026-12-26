@@ -38,7 +38,9 @@
     border-color: #fff7ab;
 }
 .explorer {
-    container-type: inline-size;
+    --folder-dry: #ffeb99;
+    --folder-wet: #e9b62f;
+    --folder-sunk: #a0781d;
 }
 .explorer .moods {
     flex: 1;
@@ -48,29 +50,35 @@
     padding: 4px;
 }
 .explorer .scroll {
-    padding: 0 10px 12px;
+    padding: 0;
     margin: 0;
 }
+.explorer .scroll > section {
+    padding: 8px 10px;
+}
+.explorer .scroll > section + section::before {
+    content: "";
+    display: block;
+    margin: -8px -10px 8px;
+    height: 7px;
+    background: var(--paper);
+    box-shadow: var(--raised);
+}
 .explorer h2 {
-    font: bold var(--dream-size) var(--serif);
-    color: #5d4796;
+    margin: 0;
 }
-.explorer h2:before {
-    background: #ffc4de;
-    border-color: #6343ac;
-}
-.explorer h2:after {
-    mask: none;
-    animation: none;
-    height: 1px;
-    background: repeating-linear-gradient(90deg, #b7a9e6 0 3px, transparent 3px 6px);
+.explorer h2::before,
+.explorer h2::after {
+    display: none;
 }
 .explorer .grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 5px;
+    grid-template-columns: repeat(auto-fill, 80px);
+    gap: 2px;
 }
 .explorer .grid .mood {
+    aspect-ratio: 1;
     display: flex;
+    justify-content: center;
     align-items: center;
     flex-direction: column;
     gap: 2px;
@@ -91,24 +99,37 @@
     display: none;
 }
 .explorer .mood b {
-    font: 600 var(--dream-size) var(--serif);
+    font: 600 var(--dream-size)/1.15 var(--serif);
 }
 .explorer .mood .file {
-    width: 42px;
+    width: 40px;
     flex: none;
-    color: #ffdc83;
+    color: var(--folder-dry);
     filter: drop-shadow(2px 2px #d1c5f1);
 }
-.explorer .shade .file {
-    color: #bba5ff;
+.explorer .legend {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
 }
-.explorer .mood[data-state="2"] .file {
-    color: #a2a1bb;
+.explorer .legend i {
+    width: 12px;
+    height: 12px;
+    border: 1px solid #433678;
+    background: currentColor;
+    color: var(--folder-dry);
 }
 .explorer .mood[data-state="1"] .file,
-.explorer .mood[data-state="3"] .file {
-    color: #77deff;
+.explorer .mood[data-state="3"] .file,
+.explorer .legend i[data-state="1"] {
+    color: var(--folder-wet);
 }
+.explorer .mood[data-state="2"] .file,
+.explorer .legend i[data-state="2"] {
+    color: var(--folder-sunk);
+}
+.explorer h2,
 .desktop .explorer .grid .mood[data-state] small,
 .explorer .mood p {
     position: absolute;
@@ -182,21 +203,6 @@
     border: 0;
     justify-content: center;
     gap: 10px;
-}
-@container (min-width: 540px) {
-    .explorer .growth {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-    }
-}
-@container (max-width: 510px) {
-    .explorer .grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-}
-@container (max-width: 340px) {
-    .explorer .grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
 }
 .desktop .directory {
     grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));

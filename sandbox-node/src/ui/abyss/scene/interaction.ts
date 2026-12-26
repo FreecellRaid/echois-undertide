@@ -1,5 +1,4 @@
-import labels from "../../../resources/labels.json" with { type: "json" };
-import type { Mood } from "../../../types/models.ts";
+export { describeMood as describe } from "../../shared/moodDescription.ts";
 const numerals = ["Ⅰ", "Ⅱ", "Ⅲ"];
 export function moodLabel(alias: string, selected: string[]) {
     return numerals[selected.indexOf(alias)] ?? alias;
@@ -31,14 +30,4 @@ export function animateChoice(start: DOMRect) {
             () => float.remove(),
             () => float.remove(),
         );
-}
-export function describe(m: Mood) {
-    return (
-        [labels.normal, labels.damp, labels.sunk, labels.exemptWet][m.state] +
-        "·" +
-        m.aspect +
-        labels.aspectSuffix +
-        "　" +
-        m.text
-    );
 }
