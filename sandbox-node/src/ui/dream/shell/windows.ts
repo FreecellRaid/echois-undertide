@@ -1,4 +1,5 @@
 export type Box = { x: number; y: number; w: number; h: number };
+export type WindowLayout = { custom?: Box; full?: boolean };
 export type Area = { w: number; h: number };
 export const apps = ["folder", "clock", "pet", "stage", "portrait", "control", "sheet"] as const;
 export type App = (typeof apps)[number];
@@ -11,22 +12,28 @@ export function defaults({ w, h }: Area, index = 0) {
         h: Math.min(h - 12, height),
     });
     const left = Math.min(100, Math.round(w * 0.055));
-    const right = Math.min(112, Math.round(w * 0.074));
+    const right = Math.round(w * 0.123);
     const top = Math.round(h * 0.045);
     const bottom = h - Math.round(h * 0.035);
-    const speechHeight = Math.max(124, Math.round(h * 0.2));
-    const stageWidth = w - left - right;
+    const speechHeight = Math.round(h * 0.375);
+    const speechRight = Math.round(w * 0.993);
+    const speechLeft = Math.round(w * 0.559);
     const side = Math.max(215, Math.round(Math.min(w * 0.208, h * 0.35)));
     const offset = (index % 5) * 24;
     const sheet = center(Math.min(1060, Math.max(680, w - 350)), Math.min(630, h - 94));
     return {
         control: center(510, 480),
         folder: { x: 0, y: h - 310, w: 480, h: 310 },
-        clock: { x: Math.round(left * 0.4), y: Math.round(h * 0.39), w: side, h: side - 5 },
+        clock: { x: w - side, y: 0, w: side, h: side - 5 },
         pet: { x: w - side, y: Math.round(h * 0.525), w: side, h: side },
-        stage: { x: left, y: top, w: stageWidth, h: bottom - top - speechHeight - 10 },
-        speech: { x: left, y: bottom - speechHeight, w: stageWidth, h: speechHeight },
-        portrait: { x: w - side - 4, y: 4, w: side, h: side + 7 },
+        stage: { x: left, y: top, w: w - left - right, h: bottom - top },
+        speech: {
+            x: speechLeft,
+            y: h - speechHeight,
+            w: speechRight - speechLeft,
+            h: speechHeight,
+        },
+        portrait: { x: 0, y: Math.round(h * 0.42), w: side, h: side + 7 },
         sheet: { ...sheet, x: Math.max(8, sheet.x - 65) + offset, y: sheet.y + offset },
     };
 }

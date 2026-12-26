@@ -1,6 +1,6 @@
 import { computed, reactive, ref, watch } from "vue";
 import type { PanelView } from "../../../composables/panel.ts";
-import type { App, WindowKind } from "./windows.ts";
+import type { App, WindowKind, WindowLayout } from "./windows.ts";
 
 export const programs = [
     { app: "folder", title: "角色文件夹", icon: "folder" },
@@ -10,7 +10,13 @@ export const programs = [
     { app: "pet", title: "小眠", icon: "stars" },
     { app: "control", title: "设置", icon: "settings" },
 ] as const;
-type WindowItem = { app: App; title: string; icon: string; actor?: string; hidden: boolean };
+type Program = { app: App; title: string; icon: string; actor?: string };
+type WindowItem = Program & {
+    hidden: boolean;
+    index: number;
+    layout: WindowLayout;
+    speech: WindowLayout;
+};
 export function useWindows({ viewer, names }: Pick<PanelView, "viewer" | "names">) {
     let minimized: WindowItem[] = [];
     const windows = ref<WindowItem[]>([]);
@@ -25,7 +31,13 @@ export function useWindows({ viewer, names }: Pick<PanelView, "viewer" | "names"
                 : [{ item, kind: item.app, title: item.title }],
         ),
     );
+    // 锁定时关闭窗口只卸载内容，保留层级和几何信息，直到解锁。
     const order = ref<WindowItem[]>([]);
+    const locked = ref(false);
+    function toggleLock() {
+        locked.value = !locked.value;
+        if (!locked.value) order.value = order.value.filter((w) => windows.value.includes(w));
+    }
     const top = computed(() =>
         order.value
             .slice()
@@ -35,34 +47,39 @@ export function useWindows({ viewer, names }: Pick<PanelView, "viewer" | "names"
 
     function front(item: WindowItem) {
         item.hidden = false;
-        if (order.value.at(-1) !== item)
+        if (!locked.value && order.value.at(-1) !== item)
             order.value = [...order.value.filter((w) => w !== item), item];
     }
-    function open(program: Omit<WindowItem, "hidden">) {
-        let item = windows.value.find((w) => w.app === program.app && w.actor === program.actor);
+    const actors = computed(() => windows.value.filter((w) => w.app === "sheet"));
+    function open(program: Program) {
+        let item = order.value.find((w) => w.app === program.app && w.actor === program.actor);
         if (!item) {
-            item = reactive({ ...program, hidden: false });
-            windows.value.push(item);
+            item = reactive({
+                ...program,
+                hidden: false,
+                index: actors.value.length,
+                layout: {},
+                speech: {},
+            });
+            order.value.push(item);
         }
+        if (!windows.value.includes(item)) windows.value.push(item);
         front(item);
     }
-    function remove(item: WindowItem) {
+    function remove(item: WindowItem, forget = false) {
         minimized = minimized.filter((w) => w !== item);
-        order.value = order.value.filter((w) => w !== item);
+        item.hidden = true;
+        if (!locked.value || forget) order.value = order.value.filter((w) => w !== item);
         windows.value = windows.value.filter((w) => w !== item);
     }
-    for (const app of ["clock", "pet", "folder", "stage", "portrait"])
-        open({ ...programs.find((p) => p.app === app)! });
-    // 任务栏保留启动顺序，梦钟叠在演出上方。
-    front(windows.value[0]);
-    const actors = computed(() => windows.value.filter((w) => w.app === "sheet"));
+    for (const app of ["clock", "stage", "portrait"]) open(programs.find((p) => p.app === app)!);
     function openActor(actor: string) {
         if (names.value.includes(actor))
             open({ app: "sheet", title: actor + " · 潮汐检定", actor, icon: "book" });
     }
     watch([viewer, names], ([who, list], [previous]) => {
-        for (const item of actors.value)
-            if (who !== previous || !list.includes(item.actor!)) remove(item);
+        for (const item of order.value)
+            if (item.actor && (who !== previous || !list.includes(item.actor))) remove(item, true);
     });
     function desktop() {
         const shown = windows.value.filter((w) => !w.hidden);
@@ -74,5 +91,18 @@ export function useWindows({ viewer, names }: Pick<PanelView, "viewer" | "names"
             minimized = [];
         }
     }
-    return { windows, panes, order, top, actors, open, front, remove, openActor, desktop };
+    return {
+        locked,
+        toggleLock,
+        windows,
+        panes,
+        order,
+        top,
+        actors,
+        open,
+        front,
+        remove,
+        openActor,
+        desktop,
+    };
 }

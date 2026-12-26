@@ -35,8 +35,20 @@ const observer = new ResizeObserver(([{ contentRect }]) => {
 });
 onMounted(() => observer.observe(stage.value!));
 onBeforeUnmount(() => observer.disconnect());
-const { windows, panes, order, top, actors, open, front, remove, openActor, desktop } =
-    useWindows(view);
+const {
+    locked,
+    toggleLock,
+    windows,
+    panes,
+    order,
+    top,
+    actors,
+    open,
+    front,
+    remove,
+    openActor,
+    desktop,
+} = useWindows(view);
 const { target, confirmed, enter } = useInfiltrationGate(view, flagged, openActor);
 const shortcuts = computed(() => programs.filter((p) => p.app !== "control" || gm.value));
 async function launch(program: (typeof programs)[number]) {
@@ -94,7 +106,9 @@ function closeControl() {
                 :app="kind"
                 :title="item.app === 'control' && dirty ? '设置 *' : title"
                 :area="area"
-                :index="actors.indexOf(item)"
+                :index="item.index"
+                :locked="locked"
+                :layout="kind === 'speech' ? item.speech : item.layout"
                 :layer="order.indexOf(item) + 1"
                 @front="front(item)"
                 @hide="item.hidden = true"
@@ -179,9 +193,11 @@ function closeControl() {
                 <button
                     v-for="item in windows"
                     :key="item.app + ':' + (item.actor ?? '')"
-                    :aria-pressed="top === item"
+                    :aria-pressed="locked ? !item.hidden : top === item"
                     :title="item.title"
-                    @click="top === item ? (item.hidden = true) : front(item)"
+                    @click="
+                        (locked ? !item.hidden : top === item) ? (item.hidden = true) : front(item)
+                    "
                 >
                     <Icon :icon="item.icon" /><span
                         >{{ item.actor || item.title
@@ -189,6 +205,25 @@ function closeControl() {
                     >
                 </button>
             </div>
+            <button
+                class="layout-lock"
+                :aria-pressed="locked"
+                :title="locked ? '解锁布局' : '锁定布局'"
+                @click="toggleLock"
+            >
+                <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                    shape-rendering="crispEdges"
+                    aria-hidden="true"
+                >
+                    <path v-if="locked" d="M5 9V4h2V2h6v2h2v5h-2V4H7v5z" />
+                    <path v-else d="M5 9V4h2V2h6v2h2v2h-2V4H7v5z" />
+                    <path fill-rule="evenodd" d="M3 8h14v10H3zM9 11h2v4H9z" />
+                </svg>
+            </button>
             <time><Icon icon="clock" />{{ time.toTimeString().slice(0, 5) }}</time>
         </div>
         <dialog ref="confirmClose" class="win confirm" aria-label="关闭控制面板">

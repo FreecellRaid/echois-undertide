@@ -124,7 +124,7 @@ footer {
     margin-left: auto;
 }
 .desktop .bar button:active,
-.tasks button[aria-pressed="true"],
+.task button[aria-pressed="true"],
 .task button:active,
 .win .journal-actions button:active {
     box-shadow: var(--well);
@@ -171,6 +171,9 @@ footer span:first-child {
 time {
     height: 100%;
     padding: 0 12px;
+}
+.task > .layout-lock {
+    padding: 0 7px;
 }
 time {
     font: var(--dream-size) var(--serif);

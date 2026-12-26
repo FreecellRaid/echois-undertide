@@ -1,16 +1,26 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import { defaults, drag, fit, type WindowKind, type Area, type Box } from "./windows.ts";
+import { computed, toRef } from "vue";
+import {
+    defaults,
+    drag,
+    fit,
+    type WindowKind,
+    type WindowLayout,
+    type Area,
+    type Box,
+} from "./windows.ts";
 const props = defineProps<{
     app: WindowKind;
     area: Area;
+    locked: boolean;
+    layout: WindowLayout;
     title: string;
     layer: number;
     index?: number;
 }>();
 const emit = defineEmits(["front", "hide", "close"]);
-const custom = ref<Box>();
-const full = ref(false);
+const custom = toRef(props.layout, "custom");
+const full = toRef(props.layout, "full");
 const box = computed(() =>
     full.value
         ? { ...props.area, x: 0, y: 0 }
@@ -28,14 +38,20 @@ const style = computed(() => {
 });
 let gesture: { id: number; x: number; y: number; box: Box; edge: string } | undefined;
 function start(e: PointerEvent, edge = "") {
-    if (!e.isPrimary || e.button !== 0 || full.value || (e.target as Element).closest("button"))
+    if (
+        props.locked ||
+        !e.isPrimary ||
+        e.button !== 0 ||
+        full.value ||
+        (e.target as Element).closest("button")
+    )
         return;
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     gesture = { id: e.pointerId, x: e.clientX, y: e.clientY, box: box.value, edge };
 }
 function move(e: PointerEvent) {
     const g = gesture;
-    if (g && g.id === e.pointerId)
+    if (!props.locked && g && g.id === e.pointerId)
         custom.value = drag(g.box, props.area, props.app, g.edge, e.clientX - g.x, e.clientY - g.y);
 }
 function reset() {
@@ -54,13 +70,23 @@ function reset() {
         @pointermove="move"
         @lostpointercapture="gesture = undefined"
     >
-        <div class="bar" @pointerdown="start($event)" @dblclick.self="full = !full">
+        <div
+            class="bar"
+            :class="{ locked }"
+            @pointerdown="start($event)"
+            @dblclick.self="!locked && (full = !full)"
+        >
             <slot name="icon" /><span>{{ title }}</span
             ><small><slot name="file" /></small>
             <button :title="'最小化' + title" @click="emit('hide')">
                 <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 9h8v2H1z" /></svg>
             </button>
-            <button class="maximize" :title="full ? '还原' : '最大化'" @click="full = !full">
+            <button
+                class="maximize"
+                :disabled="locked"
+                :title="full ? '还原' : '最大化'"
+                @click="full = !full"
+            >
                 <svg viewBox="0 0 12 12" aria-hidden="true">
                     <path
                         v-if="full"
@@ -79,7 +105,7 @@ function reset() {
             </button>
         </div>
         <slot />
-        <template v-if="!full"
+        <template v-if="!full && !locked"
             ><i
                 v-for="edge in ['n', 'e', 's', 'w', 'ne', 'nw', 'se', 'sw']"
                 :key="edge"
@@ -122,6 +148,14 @@ function reset() {
     user-select: none;
     touch-action: none;
     white-space: nowrap;
+}
+.bar.locked {
+    cursor: default;
+    touch-action: auto;
+}
+.bar button:disabled {
+    opacity: 0.5;
+    cursor: default;
 }
 .edge {
     position: absolute;
