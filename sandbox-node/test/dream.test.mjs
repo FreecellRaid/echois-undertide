@@ -147,6 +147,15 @@ test('演出使用显示名，只有首位角色发言且有字幕时点亮立�
     await nextTick();
     assert.equal(feed.speaking.value, false);
     assert.equal(feed.author.value, '');
+    assert.equal(feed.calling.value, false);
+    for (const fn of callbacks.get('当前.角色.1')) fn('');
+    await nextTick();
+    assert.equal(feed.calling.value, true);
+    assert.equal(feed.portrait.value, '');
+    for (const fn of callbacks.get('当前.角色.1')) fn('甲');
+    await new Promise(setImmediate);
+    assert.equal(feed.calling.value, false);
+    assert.equal(feed.portrait.value, '旅人');
     scope.stop();
     assert.ok([...callbacks.values()].every((subs) => !subs.size));
 });

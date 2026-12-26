@@ -5,7 +5,7 @@ import type { App } from "./windows.ts";
 export const programs = [
     { app: "folder", title: "角色文件夹", icon: "folder" },
     { app: "stage", title: "演出", icon: "monitor" },
-    { app: "portrait", title: "角色立绘", icon: "portrait" },
+    { app: "portrait", title: "角色", icon: "portrait" },
     { app: "clock", title: "梦的指针", icon: "clock" },
     { app: "pet", title: "小眠", icon: "stars" },
     { app: "control", title: "设置", icon: "settings" },

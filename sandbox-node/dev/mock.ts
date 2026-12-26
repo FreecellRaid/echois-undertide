@@ -64,8 +64,16 @@ export function installMock() {
         all: [...fixture.players, ...fixture.npcs],
     };
     const cards = clone(fixture.cards);
+    const params = new URLSearchParams(location.search);
+    const portrait = import.meta.env.MODE === "dream" ? params.get("portrait") : null;
+    if (portrait === "empty" || portrait === "alias") {
+        for (const card of Object.values(cards)) {
+            for (const mood of card.心境表) if (mood.状态 === "湿格") mood.状态 = "正常";
+        }
+        cards["阿遥"].显示名称 = "旅人";
+    }
     if (import.meta.env.MODE === "dream") {
-        const actor = new URLSearchParams(location.search).get("infiltration");
+        const actor = params.get("infiltration");
         if (actor && fixture.players.includes(actor)) {
             for (const mood of cards[actor].心境表.slice(0, 3)) mood.状态 = "湿格";
         }
@@ -74,7 +82,7 @@ export function installMock() {
         当前: {
             观看者: fixture.me,
             发言者: "阿遥",
-            角色: ["阿遥"],
+            角色: portrait === "empty" ? [] : ["阿遥"],
             场景名: "潮声站台",
             消息: "你听见了吗？末班车正从海底开过来。",
         },

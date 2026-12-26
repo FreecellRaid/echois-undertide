@@ -4,7 +4,7 @@ import type { useBroadcast } from "./broadcast.ts";
 import Sky from "../shell/Sky.vue";
 const preview = import.meta.env.DEV;
 const props = defineProps<{ feed: ReturnType<typeof useBroadcast>; portraitOnly: boolean }>();
-const { portrait, author, text, scene, image, speaking } = props.feed;
+const { portrait, calling, author, text, scene, image, speaking } = props.feed;
 const failed = ref(false);
 watch(image, () => (failed.value = false));
 </script>
@@ -17,8 +17,30 @@ watch(image, () => (failed.value = false));
             alt="本地示例立绘"
         />
         <character v-else-if="portrait" :key="portrait" :name="portrait" mode="full"></character>
-        <span v-else>等待第一位角色登场</span>
-        <b v-if="portrait">{{ speaking ? "●" : "○" }} {{ portrait }}</b>
+        <div v-else-if="calling" class="calling" role="status">
+            <svg viewBox="0 0 48 48" shape-rendering="crispEdges" aria-hidden="true">
+                <path
+                    class="pulse"
+                    d="M16 1h16v2h5v3h5v5h3v5h2v16h-2v5h-3v5h-5v3h-5v2H16v-2h-5v-3H6v-5H3v-5H1V16h2v-5h3V6h5V3h5z"
+                />
+                <path
+                    fill="#261c61"
+                    d="M18 6h12v2h5v3h3v4h3v5h1v10h-2v5h-3v3h-4v3H15v-3h-4v-3H8v-5H6V18h2v-4h3v-4h4V8h3z"
+                />
+                <path
+                    fill="#91f4ee"
+                    d="M18 6h12v2h5v3h3v4h2v5h1v8h-2v5h-3v3h-4v2H16v-2h-4v-3H9v-5H7V18h2v-4h3v-4h4V8h2z"
+                />
+                <path
+                    fill="#284376"
+                    d="M15 13h5v2h1v3h1v2h-2v2h-1v2h2v2h2v1h2v-2h2v-2h3v1h3v2h1v4h-2v2h-6v-1h-4v-2h-3v-2h-2v-3h-2v-4h-1v-5h1z"
+                />
+                <path fill="#284376" d="M25 13h4v1h2v2h2v5h-2v-4h-2v-2h-4zm0 4h3v1h1v3h-2v-2h-2z" />
+            </svg>
+            <span>呼叫中<span class="dots" aria-hidden="true">...</span></span>
+        </div>
+        <span v-else role="status">正在连接…</span>
+        <b v-if="portrait" :title="portrait">{{ portrait }}</b>
     </div>
     <div v-else class="theatre">
         <img v-if="image && !failed" :src="image" alt="" @error="failed = true" />
@@ -78,7 +100,66 @@ strong,
     padding: 6px 12px;
 }
 .portrait b {
-    bottom: 10px;
+    left: 8px;
+    top: 8px;
+    max-width: calc(100% - 16px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 3px 8px;
+}
+.portrait b::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 6px;
+    border: 1px solid currentColor;
+}
+.speaking b::before {
+    background: currentColor;
+}
+.calling {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    text-shadow: 2px 2px #392774;
+    letter-spacing: 2px;
+}
+.calling svg {
+    width: clamp(68px, 12vh, 112px);
+}
+.pulse {
+    fill: none;
+    stroke: #c4ffff;
+    transform-origin: center;
+    animation: ring 1.8s steps(5) infinite;
+}
+.dots {
+    position: absolute;
+    overflow: hidden;
+    width: 2em;
+    text-align: left;
+    animation: dial 1.6s steps(4) infinite;
+}
+@keyframes ring {
+    from {
+        transform: scale(0.8);
+    }
+    to {
+        opacity: 0;
+    }
+}
+@keyframes dial {
+    from {
+        width: 0;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .pulse,
+    .dots {
+        animation: none;
+    }
 }
 .speaking b {
     color: #fff5a5;

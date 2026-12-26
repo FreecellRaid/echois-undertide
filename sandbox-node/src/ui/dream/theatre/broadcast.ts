@@ -46,6 +46,7 @@ export function useBroadcast(host: EIApi, viewer: Ref<string>) {
             key.value.trim() && !/[.\n\r]/.test(key.value) ? path(key.value, "显示名称") : "",
         );
     }
+    const calling = computed(() => !role.value.trim());
     const portrait = display(role);
     const author = display(speaker);
     const scene = field(() => "当前.场景名");
@@ -53,5 +54,5 @@ export function useBroadcast(host: EIApi, viewer: Ref<string>) {
     const speaking = computed(
         () => !!text.value.trim() && !!role.value && speaker.value === role.value,
     );
-    return { portrait, author, text, scene, image, speaking };
+    return { portrait, calling, author, text, scene, image, speaking };
 }
