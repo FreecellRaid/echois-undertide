@@ -1,0 +1,106 @@
+.control .bar {
+    background: linear-gradient(100deg, #42338e, #9682ee);
+}
+.desktop .roster {
+    display: flex;
+    flex: none;
+    gap: 6px;
+    padding: 9px 6px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    --actor-width: 62px;
+    --portrait-width: 34px;
+    --portrait-height: 34px;
+    box-shadow: var(--well);
+    background: var(--sheet);
+    margin: 6px 6px 0;
+}
+.roster .face,
+.roster .plus {
+    flex: none;
+}
+.roster .actor-name {
+    max-width: 100%;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+}
+.control .settings {
+    padding: 8px;
+    gap: 6px;
+}
+.control .settings header > div:first-child {
+    display: none;
+}
+.control .settings .fields {
+    min-height: 92px;
+}
+/* 角色选择列表和控制面板下拉菜单共用桌面控件。 */
+.desktop .picker .search input,
+.desktop .picker .search button,
+.desktop .menu {
+    border: none;
+    border-radius: 0;
+    box-shadow: var(--well);
+    background: #fffdff;
+    padding: 6px 9px;
+    font: 14px/1.5 var(--serif);
+}
+.desktop .picker .search button {
+    box-shadow: var(--raised);
+    padding: 5px 0;
+    background: var(--paper);
+}
+.desktop .menu {
+    padding: 4px;
+}
+.desktop #layers .menu {
+    box-shadow:
+        var(--well),
+        3px 3px #372b6980;
+}
+.desktop .menu .option {
+    padding: 5px 8px;
+    min-height: 31px;
+}
+.desktop .menu .option small {
+    font: 12px Silkscreen;
+    color: inherit;
+}
+.desktop .menu .option:has(small) .tick {
+    order: -1;
+    margin: 0;
+    width: 17px;
+    height: 17px;
+    line-height: 17px;
+    text-align: center;
+    box-shadow: var(--well);
+    background: white;
+    color: #402899;
+    font-weight: bold;
+}
+.desktop .menu .option:not(:has(small)) {
+    background: #ede9ff;
+    color: #433395;
+}
+.desktop .menu .option:not(:has(small))::before {
+    content: "▸";
+    width: 17px;
+    text-align: center;
+}
+.desktop .menu .option[aria-selected="true"] {
+    background: #dfe4ff;
+    color: #322390;
+}
+.desktop .menu .option:is([data-highlighted], :hover) {
+    background: #4941ad;
+    color: white;
+    outline: 1px dotted white;
+    outline-offset: -2px;
+}
+.desktop .menu .done {
+    width: 100%;
+    padding: 5px;
+    box-shadow: var(--raised);
+    background: var(--paper);
+}

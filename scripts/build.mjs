@@ -71,6 +71,7 @@ withStage((stage) => {
             );
             run("echois", "frame", "build", root + "/vite/index.html", "--out", file);
             tests.add("sandbox-node/test/panel.test.mjs");
+            if (dream) tests.add("sandbox-node/test/dream.test.mjs");
             if (abyss) tests.add("sandbox-node/test/abyss.test.mjs");
         }
         run("echois", group, "lint", dream ? file : root);

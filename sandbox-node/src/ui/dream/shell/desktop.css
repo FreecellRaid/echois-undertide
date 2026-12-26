@@ -1,0 +1,291 @@
+:root,
+:root:not([data-theme]) .dream {
+    color-scheme: light;
+    --serif: var(--pixel, "PingFang SC"), sans-serif;
+    --paper: #e2def6;
+    --sheet: #fffaff;
+    --ink: #27214b;
+    --muted: #514875;
+    --rule: #998ebc;
+    --gold: #ffaed6;
+    --accent: #4c3bb5;
+    --accent-ink: #241d57;
+    --alert: #aa1954;
+    --raised:
+        inset 2px 2px white, inset -2px -2px #736699, inset 3px 3px #ebeaff, inset -3px -3px #b4aace;
+    --well: inset 2px 2px #8579a6, inset -2px -2px white, inset 3px 3px #c6c0db;
+}
+html,
+body,
+#app {
+    height: 100%;
+    overflow: hidden;
+}
+.desktop {
+    height: 100%;
+    position: relative;
+    display: grid;
+    grid-template: minmax(0, 1fr) 44px / minmax(0, 1fr);
+    font: 14px/1.5 var(--serif);
+    isolation: isolate;
+}
+.desktop > .sky {
+    z-index: -1;
+}
+.brand {
+    position: absolute;
+    top: 3%;
+    left: 9%;
+    color: white;
+    text-shadow: 2px 2px #493687;
+}
+.brand button {
+    font: clamp(20px, 3vw, 40px) Silkscreen;
+    text-shadow: inherit;
+}
+.brand button:hover:enabled {
+    color: #fffecd;
+}
+.brand span {
+    color: #ffdbf1;
+}
+.brand small {
+    color: white;
+    letter-spacing: 0.5em;
+    margin-left: 14px;
+}
+.brand svg {
+    width: 1.2em;
+    height: 1.2em;
+}
+.desktop nav {
+    position: absolute;
+    inset: 0 auto 44px 0;
+    width: 96px;
+    display: flex;
+    min-height: 0;
+    justify-content: center;
+}
+.windows {
+    overflow: clip;
+    position: relative;
+    isolation: isolate;
+    pointer-events: none;
+    min-width: 0;
+    min-height: 0;
+}
+.windows > .win {
+    position: absolute;
+}
+.pet .bar {
+    background: linear-gradient(90deg, #ac337e, #fd94bd);
+}
+.stage .bar {
+    background: linear-gradient(90deg, #235785, #63cabf);
+}
+.win {
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 4px;
+    background: var(--paper);
+    box-shadow:
+        var(--raised),
+        0 0 0 1px #322954,
+        5px 6px #33266955;
+}
+dialog.win:not([open]) {
+    display: none;
+}
+dialog.win {
+    max-width: 85vw;
+    color: var(--ink);
+}
+dialog.win pre {
+    overflow: auto;
+    max-height: 50vh;
+    padding: 10px;
+}
+.bar,
+.address,
+.task,
+.task button,
+time,
+footer {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.bar {
+    background: linear-gradient(100deg, #322293, #7067e5 55%, #91d5fc);
+    padding: 3px 4px 3px 7px;
+    color: #fff;
+    font-weight: bold;
+    min-height: 29px;
+    flex: none;
+}
+.diary .bar {
+    background: linear-gradient(100deg, #672699, #c567ce, #ffc1df);
+}
+.bar small {
+    font: 12px Silkscreen;
+    color: white;
+    opacity: 0.9;
+}
+.bar button,
+.task > button,
+.tasks button,
+.win .journal-actions button,
+.diary .switch button {
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: var(--raised);
+    border-radius: 0;
+    border: 0;
+}
+.bar button {
+    width: 22px;
+    height: 22px;
+    font: bold 16px monospace;
+}
+.bar button:first-of-type {
+    margin-left: auto;
+}
+.desktop .bar button:active,
+.tasks button[aria-pressed="true"],
+.task button:active,
+.win .journal-actions button:active {
+    box-shadow: var(--well);
+    background: #efeaff;
+}
+.address {
+    padding: 5px;
+    gap: 10px;
+}
+.address div {
+    background: white;
+    box-shadow: var(--well);
+    padding: 4px 8px;
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.address svg {
+    color: #5d51b4;
+}
+footer {
+    padding: 4px 0 0;
+    gap: 2px;
+    font-size: 13px;
+}
+footer span,
+time {
+    box-shadow: var(--well);
+    padding: 3px 9px;
+}
+footer span:first-child {
+    flex: 1;
+}
+.task {
+    grid-column: 1/-1;
+    background: var(--paper);
+    border-top: 2px solid white;
+    padding: 4px;
+    z-index: 1;
+}
+.task > button,
+.tasks button,
+time {
+    height: 100%;
+    padding: 0 12px;
+}
+time {
+    font: 13px Silkscreen;
+}
+@media (max-height: 654px) {
+    .brand {
+        display: none;
+    }
+}
+.desktop nav {
+    flex-direction: column;
+    justify-content: start;
+    align-items: center;
+    gap: 14px;
+    padding-top: 20px;
+    overflow: auto;
+    scrollbar-width: none;
+}
+.desktop nav button {
+    width: 86px;
+    display: grid;
+    justify-items: center;
+    gap: 5px;
+    color: white;
+    text-shadow: 1px 1px #342960;
+}
+.desktop nav button:hover span,
+.desktop nav button:focus span {
+    background: #42359a;
+    outline: 1px dotted white;
+}
+.desktop nav span {
+    background: #38266f91;
+    padding: 1px 5px;
+}
+.shortcut {
+    width: 44px;
+    height: 44px;
+    filter: drop-shadow(2px 3px #34246788);
+}
+.tasks {
+    display: flex;
+    align-items: stretch;
+    gap: 4px;
+    flex: 1;
+    min-width: 0;
+    overflow: auto;
+    scrollbar-width: none;
+    height: 100%;
+}
+.tasks button {
+    flex: 0 1 145px;
+    min-width: 50px;
+    padding: 0 10px;
+    white-space: nowrap;
+}
+.tasks span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+@media (max-width: 760px) {
+    time,
+    .brand,
+    .bar small {
+        display: none;
+    }
+    .desktop nav {
+        width: 75px;
+    }
+    .tasks button {
+        min-width: 40px;
+        padding: 0 5px;
+    }
+}
+.confirm p {
+    padding: 18px;
+}
+.confirm div:last-child {
+    display: flex;
+    gap: 6px;
+    padding: 6px;
+}
+.confirm button {
+    padding: 4px 16px;
+    box-shadow: var(--raised);
+}
+.confirm button:active {
+    box-shadow: var(--well);
+}

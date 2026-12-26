@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import type { useBroadcast } from "./broadcast.ts";
-import Sky from "./Sky.vue";
+import Sky from "../shell/Sky.vue";
 const preview = import.meta.env.DEV;
 const props = defineProps<{ feed: ReturnType<typeof useBroadcast>; portraitOnly: boolean }>();
 const { portrait, author, text, scene, image, speaking } = props.feed;
@@ -13,7 +13,7 @@ watch(image, () => (failed.value = false));
         <img
             v-if="portrait && preview"
             class="sample"
-            src="../../../dev/dream-portrait.svg"
+            src="../../../../dev/dream-portrait.svg"
             alt="本地示例立绘"
         />
         <character v-else-if="portrait" :key="portrait" :name="portrait" mode="full"></character>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Icon from "../card/components/Solar.vue";
+import Icon from "../../card/components/Solar.vue";
 defineProps<{ app: string; icon: string }>();
 </script>
 <template>

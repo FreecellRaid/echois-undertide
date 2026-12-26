@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import NumberInput from "../shared/NumberInput.vue";
-import { usePanelView } from "../../composables/panel.ts";
+import NumberInput from "../../shared/NumberInput.vue";
+import { usePanelView } from "../../../composables/panel.ts";
 const { gm, busy, progress, changeProgress } = usePanelView();
 const tick = computed(() => progress.value.dreamPointer);
 const phase = computed(

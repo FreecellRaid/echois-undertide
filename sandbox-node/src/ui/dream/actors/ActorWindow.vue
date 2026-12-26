@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import JournalPanel from "../card/journal/JournalPanel.vue";
-import InfiltrationPanel from "../card/InfiltrationPanel.vue";
-import MoodCheck from "../card/MoodCheck.vue";
-import Icon from "../card/components/Solar.vue";
-import fields from "../../resources/fields.json" with { type: "json" };
-import labels from "../../resources/labels.json" with { type: "json" };
+import JournalPanel from "../../card/journal/JournalPanel.vue";
+import InfiltrationPanel from "../../card/InfiltrationPanel.vue";
+import MoodCheck from "../../card/MoodCheck.vue";
+import Icon from "../../card/components/Solar.vue";
+import fields from "../../../resources/fields.json" with { type: "json" };
+import labels from "../../../resources/labels.json" with { type: "json" };
 import { useActorWindow } from "./useActorWindow.ts";
 const props = defineProps<{ actor: string; live: boolean }>();
 const { card, canAct, name, retryNeeded, error } = useActorWindow(props.actor, () => props.live);

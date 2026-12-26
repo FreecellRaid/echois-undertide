@@ -4,9 +4,9 @@
 
 ## 快速开始
 
-在仓库根目录运行 `pnpm install --frozen-lockfile`，然后用 `pnpm dev:card` 或 `pnpm dev:abyss` 启动预览。
+在仓库根目录运行 `pnpm install --frozen-lockfile`，然后用 `pnpm dev:card`、`pnpm dev:abyss` 或 `pnpm dev:dream` 启动预览。
 
-两版预览默认进入 DK，地址加 `?view=pl` 可试用 PL。开发环境缺少宿主 EI 时才加载[本地模拟器](dev/mock.ts)，样例角色在 [dev/fixture.ts](dev/fixture.ts) 中调整。每个标签页的模拟数据独立，刷新后重置。
+三个布局默认进入 DK，地址加 `?view=pl` 可试用 PL。开发环境缺少宿主 EI 时才加载[本地模拟器](dev/mock.ts)，样例角色在 [dev/fixture.ts](dev/fixture.ts) 中调整。每个标签页的模拟数据独立，刷新后重置。
 
 ### 梦境 98
 
@@ -17,7 +17,7 @@
 - **角色文件夹** 列出可见角色。单击头像打开该角色的检定窗口，重复打开会置顶同一个窗口。心境、检定、碎片和渗透共用一个窗口。每个角色独立保留选择、骰数修正和输入草稿，最小化保留，关闭后清除。PL 只能操作自己，DK 按窗口对应的角色代骰。切换观看者或撤回可见权限会关闭失效窗口。
 - **设置** 仅 DK 可用，独立增删角色和配置可见范围。最小化保留草稿，有修改时关闭会询问是否保存。
 - **梦的指针** 按试玩版印刷第 65–68 页显示涟漪（0–2）、退潮（3–5）、倒灌（6–8）、沉没（9 以上）。表盘约定从午夜起每格一小时，24 格循环显示，阶段用原始格数计算。时间仅供展示，DK 可修改指针，PL 只读。
-- **演出与角色立绘** 共享[场景与发言订阅](src/ui/dream/broadcast.ts)。演出读取当前场景图、场景名、发言者显示名和字幕，场景图为空或加载失败时显示像素海面。立绘取 `当前.角色.1` 的显示名称，用 `<character mode="full">` 展示。该角色发言且字幕非空时提亮，空位显示等待提示。本地预览使用示例立绘与字幕。演出美术可在 [Theatre.vue](src/ui/dream/Theatre.vue) 更换。
+- **演出与角色立绘** 共享[场景与发言订阅](src/ui/dream/theatre/broadcast.ts)。演出读取当前场景图、场景名、发言者显示名和字幕，场景图为空或加载失败时显示像素海面。立绘取 `当前.角色.1` 的显示名称，用 `<character mode="full">` 展示。该角色发言且字幕非空时提亮，空位显示等待提示。本地预览使用示例立绘与字幕。演出美术可在 [Theatre.vue](src/ui/dream/theatre/Theatre.vue) 更换。
 - **小眠** 可投喂、抚摸、睡觉和唤醒。窗口和宠物状态只在本次页面保留。
 
 32 路订阅中，基础面板预留 8 路，演出与立绘预留 7 路，前四个角色窗口最多使用 12 路，文件夹中其他角色的渗透提示最多使用 4 路。超额角色每 6 秒刷新。房间验收需核对同时代骰、撤权、切换场景、假名、第一立绘位空缺和连续发言。
@@ -35,12 +35,13 @@
 
 ## 构建与发布
 
-以下命令在仓库根目录执行。两版都运行共用面板测试，深海手记另跑场景测试。用 `pnpm verify:frames` 一起构建三个布局，共享类型检查和面板测试。涉及指令结算时用 `pnpm test` 联测。
+以下命令在仓库根目录执行。三个布局都运行共用面板测试。深海手记另跑场景测试，梦境 98 另跑[桌面测试](test/dream.test.mjs)。用 `pnpm verify:frames` 一起构建三个布局，共享类型检查和面板测试。涉及指令结算时用 `pnpm test` 联测。
 
 | 版本                          | 构建并检查         | 最终产物          | 构建并发布        |
 | ----------------------------- | ------------------ | ----------------- | ----------------- |
 | [简版](echois.json)           | `pnpm build:card`  | `dist/card.html`  | `pnpm push:card`  |
 | [深海手记](abyss/echois.json) | `pnpm build:abyss` | `dist/abyss.html` | `pnpm push:abyss` |
+| [梦境 98](#梦境-98)           | `pnpm build:dream` | `dist/dream.html` | 未绑定，仅本地    |
 
 Vite 在根目录 `dist/.build/` 的临时项目中内联 CSS，官方 CLI 通过 `frame build --out` 内联 JS。验证通过后单文件移入根目录 `dist/`。发布时按原作品配置将该单文件放入临时项目的 `build/index.html`。使用表中的发布命令会重新构建对应版本。两版绑定独立，发布作品不会迁移已有沙盒的局部变量。
 
@@ -128,38 +129,55 @@ PL 可登记自己的碎片。本人或 DK 可直接结算渗透。玩家需要�
 
 编辑 [config.ts](src/ui/abyss/config.ts) 中对应的参数，运行 `pnpm run dev:abyss` 预览。深海手记在 16:9 至 4:3 间保持设计宽度 1600，高度从 900 连续扩展至 1200。窄于 4:3 时等比居中。宽于 16:9 时保持主画面居中，海水、动态水纹和左侧裂痕延伸到屏幕左边缘，头像栏与设置按钮最多向左移动 150 个设计像素。立绘和鱼群跟随画面中线，成长气泡下移新增高度的 20%，沉底轨迹和进度条贴近底边。基准场景中心为 (560, 450)，对应整页 (`sceneLeft + 560`, 450)。调整 `sceneLeft` 可整体平移场景，向右、向下为正。周期单位为秒。参数只影响美术版，随代码一起发布。渗透对话文本由 [labels.json](src/resources/labels.json) 提供。
 
-| 效果               | 配置项                 | 示例                                                    |
-| ------------------ | ---------------------- | ------------------------------------------------------- |
-| 人物放大、下移     | `portraitConfig`       | `scale` 改为 1.1，`offsetY` 改为 15，仍叠加角色立绘配置 |
-| 心境鱼大小一致     | `fishConfig`           | `scale` 改为 [0.8, 0.8]                                 |
-| 环绕更扁、更慢     | `orbit`                | `radiusY` 改为 110，`period` 改为 150                   |
-| 沉底鱼更靠近底部   | `bottomTrack`          | 增大 `centerY`，留出转弯半径、起伏幅度和鱼身的空间      |
+| 效果               | 配置项                 | 示例                                                                                     |
+| ------------------ | ---------------------- | ---------------------------------------------------------------------------------------- |
+| 人物放大、下移     | `portraitConfig`       | `scale` 改为 1.1，`offsetY` 改为 15，仍叠加角色立绘配置                                  |
+| 心境鱼大小一致     | `fishConfig`           | `scale` 改为 [0.8, 0.8]                                                                  |
+| 环绕更扁、更慢     | `orbit`                | `radiusY` 改为 110，`period` 改为 150                                                    |
+| 沉底鱼更靠近底部   | `bottomTrack`          | 增大 `centerY`，留出转弯半径、起伏幅度和鱼身的空间                                       |
 | 调整装饰小鱼       | `minnowConfig`         | `countPerGroup` 默认每个间隔随机 2–6 条，邻组错开。设为 `[1, 1]` 固定一条，`[0, 0]` 隐藏 |
-| 成长圈更宽         | `growthConfig`         | `rangeX` 改为 [125, 995]，`driftX` 改为 23              |
-| 调整潮湿气泡第二圈 | `growthConfig.wetWave` | `amplitude` 控制振幅，`frequency` 控制波峰数量          |
-| 收窄海域、加深海色 | `waterConfig`          | `taper` 改为 130，`falloff` 改为 1.8                    |
-| 调整裂痕           | `crackConfig`          | `sideExtension` 改为 30，`scale` 改为 1.2               |
-| 扩大照射角度       | `lightConfig`          | `maxTilt` 改为 55，`sourceOffsetX` 保持 0               |
-| 渗透对话位置       | `dreamConfig`          | `offsetY` 调整纵向位置，`fontSize` 调整字号             |
+| 成长圈更宽         | `growthConfig`         | `rangeX` 改为 [125, 995]，`driftX` 改为 23                                               |
+| 调整潮湿气泡第二圈 | `growthConfig.wetWave` | `amplitude` 控制振幅，`frequency` 控制波峰数量                                           |
+| 收窄海域、加深海色 | `waterConfig`          | `taper` 改为 130，`falloff` 改为 1.8                                                     |
+| 调整裂痕           | `crackConfig`          | `sideExtension` 改为 30，`scale` 改为 1.2                                                |
+| 扩大照射角度       | `lightConfig`          | `maxTilt` 改为 55，`sourceOffsetX` 保持 0                                                |
+| 渗透对话位置       | `dreamConfig`          | `offsetY` 调整纵向位置，`fontSize` 调整字号                                              |
 
 ## 源码导航
 
-`vite.config.mjs` 通过 `@layout` 选择 [简版](src/ui/card/CardLayout.vue) 或 [深海版](src/ui/abyss/AbyssLayout.vue)。根组件挂载时创建一次 [共享视图](src/composables/panel.ts)，两版通过 `usePanelView()` 访问角色、检定、碎片和渗透草稿。检定选择在本地更新，平台数据变化由 [订阅模块](src/platform/subscriptions.ts) 通知会话刷新。
+`vite.config.mjs` 通过 `@layout` 选择 [简版](src/ui/card/CardLayout.vue)、[深海版](src/ui/abyss/AbyssLayout.vue) 或 [梦境 98](src/ui/dream/Desktop.vue)。根组件挂载时创建一次 [共享视图](src/composables/panel.ts)，三个布局通过 `usePanelView()` 访问角色、检定、碎片和渗透草稿。检定选择在本地更新，平台数据变化由 [订阅模块](src/platform/subscriptions.ts) 通知会话刷新。
 
-| 改动目标                 | 文件                                                                                                                                                                                                                                             |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 入口、操作权限和选择列表 | [panel.ts](src/panel.ts) 组装两版共用的无头面板                                                                                                                                                                                                  |
-| 平台 I/O                 | [platform](src/platform/) 中 storage 处理房间字段和心境表，settings 管理设置与立绘，subscriptions 管理订阅，commands 负责聊天、心境和晾干指令                                                                                                    |
-| 数据模型                 | [models.ts](src/types/models.ts) 定义角色快照、心境、碎片、权限与立绘                                                                                                                                                                            |
-| 规则和操作               | [domain](src/domain/) 下 character、scope、mood、infiltration、fragments、progress 分别负责角色读取、权限、检定、渗透、碎片和进度                                                                                                                |
-| 会话与表单               | [composables](src/composables/) 中 useSession 管切角和刷新，useCheck 管本地选择，useInfiltration 管按角色隔离的草稿，useFragments 管编辑动作，useInfiltrationFlags 管角色栏渗透标记                                                              |
-| 文案与宿主协议           | [resources](src/resources/) 中 labels.json 是界面文案，messages.json 是操作反馈，fields.json 是平台和角色卡约定。修改文案时保留协议值                                                                                                            |
-| 简版                     | [card](src/ui/card/) 中 MoodCheck 展示心境，InfiltrationPanel 处理渗透，[settings](src/ui/card/settings/) 只管理角色范围与预览                                                                                                                   |
-| 深海手记                 | [abyss](src/ui/abyss/) 中 [settings](src/ui/abyss/settings/) 管理角色范围、立绘、本机画面及预览                                                                                                                                                  |
+| 改动目标                 | 文件                                                                                                                                                                                                                                                                      |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 入口、操作权限和选择列表 | [panel.ts](src/panel.ts) 组装三个布局共用的无头面板                                                                                                                                                                                                                       |
+| 平台 I/O                 | [platform](src/platform/) 中 storage 处理房间字段和心境表，settings 管理设置与立绘，subscriptions 管理订阅，commands 负责聊天、心境和晾干指令                                                                                                                             |
+| 数据模型                 | [models.ts](src/types/models.ts) 定义角色快照、心境、碎片、权限与立绘                                                                                                                                                                                                     |
+| 规则和操作               | [domain](src/domain/) 下 character、scope、mood、infiltration、fragments、progress 分别负责角色读取、权限、检定、渗透、碎片和进度                                                                                                                                         |
+| 会话与表单               | [composables](src/composables/) 中 useSession 管切角和刷新，useCheck 管本地选择，useInfiltration 管按角色隔离的草稿，useFragments 管编辑动作，useInfiltrationFlags 管角色栏渗透标记                                                                                       |
+| 文案与宿主协议           | [resources](src/resources/) 中 labels.json 是界面文案，messages.json 是操作反馈，fields.json 是平台和角色卡约定。修改文案时保留协议值                                                                                                                                     |
+| 简版                     | [card](src/ui/card/) 中 MoodCheck 展示心境，InfiltrationPanel 处理渗透，[settings](src/ui/card/settings/) 只管理角色范围与预览                                                                                                                                            |
+| 深海手记                 | [abyss](src/ui/abyss/) 中 [settings](src/ui/abyss/settings/) 管理角色范围、立绘、本机画面及预览                                                                                                                                                                           |
 | 画面和动画               | [config.ts](src/ui/abyss/config.ts) 配置参数。[scene](src/ui/abyss/scene/) 中 SeaStage 组合立绘、裂痕、气泡和鱼群，useOcean 管帧循环，geometry 管几何，ocean 缓存底图并绘制光束和鱼群，refraction 计算横条折射，waterMotion 负责低分辨率水纹和掉帧检测，useLight 处理输入 |
-| 渗透与底部进度           | [infiltration](src/ui/abyss/infiltration/) 中 DreamStage 和 TideMeter                                                                                                                                                                            |
+| 渗透与底部进度           | [infiltration](src/ui/abyss/infiltration/) 中 DreamStage 和 TideMeter                                                                                                                                                                                                     |
 
-### 两版组件目录
+### 梦境 98 源码
+
+[Desktop.vue](src/ui/dream/Desktop.vue) 是布局入口，负责装配应用、连接共享面板和处理设置关闭确认。新增应用时，在 `shell/windows.ts` 定义窗口类型和默认尺寸，在 `shell/useWindows.ts` 注册快捷方式，再接入入口模板和图标。
+
+| 修改目标   | 文件与职责                                                                                                                                                                                                                 |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 桌面与窗口 | [useWindows.ts](src/ui/dream/shell/useWindows.ts) 管理窗口列表、置顶、最小化和撤权关闭。[windows.ts](src/ui/dream/shell/windows.ts) 计算位置与缩放边界，[DeskWindow.vue](src/ui/dream/shell/DeskWindow.vue) 处理指针操作。 |
+| 外观       | [desktop.css](src/ui/dream/shell/desktop.css) 管主题、任务栏和窗口外框。[Shortcut.vue](src/ui/dream/shell/Shortcut.vue) 绘制快捷方式，[Sky.vue](src/ui/dream/shell/Sky.vue) 绘制桌面与缺省场景。                           |
+| 角色窗口   | [ActorWindow.vue](src/ui/dream/actors/ActorWindow.vue) 组合简版心境、手记和渗透面板。[useActorWindow.ts](src/ui/dream/actors/useActorWindow.ts) 绑定角色和订阅，[actors.css](src/ui/dream/actors/actors.css) 适配样式。    |
+| 角色设置   | [ActorAdd.vue](src/ui/dream/actors/ActorAdd.vue) 暂存本次勾选，点「完成」后才合并进控制面板草稿。点「保存设置」才写回房间。样式见 [settings.css](src/ui/dream/actors/settings.css)。                                       |
+| 演出与立绘 | [broadcast.ts](src/ui/dream/theatre/broadcast.ts) 读取宿主字段并解析显示名，[Theatre.vue](src/ui/dream/theatre/Theatre.vue) 渲染场景、字幕和第一立绘位。                                                                   |
+| 独立应用   | [DreamClock.vue](src/ui/dream/apps/DreamClock.vue) 显示指针和阶段，[Pocket.vue](src/ui/dream/apps/Pocket.vue) 管理本地电子宠物。                                                                                           |
+
+角色窗口通过 [panel.ts](src/panel.ts) 的 `bindChecks(name)` 固定指令目标，再由 [composeView](src/composables/panel.ts) 组合该窗口的检定、渗透和碎片草稿。不要用全桌的 `selectTarget()` 实现窗口置顶。检定仍由指令写入湿格。修改简版共用组件时运行 `pnpm verify:frames`，同时检查简版和梦境 98 的显示。
+
+**后续演出素材**　当前演出使用临时样式。[示例立绘](dev/dream-portrait.svg) 只在开发预览中显示，正式构建使用宿主的 `<character mode="full">`。拿到设计稿后优先修改演出组件的布局、装饰和字幕样式，保留订阅和显示名处理。可在 [mock.ts](dev/mock.ts) 调整场景和发言样例。
+
+### 简版与深海手记组件目录
 
 修改某一版的外观或交互时，先进入对应版本目录。两版各自维护 Vue 组件、样式和设置草稿，同名组件可以独立修改。
 
@@ -170,7 +188,7 @@ PL 可登记自己的碎片。本人或 DK 可直接结算渗透。玩家需要�
 | 手记标题、进度、检定与怪诞             | [journal](src/ui/card/journal/)       | [journal](src/ui/abyss/journal/)       |
 | 设置面板与草稿                         | [settings](src/ui/card/settings/)     | [settings](src/ui/abyss/settings/)     |
 
-[ui/shared](src/ui/shared/) 包含头像形状、伪随机数工具和基于 Reka UI 的 [NumberInput](src/ui/shared/NumberInput.vue)。数字框用 `v-model` 绑定整数，可设置 `min`、`max` 和 `disabled`。悬停或聚焦时显示左右增减按钮，输入后按回车或移开焦点提交。两版继续共用文案、会话、权限、规则和平台读写，修改这些内容时需验证两版。
+[ui/shared](src/ui/shared/) 包含头像形状、伪随机数工具和基于 Reka UI 的 [NumberInput](src/ui/shared/NumberInput.vue)。数字框用 `v-model` 绑定整数，可设置 `min`、`max` 和 `disabled`。悬停或聚焦时显示左右增减按钮，输入后按回车或移开焦点提交。三个布局共用文案、会话、权限、规则和平台读写，修改这些内容时需验证三个布局。
 
 ## 房间配置
 
@@ -236,7 +254,16 @@ DK 先选房间头像栏，再为观看者指定名单。假设阿遥和小满�
 
 ## 房间验收
 
-本轮房间测试已完成。以下步骤供后续回归使用。本地模拟页相互独立，无法验证多人同步。真实房间验收会产生聊天记录或修改角色数据。使用测试角色，先记录初始状态，依次核对以下行为。
+简版与深海手记已完成 2026-12-25 的房间测试。梦境 98 尚未在真实房间验收。本地模拟页相互独立，无法验证多人同步。真实房间验收会产生聊天记录或修改角色数据。使用测试角色，先记录初始状态，依次核对以下行为。
+
+### 梦境 98 待验收
+
+- 同时打开甲、乙，各选不同心境并填写修正。切换任务栏、最小化和恢复后，核对两边草稿、代骰身份和湿格写入。撤回权限或切换观看者后检查失效窗口是否关闭。
+- 验证 DK 在设置里取消添加、保存名单和修改梦钟。核对 PL 只读权限、阶段边界 3、6、9 及指针超过 24 格后的显示。
+- 切换场景、有假名的发言者和第一立绘位，测试无场景图、空位、空字幕、连续发言及重连，核对公开显示名和高亮。
+- 打开超过四个角色窗口，核对订阅和轮询更新。关闭后检查订阅释放。
+
+### 简版与深海手记回归
 
 - 保持查看甲，让乙检定至第三个湿格，再风干。核对乙的头像反色和恢复，甲的操作不受影响。撤回乙的可见权限并重新授权，检查头像和状态。超额角色应在下一轮扫描时更新。
 - 用[只读测试节点](dev/subscription-probe.html)对照整表和单元格回调，确认行数不变时检定和风干均能触发整表通知。两版均在聊天栏对当前角色检定、风干，确认不用切角即可看到变化。切角后再测第 18 行和多格同时变化。

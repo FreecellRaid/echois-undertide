@@ -2,27 +2,27 @@
 import { computed, onMounted, reactive, onBeforeUnmount, ref, watch } from "vue";
 import "@fontsource/silkscreen/latin-400.css";
 import fontLicense from "@fontsource/silkscreen/LICENSE?raw";
-import iconLicense from "./Pixelarticons-LICENSE.txt?raw";
+import iconLicense from "./shell/Pixelarticons-LICENSE.txt?raw";
 import { usePanelView } from "../../composables/panel.ts";
 import { useSettings } from "../card/settings/useSettings.ts";
 import ActorAvatar from "../card/roster/ActorAvatar.vue";
-import ActorAdd from "./ActorAdd.vue";
+import ActorAdd from "./actors/ActorAdd.vue";
 import { useInfiltrationFlags } from "../../composables/useInfiltrationFlags.ts";
 import ScopeSettings from "../card/settings/ScopeSettings.vue";
 import Icon from "../card/components/Solar.vue";
-import Shortcut from "./Shortcut.vue";
-import Pocket from "./Pocket.vue";
-import DeskWindow from "./DeskWindow.vue";
-import Sky from "./Sky.vue";
+import Shortcut from "./shell/Shortcut.vue";
+import Pocket from "./apps/Pocket.vue";
+import DeskWindow from "./shell/DeskWindow.vue";
+import Sky from "./shell/Sky.vue";
 
-import ActorWindow from "./ActorWindow.vue";
-import DreamClock from "./DreamClock.vue";
-import Theatre from "./Theatre.vue";
-import { useBroadcast } from "./broadcast.ts";
-import type { App } from "./windows.ts";
+import ActorWindow from "./actors/ActorWindow.vue";
+import DreamClock from "./apps/DreamClock.vue";
+import Theatre from "./theatre/Theatre.vue";
+import { useBroadcast } from "./theatre/broadcast.ts";
+import { programs, useWindows } from "./shell/useWindows.ts";
 const view = usePanelView();
-const { host, viewer, gm, names, busy, message } = view;
-const feed = useBroadcast(host, viewer);
+const { host, gm, names, busy, message } = view;
+const feed = useBroadcast(host, view.viewer);
 const flagged = useInfiltrationFlags(view, "dream");
 const settings = useSettings(view, false);
 const { editing, draft, saving, dirty, roster, changedNames } = settings;
@@ -34,41 +34,8 @@ const observer = new ResizeObserver(([{ contentRect }]) => {
 });
 onMounted(() => observer.observe(stage.value!));
 onBeforeUnmount(() => observer.disconnect());
-const programs = [
-    { app: "folder", title: "角色文件夹", icon: "folder" },
-    { app: "stage", title: "演出", icon: "monitor" },
-    { app: "portrait", title: "角色立绘", icon: "portrait" },
-    { app: "clock", title: "梦的指针", icon: "clock" },
-    { app: "pet", title: "小眠", icon: "stars" },
-    { app: "control", title: "设置", icon: "settings" },
-] as const;
-type WindowItem = { app: App; title: string; icon: string; actor?: string; hidden: boolean };
-const windows = ref<WindowItem[]>([]);
-const order = ref<WindowItem[]>([]);
-const top = computed(() =>
-    order.value
-        .slice()
-        .reverse()
-        .find((item) => !item.hidden),
-);
+const { windows, order, top, actors, open, front, remove, openActor, desktop } = useWindows(view);
 const shortcuts = computed(() => programs.filter((p) => p.app !== "control" || gm.value));
-function front(item: WindowItem) {
-    item.hidden = false;
-    if (order.value.at(-1) !== item) order.value = [...order.value.filter((w) => w !== item), item];
-}
-function open(program: Omit<WindowItem, "hidden">) {
-    let item = windows.value.find((w) => w.app === program.app && w.actor === program.actor);
-    if (!item) {
-        item = reactive({ ...program, hidden: false });
-        windows.value.push(item);
-    }
-    front(item);
-}
-function remove(item: WindowItem) {
-    minimized = minimized.filter((w) => w !== item);
-    order.value = order.value.filter((w) => w !== item);
-    windows.value = windows.value.filter((w) => w !== item);
-}
 async function launch(program: (typeof programs)[number]) {
     if (program.app === "control" && !editing.value) {
         if (busy.value || saving.value) return;
@@ -77,27 +44,6 @@ async function launch(program: (typeof programs)[number]) {
     }
     open({ ...program });
 }
-for (const app of ["clock", "pet", "folder"]) open({ ...programs.find((p) => p.app === app)! });
-const actors = computed(() => windows.value.filter((w) => w.app === "sheet"));
-function openActor(actor: string) {
-    if (names.value.includes(actor))
-        open({ app: "sheet", title: actor + " · 潮汐检定", actor, icon: "book" });
-}
-watch([viewer, names], ([who, list], [previous]) => {
-    for (const item of actors.value)
-        if (who !== previous || !list.includes(item.actor!)) remove(item);
-});
-function desktop() {
-    const shown = windows.value.filter((w) => !w.hidden);
-    if (shown.length) {
-        minimized = shown;
-        shown.forEach((w) => (w.hidden = true));
-    } else {
-        for (const w of minimized.length ? minimized : windows.value) w.hidden = false;
-        minimized = [];
-    }
-}
-let minimized: WindowItem[] = [];
 const confirmClose = ref<HTMLDialogElement>();
 const about = ref<HTMLDialogElement>();
 const time = ref(new Date());
@@ -259,4 +205,6 @@ function closeControl() {
     </main>
 </template>
 <style src="../card/card.css"></style>
-<style src="./desktop.css"></style>
+<style src="./shell/desktop.css"></style>
+<style src="./actors/actors.css"></style>
+<style src="./actors/settings.css"></style>

@@ -1,6 +1,6 @@
 import { computed, ref, watch, type Ref } from "vue";
-import { path } from "../../platform/storage.ts";
-import fields from "../../resources/fields.json" with { type: "json" };
+import { path } from "../../../platform/storage.ts";
+import fields from "../../../resources/fields.json" with { type: "json" };
 
 export function useBroadcast(host: EIApi, viewer: Ref<string>) {
     function field(key: () => string) {

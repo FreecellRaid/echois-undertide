@@ -1,8 +1,8 @@
 import { computed, onScopeDispose, ref, watch } from "vue";
 import { moodFields } from "@undertide/core";
-import { fragmentKey, path } from "../../platform/storage.ts";
-import { composeView, provideWindowView, usePanelView } from "../../composables/panel.ts";
-import type { Card } from "../../types/models.ts";
+import { fragmentKey, path } from "../../../platform/storage.ts";
+import { composeView, provideWindowView, usePanelView } from "../../../composables/panel.ts";
+import type { Card } from "../../../types/models.ts";
 
 export function useActorWindow(actor: string, live: () => boolean) {
     const root = usePanelView();

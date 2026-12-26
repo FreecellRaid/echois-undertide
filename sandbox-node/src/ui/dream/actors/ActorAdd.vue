@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import type { Settings } from "../card/settings/useSettings.ts";
-import ActorPicker from "../card/components/ActorPicker.vue";
-import Icon from "../card/components/Solar.vue";
-import labels from "../../resources/labels.json" with { type: "json" };
+import type { Settings } from "../../card/settings/useSettings.ts";
+import ActorPicker from "../../card/components/ActorPicker.vue";
+import Icon from "../../card/components/Solar.vue";
+import labels from "../../../resources/labels.json" with { type: "json" };
 
 const { settings } = defineProps<{ settings: Settings }>();
 const { draft, adding, loading, rosterError, saving, setRoster } = settings;
