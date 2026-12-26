@@ -27,7 +27,7 @@ watch([author, subtitle, text], () => pane.value?.scrollTo(0, 0), { flush: "post
     color: #ccffe3;
     box-shadow: var(--well);
     font:
-        var(--dream-size)/1.5 var(--pixel, "WenQuanYi Bitmap Song 16px"),
+        20px/1.5 var(--pixel, "WenQuanYi Bitmap Song 16px"),
         monospace;
     overflow-wrap: anywhere;
     text-shadow: 0 0 5px #47fa9226;
