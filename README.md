@@ -14,7 +14,7 @@
 
 ## 当前进度
 
-**2026-12-26 本地进度**　[梦境 98](sandbox-node/README.md#梦境-98) 已支持多角色窗口、梦钟、演出和立绘。全量构建生成七份产物，89 项测试通过。梦境 98 尚未绑定作品或进行真实房间验收。
+**2026-12-26 本地进度**　[梦境 98](sandbox-node/README.md#梦境-98) 已支持多角色窗口、梦钟、演出和立绘。全量构建生成七份产物，91 项测试通过。梦境 98 尚未绑定作品或进行真实房间验收。
 
 原有六个作品已于 2026-12-25 完成角色变量重构后的房间测试。下表中沙盒状态已更新至 2026-12-26，创建器和指令状态沿用 2026-12-25 的核对结果。
 
@@ -66,6 +66,41 @@ pnpm build:abyss  # 示例，只构建深海手记
 | 查看官方 CLI                   | `pnpm exec echois --help`                                                |
 
 修改共享心境规则、角色字段或构建流程后，运行 [全量验证](package.json)。它会检查格式、构建六个作品和梦境 98、核对作品 ID 唯一性和规则绑定一致性，并运行跨模块联测。发布测试使用官方 CLI、临时基线和本机模拟服务，检查六个作品的提交内容、版本回写和冲突处理，不写入回声岛。[GitHub Actions](.github/workflows/verify.yml) 在推送与 PR 时运行同一流程，不使用作者令牌或自动发布。房间内的角色权限、多人同步和宿主行为需另做[房间验收](sandbox-node/README.md#房间验收)。
+
+## 图片资源管理
+
+创建器、简版、深海手记和梦境 98 共用 [assets/images/](assets/images/) 和 [assets/manifest.json](assets/manifest.json)。例如将立绘放在 `assets/images/portrait.webp`，在 Vue 组件中按相对 `assets/` 的路径静态导入。
+
+```vue
+<script setup lang="ts">
+import portrait from "echois-image:images/portrait.webp";
+</script>
+
+<template>
+    <img :src="portrait" alt="角色立绘" />
+</template>
+```
+
+- **本地预览**优先读取同路径的 `local/assets/images/portrait.webp`，再读取正式原图。`local/assets/` 不进 Git、不上传、不参与正式构建。仅在本机试用的图片放这里。
+- **检查和上传**在仓库根目录执行。同步会递归扫描 `assets/`，包括尚未被引用的图片，跳过隐藏文件和目录内的符号链接。仅放入可分发的图片。
+
+```sh
+pnpm assets:sync --dry-run  # 列出新增或变更的路径与 SHA-256，无需令牌
+pnpm assets:check           # 有待同步图片时返回非零状态
+pnpm assets:sync            # 写入目标房主素材库，逐张更新清单
+```
+
+真实上传需要房主授权 Bot 的 `author.library.add` 权限，并从环境读取 `ECHOIS_ROOM_ID` 和 `ECHOIS_BOT_TOKEN`。上传消耗房主额度。脚本直传不超过 10 MiB 的 PNG、JPG、JPEG、WebP 和 GIF。待同步列表中有 AVIF 或超限图片时，先转换或手动处理再运行上传。失败或超时后先核对素材库，已写入清单的成功项会自动跳过。切换房主时重新确认引用是否可用。
+
+手动上传后也可在清单中按以下格式填写预检哈希和素材库引用，替换示例值后提交清单。
+
+```json
+{
+    "images/portrait.webp": { "hash": "64 位小写十六进制哈希", "src": "echois-文件名.webp" }
+}
+```
+
+**正式构建**只把引用写入产物。引用缺少映射或原图与哈希不符时构建失败。原图缺席时可仅凭清单构建，删除原图不会删除清单项或线上素材。沙盒用 `<img :src>` 加载站内图片，CSS 的 `url()` 不会解析站内引用。创建器里的站内图片显示还需在回声岛实测。
 
 ## 发布流程
 

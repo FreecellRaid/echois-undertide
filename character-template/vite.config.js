@@ -1,3 +1,4 @@
+import { imageAssets } from "../scripts/assets.mjs";
 import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
 import { viteSingleFile } from "vite-plugin-singlefile";
@@ -7,6 +8,7 @@ const runtimeId = "\0echois-vue-runtime";
 
 export default defineConfig({
     plugins: [
+        imageAssets(),
         vue(),
         {
             name: "echois-vue-runtime",

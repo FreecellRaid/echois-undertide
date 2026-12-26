@@ -34,3 +34,4 @@ dist/
 .env*
 *.local
 echois.local.json
+/local/assets/
