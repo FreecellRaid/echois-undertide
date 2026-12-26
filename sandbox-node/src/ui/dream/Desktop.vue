@@ -6,7 +6,7 @@ import iconLicense from "./Pixelarticons-LICENSE.txt?raw";
 import { usePanelView } from "../../composables/panel.ts";
 import { useSettings } from "../card/settings/useSettings.ts";
 import ActorAvatar from "../card/roster/ActorAvatar.vue";
-import ActorAdd from "../card/roster/ActorAdd.vue";
+import ActorAdd from "./ActorAdd.vue";
 import { useInfiltrationFlags } from "../../composables/useInfiltrationFlags.ts";
 import JournalPanel from "../card/journal/JournalPanel.vue";
 import ScopeSettings from "../card/settings/ScopeSettings.vue";
