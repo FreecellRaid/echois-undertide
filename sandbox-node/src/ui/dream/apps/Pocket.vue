@@ -97,7 +97,7 @@ svg {
     box-shadow: var(--raised);
     padding: 4px 0;
     background: #e1dafb;
-    font-size: 13px;
+    font-size: var(--dream-size);
 }
 .controls button:active {
     box-shadow: var(--well);

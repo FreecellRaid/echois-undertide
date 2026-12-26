@@ -82,7 +82,7 @@ watch(adding, (value) => {
     align-items: center;
     gap: 6px;
     padding: 5px 2px;
-    font-size: 13px;
+    font-size: var(--dream-size);
 }
 .plus svg {
     width: 40px;
@@ -108,7 +108,7 @@ dialog.add-dialog {
     display: flex;
     gap: 6px;
     align-items: center;
-    font-size: 13px;
+    font-size: var(--dream-size);
 }
 .location {
     margin-bottom: 8px;

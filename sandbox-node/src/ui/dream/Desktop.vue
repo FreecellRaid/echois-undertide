@@ -46,7 +46,8 @@ const confirmClose = ref<HTMLDialogElement>();
 const time = ref(new Date());
 const timer = window.setInterval(() => (time.value = new Date()), 10000);
 onBeforeUnmount(() => clearInterval(timer));
-window.EI.loadFont?.("WenQuanYi_Bitmap_Song_13px")
+window.EI.loadFont?.("WenQuanYi_Bitmap_Song_16px")
+    .catch(() => window.EI.loadFont("WenQuanYi_Bitmap_Song_13px"))
     .then((font) => document.documentElement.style.setProperty("--pixel", font))
     .catch(() => {
         /* 离线使用系统字体 */
