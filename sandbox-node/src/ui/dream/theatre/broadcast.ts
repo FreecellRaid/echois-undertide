@@ -50,8 +50,8 @@ export function useBroadcast(host: EIApi, viewer: Ref<string>) {
     const portrait = display(role);
     const author = display(speaker);
     const scene = field(() => "当前.场景名");
-    const image = field(() => "当前.场景图");
+    const sceneUrl = field(() => "当前.场景图");
     // 比较宿主查找名。空位与无人发言时两者都可能为空。
     const speaking = computed(() => !calling.value && speaker.value === role.value);
-    return { portrait, calling, author, text, scene, image, speaking };
+    return { portrait, calling, author, text, scene, sceneUrl, speaking };
 }

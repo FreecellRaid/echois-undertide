@@ -18,7 +18,7 @@
 - **渗透** 可见角色的潮汐池满三个计入渗透的湿格时，桌面弹出不可关闭的警报。确认后进入该角色的渗透页。本人或 DK 将三个潮湿文件夹拖进回收站（键盘聚焦后按回车亦可）。回收站的三格灯依次亮起，满三格后换成怪诞碎片输入框。「重置」恢复文件夹并清空草稿，只有填写后点击「提交」才结算。其他玩家只读等待。角色卡不再触发渗透或角色移出可见范围时解除拦截。多名角色同时触发时优先本人，再依次处理其余角色。拦截只作用于本沙盒。
 - **设置** 仅 DK 可用，独立增删角色和配置可见范围。最小化保留草稿，有修改时关闭会询问是否保存。
 - **梦的指针** 按试玩版印刷第 65–68 页显示涟漪（0–2）、退潮（3–5）、倒灌（6–8）、沉没（9 以上）。像素表盘只读，跟随房间变量 `梦的指针` 顺时针着色。0 格空白，12 格满盘，13 格从 1 点重新开始。阶段按原始格数计算。
-- **演出与角色** 共享[场景与发言订阅](src/ui/dream/theatre/broadcast.ts)。演出读取当前场景图、场景名、发言者显示名和字幕，场景图为空或加载失败时显示像素海面。立绘取 `当前.角色.1` 的显示名称，用 `<character mode="full">` 展示。左上角优先显示假名，没有假名时显示公开名称。第一立绘位非空且 `当前.发言者 === 当前.角色.1` 时提亮，与字幕内容和假名无关，空位播放「呼叫中」动画，不发起实际通话。追加 `?portrait=alias` 或 `?portrait=empty` 可在本地分别预览假名和空位，这两个示例默认不触发渗透。本地预览使用示例立绘与字幕。演出美术可在 [Theatre.vue](src/ui/dream/theatre/Theatre.vue) 更换。
+- **演出与角色** 共享[场景与发言订阅](src/ui/dream/theatre/broadcast.ts)。演出读取当前场景图、场景名、发言者显示名和字幕，将 `当前.场景图` 返回的 URL 原样绑定到 `<img src>`，等比完整显示场景。HTTPS 外链受宿主外链许可限制。未设置或加载失败时在暗底上显示对应提示，保留场景名与字幕。立绘取 `当前.角色.1` 的显示名称，用 `<character mode="full">` 展示。左上角优先显示假名，没有假名时显示公开名称。第一立绘位非空且 `当前.发言者 === 当前.角色.1` 时提亮，与字幕内容和假名无关，空位播放「呼叫中」动画，不发起实际通话。追加 `?portrait=alias` 或 `?portrait=empty` 可在本地分别预览假名和空位，这两个示例默认不触发渗透。本地预览使用示例立绘与字幕。演出美术可在 [Theatre.vue](src/ui/dream/theatre/Theatre.vue) 更换。
 - **小眠** 双色液晶屏上的像素兔，可投喂、抚摸、睡觉和唤醒。窗口和宠物状态只在本次页面保留。
 
 32 路订阅中，基础面板预留 7 路，演出与立绘预留 7 路，前四个角色窗口最多使用 12 路，文件夹中其他角色的渗透提示最多使用 6 路。超额角色每 6 秒刷新。房间验收需核对同时代骰、撤权、切换场景、假名、第一立绘位空缺和连续发言。
@@ -170,7 +170,7 @@ PL 可登记自己的碎片。本人或 DK 可直接结算渗透。玩家需要�
 | 修改目标   | 文件与职责                                                                                                                                                                                                                 |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 桌面与窗口 | [useWindows.ts](src/ui/dream/shell/useWindows.ts) 管理窗口列表、置顶、最小化和撤权关闭。[windows.ts](src/ui/dream/shell/windows.ts) 计算位置与缩放边界，[DeskWindow.vue](src/ui/dream/shell/DeskWindow.vue) 处理指针操作。 |
-| 外观       | [desktop.css](src/ui/dream/shell/desktop.css) 管主题、任务栏和窗口外框。[Shortcut.vue](src/ui/dream/shell/Shortcut.vue) 绘制快捷方式，[Sky.vue](src/ui/dream/shell/Sky.vue) 绘制桌面与缺省场景。                           |
+| 外观       | [desktop.css](src/ui/dream/shell/desktop.css) 管主题、任务栏和窗口外框。[Shortcut.vue](src/ui/dream/shell/Shortcut.vue) 绘制快捷方式，[Sky.vue](src/ui/dream/shell/Sky.vue) 仅绘制桌面背景。                           |
 | 角色窗口   | [ActorWindow.vue](src/ui/dream/actors/ActorWindow.vue) 组合心境文件和手记。[useActorWindow.ts](src/ui/dream/actors/useActorWindow.ts) 绑定角色和订阅，[actors.css](src/ui/dream/actors/actors.css) 适配样式。              |
 | 角色设置   | [ActorAdd.vue](src/ui/dream/actors/ActorAdd.vue) 暂存本次勾选，点「完成」后才合并进控制面板草稿。点「保存设置」才写回房间。样式见 [settings.css](src/ui/dream/actors/settings.css)。                                       |
 | 演出与立绘 | [broadcast.ts](src/ui/dream/theatre/broadcast.ts) 读取宿主字段并解析显示名，[Theatre.vue](src/ui/dream/theatre/Theatre.vue) 渲染场景、字幕和第一立绘位。                                                                   |

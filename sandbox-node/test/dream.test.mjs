@@ -132,14 +132,19 @@ test('立绘按发言者与第一角色的查找名高亮，不受字幕和假�
     data.set('当前.发言者', '甲');
     data.set('角色.甲.显示名称', '旅人');
     data.set('当前.消息', '你好');
-    data.set('当前.场景图', 'echois-sky');
+    const url = 'https://example.org/scene/sky.png?size=1200&token=a%2Bb';
+    data.set('当前.场景图', url);
     const scope = effectScope();
     const feed = scope.run(() => useBroadcast(ei, ref('GM')));
     await new Promise(setImmediate);
     assert.equal(feed.speaking.value, true);
     assert.equal(feed.portrait.value, '旅人');
     assert.equal(feed.author.value, '旅人');
-    assert.equal(feed.image.value, 'echois-sky');
+    assert.equal(feed.sceneUrl.value, url);
+    for (const image of ['', 'echois-station.png', '??', 'echois-night.jpg']) {
+        for (const fn of callbacks.get('当前.场景图')) fn(image);
+        assert.equal(feed.sceneUrl.value, image === '??' ? '' : image);
+    }
     for (const fn of callbacks.get('当前.消息')) fn('');
     assert.equal(feed.speaking.value, true);
     for (const fn of callbacks.get('当前.发言者')) fn('旅人');

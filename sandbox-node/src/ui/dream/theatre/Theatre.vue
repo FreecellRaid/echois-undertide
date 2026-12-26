@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import type { useBroadcast } from "./broadcast.ts";
-import Sky from "../shell/Sky.vue";
 const preview = import.meta.env.DEV;
 const props = defineProps<{ feed: ReturnType<typeof useBroadcast>; portraitOnly: boolean }>();
-const { portrait, calling, author, text, scene, image, speaking } = props.feed;
+const { portrait, calling, author, text, scene, sceneUrl, speaking } = props.feed;
 const failed = ref(false);
-watch(image, () => (failed.value = false));
+watch(sceneUrl, () => (failed.value = false));
 </script>
 <template>
     <div v-if="portraitOnly" class="portrait" :class="{ speaking }">
@@ -45,8 +44,16 @@ watch(image, () => (failed.value = false));
         <b v-if="portrait" :title="portrait">{{ portrait }}</b>
     </div>
     <div v-else class="theatre">
-        <img v-if="image && !failed" :src="image" alt="" @error="failed = true" />
-        <Sky v-else />
+        <img
+            v-if="sceneUrl && !failed"
+            :key="sceneUrl"
+            :src="sceneUrl"
+            :alt="scene"
+            @error="failed = true"
+        />
+        <span v-else class="scene-status" role="status">
+            {{ failed ? "场景图加载失败" : "未设置场景图" }}
+        </span>
         <strong>{{ scene || "等待场景" }}</strong>
         <div class="subtitle">
             <b v-if="author && text">{{ author }}</b>
@@ -64,8 +71,19 @@ watch(image, () => (failed.value = false));
     flex: 1;
     overflow: hidden;
     color: white;
-    background: linear-gradient(160deg, #352969, #877ed2 55%, #f7bcca);
     box-shadow: var(--well);
+}
+.portrait {
+    background: linear-gradient(160deg, #352969, #877ed2 55%, #f7bcca);
+}
+.theatre {
+    background: #100f1b;
+}
+.theatre img {
+    object-fit: contain;
+}
+.scene-status {
+    color: #b9b4d0;
 }
 .figure,
 img,
