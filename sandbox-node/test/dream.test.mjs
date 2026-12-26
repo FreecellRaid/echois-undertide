@@ -305,3 +305,32 @@ test('DK 结算其他角色时即使没有心境表通知也能自动解除渗�
     }
     scope.stop();
 });
+
+test('场景名错峰解码，始终保留一处原名，切换时清除旧名', async () => {
+    const { sceneLabels } = await import('../src/ui/dream/theatre/sceneLabels.ts');
+    const name = '潮声站台';
+    const frames = Array.from({ length: 400 }, (_, i) => sceneLabels(name, i / 8));
+    assert.ok(frames.every((labels) => labels.length === 4 && labels.includes(name)));
+    for (let i = 0; i < 4; i++) {
+        assert.ok(frames.some((labels) => labels[i] === name));
+        assert.ok(frames.some((labels) => labels[i] !== name));
+    }
+    assert.ok(sceneLabels('小镇', 1).includes('小镇'));
+    assert.deepEqual(sceneLabels('', 1), Array(4).fill('等待场景'));
+});
+
+test('演出蒙版分别锚定上下边，宽窗扩列、竖窗延长实心段', async () => {
+    const { sceneLayout } = await import('../src/ui/dream/theatre/sceneLayout.ts');
+    const original = sceneLayout(1600, 900);
+    assert.deepEqual(original.map(({ x, y }) => [x, y]), [[76, 0], [443, 231], [806, 0], [1173, 136]]);
+    for (const [w, h] of [[2000, 900], [1600, 1440], [441, 575], [215, 121]]) {
+        const strips = sceneLayout(w, h);
+        strips.forEach(({ x, y, width, height }, i) => {
+            assert.ok(x >= 0 && x + width <= w && y >= 0 && y + height <= h);
+            assert.equal(i % 2 ? y + height : y, i % 2 ? h : 0);
+            if (i) assert.ok(strips[i - 1].x + strips[i - 1].width < x);
+            if (w === 2000) assert.equal(width, original[i].width + 100);
+            if (h === 1440) assert.equal(height, original[i].height + 540);
+        });
+    }
+});

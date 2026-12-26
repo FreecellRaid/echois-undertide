@@ -6,5 +6,37 @@
     "images/dream-sea.webp": {
         "hash": "b0fc473479163ab7bb276a857ee90e432778ac88046e9212698aa3997e79d6d9",
         "src": "echois-e7291b52161b13bcf071464a2b85ba7f_dream-sea.webp"
+    },
+    "images/dream-fish.png": {
+        "hash": "b2db3ea486290647c7d76a5b88292d4a044cf1a75b0f2ce2384ffd30e5925672",
+        "src": "echois-a680dba1d03b7369269d64867bae7ead_dream-fish.png"
+    },
+    "images/dream-waves.png": {
+        "hash": "5cb27e8daca9e73e4e22bca341100de11e2b2cfce82b6d32af66de6de7f552ba",
+        "src": "echois-17c7863b49f105024b7ae0d64142c7aa_dream-waves.png"
+    },
+    "images/dream-mask-1.png": {
+        "hash": "cc0a5f72e4062aa1b3666722eaa6719c28acd49840437eb047fcd5ccb22d3807",
+        "src": "echois-7a642f257107ffc613babe2be7d3d275_dream-mask-1.png"
+    },
+    "images/dream-mask-2.png": {
+        "hash": "0df4aaa11706f66eafb16c8de164d99a8c94cafc52e03957dc5482e0dd9f3940",
+        "src": "echois-8bfdb527104aa030a283e84ddb78fd20_dream-mask-2.png"
+    },
+    "images/dream-mask-3.png": {
+        "hash": "212f0cc79eca4a7d94891c5b7dd54608dc561d49a375f6aa545d2c3ad693cd2b",
+        "src": "echois-d4a21de59341250c4e712ce87683db3b_dream-mask-3.png"
+    },
+    "images/dream-mask-4.png": {
+        "hash": "498b28084eeaa052ee36d6a7c0494dd1d1c3e12bcb4b616c25946d01434bbfbe",
+        "src": "echois-cf11750f76425db7a2ff00262cf425fe_dream-mask-4.png"
+    },
+    "images/dream-wave-top.png": {
+        "hash": "4ee243a463d92684c16b08f0bcffd5104361845e27a6155f40765075ed593916",
+        "src": "echois-c5b248e787ba5f31b33b154242520308_dream-wave-top.png"
+    },
+    "images/dream-wave-bottom.png": {
+        "hash": "59d2950457ae8601c4629088d8224c212a21cf7c994af621ccf7a8247af6f49f",
+        "src": "echois-3c55a1700e13379eb746014fb8321e96_dream-wave-bottom.png"
     }
 }

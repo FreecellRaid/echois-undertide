@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import type { useBroadcast } from "./broadcast.ts";
-import sea from "echois-image:images/dream-sea.webp";
+import SeaEffects from "./SeaEffects.vue";
 const preview = import.meta.env.DEV;
 const props = defineProps<{ feed: ReturnType<typeof useBroadcast>; portraitOnly: boolean }>();
 const { portrait, calling, scene, sceneUrl, speaking } = props.feed;
@@ -45,7 +45,7 @@ watch(sceneUrl, () => (failed.value = false));
         <b v-if="portrait" :title="portrait">{{ portrait }}</b>
     </div>
     <div v-else class="theatre">
-        <div class="artwork">
+        <div class="artwork" role="group" :aria-label="scene || '等待场景'">
             <img
                 v-if="sceneUrl"
                 v-show="!failed"
@@ -56,10 +56,7 @@ watch(sceneUrl, () => (failed.value = false));
                 @load="failed = false"
                 @error="failed = true"
             />
-            <img class="sea" :src="sea" alt="" draggable="false" />
-            <strong v-for="i in 4" :key="i" :aria-hidden="i !== 1" :title="scene">
-                {{ scene || "等待场景" }}
-            </strong>
+            <SeaEffects :name="scene" />
             <span v-if="!sceneUrl || failed" class="scene-status" role="status">
                 {{ failed ? "场景图加载失败" : "未设置场景图" }}
             </span>
@@ -87,46 +84,14 @@ watch(sceneUrl, () => (failed.value = false));
 }
 .artwork {
     position: relative;
-    width: min(100cqw, 177.778cqh);
-    aspect-ratio: 16 / 9;
+    width: 100%;
+    height: 100%;
     background: #090d42;
-    container-type: inline-size;
+    container-type: size;
 }
 .artwork .scene {
-    left: 4.6875%;
-    width: 89.625%;
-}
-.artwork .sea {
-    object-fit: fill;
-    pointer-events: none;
-}
-.artwork strong {
-    position: absolute;
-    max-width: 31%;
-    font: normal clamp(12px, 3.875cqw, 62px) / 1.15 var(--serif);
-    text-shadow: 1px 1px 2px #07093c99;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-.artwork strong::before {
-    content: "■";
-}
-.artwork strong:nth-of-type(1) {
-    left: 2.3%;
-    top: 5%;
-}
-.artwork strong:nth-of-type(2) {
-    left: 23%;
-    top: 76%;
-}
-.artwork strong:nth-of-type(3) {
-    left: 67%;
-    top: 7%;
-}
-.artwork strong:nth-of-type(4) {
-    left: 65.3%;
-    top: 85%;
+    left: min(4.6875cqw, 8.3333cqh);
+    width: calc(100% - min(10.375cqw, 18.4444cqh));
 }
 .scene-status {
     position: absolute;
