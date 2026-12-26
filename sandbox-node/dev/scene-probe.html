@@ -44,7 +44,7 @@
         }
     </style>
     <button id="retry">重新读取</button>
-    <strong>当前场景图 · 只读测试 v2</strong>
+    <strong>当前场景图 · 只读测试 v3</strong>
     <p id="source">等待回声岛…</p>
     <main>
         <section>
@@ -60,6 +60,13 @@
         const get = (id) => document.getElementById(id);
         let revision = 0,
             blobUrl;
+        function sceneSource(raw) {
+            const value = raw.trim();
+            if (!value.startsWith("#")) return value;
+            const name = value.slice(1);
+            if (!/^[^/\\?#:\s"'<>]+\.(?:webp|png|jpe?g|gif|avif|bmp|svg)$/i.test(name)) return "";
+            return name.startsWith("echois-") ? name : "echois-" + name;
+        }
         function describe(value) {
             if (typeof value !== "string") return value === null ? "null" : typeof value;
             const v = value.trim();
@@ -68,7 +75,15 @@
             if (/^[?#]+$/.test(v)) return prefix + JSON.stringify(v.slice(0, 20));
             if (/^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i.test(v))
                 return prefix + "疑似颜色值 " + v;
-            if (/^[?#]/.test(v)) return prefix + "以 " + v[0] + " 开头，后续内容已隐藏";
+            if (v.startsWith("#")) {
+                const base = v.slice(1).split(/[?#]/)[0];
+                return (
+                    prefix +
+                    JSON.stringify("#" + base.slice(0, 180)) +
+                    (base.length + 1 < v.length ? "（已截断）" : "")
+                );
+            }
+            if (/^[?]/.test(v)) return prefix + "以 " + v[0] + " 开头，后续内容已隐藏";
             if (v.startsWith("data:")) return prefix + "data 地址";
             const path = v.split(/[?#]/)[0];
             return (
@@ -78,7 +93,7 @@
         function usable(value) {
             return (
                 typeof value === "string" &&
-                /^(https:\/\/|echois-|blob:|data:image\/)/i.test(value.trim())
+                /^(https:\/\/|echois-|blob:|data:image\/)/i.test(sceneSource(value))
             );
         }
         function preview(id) {
@@ -128,12 +143,12 @@
                 ].join("\n");
                 const candidate = [read, parsed].find((result) => usable(result.value));
                 if (!candidate) {
-                    source.textContent +=
-                        "\n没有可用图片地址，未发起图片请求。请核对当前频道和场景设置。";
+                    source.textContent += "\n未识别到图片地址，未发起请求。请核对上方原值。";
                     return;
                 }
-                const url = candidate.value.trim();
+                const url = sceneSource(candidate.value);
                 source.textContent += "\n本次使用 " + (candidate === read ? "EI.read" : "EI.parse");
+                source.textContent += "\n传入 src　" + describe(url);
                 preview("direct").img.src = url;
                 const b = preview("asset");
                 if (!EI.loadAsset) return b.report("本节点没有 loadAsset 接口");

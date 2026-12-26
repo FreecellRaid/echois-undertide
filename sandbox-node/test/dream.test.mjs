@@ -145,6 +145,17 @@ test('立绘按发言者与第一角色的查找名高亮，不受字幕和假�
         for (const fn of callbacks.get('当前.场景图')) fn(image);
         assert.equal(feed.sceneUrl.value, image === '??' ? '' : image);
     }
+    const filename = 'a'.repeat(32) + '_1234567890_Material.webp';
+    for (const [raw, expected] of [
+        ['#' + filename, 'echois-' + filename],
+        ['#echois-night.png', 'echois-night.png'],
+        ['#2a2a2a', ''],
+        ['#unknown', ''],
+        [url + '#view', url + '#view'],
+    ]) {
+        for (const fn of callbacks.get('当前.场景图')) fn(raw);
+        assert.equal(feed.sceneUrl.value, expected);
+    }
     for (const fn of callbacks.get('当前.消息')) fn('');
     assert.equal(feed.speaking.value, true);
     for (const fn of callbacks.get('当前.发言者')) fn('旅人');

@@ -45,13 +45,15 @@ watch(sceneUrl, () => (failed.value = false));
     </div>
     <div v-else class="theatre">
         <img
-            v-if="sceneUrl && !failed"
+            v-if="sceneUrl"
+            v-show="!failed"
             :key="sceneUrl"
             :src="sceneUrl"
             :alt="scene"
+            @load="failed = false"
             @error="failed = true"
         />
-        <span v-else class="scene-status" role="status">
+        <span v-if="!sceneUrl || failed" class="scene-status" role="status">
             {{ failed ? "场景图加载失败" : "未设置场景图" }}
         </span>
         <strong>{{ scene || "等待场景" }}</strong>

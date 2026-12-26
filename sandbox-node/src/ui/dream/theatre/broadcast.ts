@@ -2,6 +2,14 @@ import { computed, ref, watch, type Ref } from "vue";
 import { path } from "../../../platform/storage.ts";
 import fields from "../../../resources/fields.json" with { type: "json" };
 
+function sceneSource(raw: string) {
+    const value = raw.trim();
+    if (!value.startsWith("#")) return value;
+    const name = value.slice(1);
+    if (!/^[^/\\?#:\s"'<>]+\.(?:webp|png|jpe?g|gif|avif|bmp|svg)$/i.test(name)) return "";
+    return name.startsWith("echois-") ? name : "echois-" + name;
+}
+
 export function useBroadcast(host: EIApi, viewer: Ref<string>) {
     function field(key: () => string) {
         const value = ref("");
@@ -50,7 +58,8 @@ export function useBroadcast(host: EIApi, viewer: Ref<string>) {
     const portrait = display(role);
     const author = display(speaker);
     const scene = field(() => "当前.场景名");
-    const sceneUrl = field(() => "当前.场景图");
+    const rawScene = field(() => "当前.场景图");
+    const sceneUrl = computed(() => sceneSource(rawScene.value));
     // 比较宿主查找名。空位与无人发言时两者都可能为空。
     const speaking = computed(() => !calling.value && speaker.value === role.value);
     return { portrait, calling, author, text, scene, sceneUrl, speaking };
