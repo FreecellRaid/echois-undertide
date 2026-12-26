@@ -3,7 +3,7 @@ import { ref, watch } from "vue";
 import type { useBroadcast } from "./broadcast.ts";
 const preview = import.meta.env.DEV;
 const props = defineProps<{ feed: ReturnType<typeof useBroadcast>; portraitOnly: boolean }>();
-const { portrait, calling, author, text, scene, sceneUrl, speaking } = props.feed;
+const { portrait, calling, scene, sceneUrl, speaking } = props.feed;
 const failed = ref(false);
 watch(sceneUrl, () => (failed.value = false));
 </script>
@@ -57,10 +57,6 @@ watch(sceneUrl, () => (failed.value = false));
             {{ failed ? "场景图加载失败" : "未设置场景图" }}
         </span>
         <strong>{{ scene || "等待场景" }}</strong>
-        <div class="subtitle">
-            <b v-if="author && text">{{ author }}</b>
-            <p>{{ text || "…" }}</p>
-        </div>
     </div>
 </template>
 <style scoped>
@@ -110,8 +106,7 @@ character {
     filter: brightness(1.07) drop-shadow(0 0 14px #fff7db88);
 }
 .portrait b,
-strong,
-.subtitle {
+strong {
     position: absolute;
     background: #211849df;
     padding: 6px 12px;
@@ -184,22 +179,5 @@ strong,
 strong {
     left: 12px;
     top: 12px;
-}
-.subtitle {
-    bottom: 5%;
-    inset-inline: 5%;
-    max-height: 45%;
-    overflow: auto;
-    border: 2px ridge white;
-    font:
-        17px/1.65 "PingFang SC",
-        "Microsoft YaHei",
-        "Noto Sans CJK SC",
-        sans-serif;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-}
-.subtitle b {
-    color: #ffc2e3;
 }
 </style>

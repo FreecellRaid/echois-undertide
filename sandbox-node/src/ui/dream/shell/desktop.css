@@ -55,7 +55,8 @@ body,
 .pet .bar {
     background: linear-gradient(90deg, #ac337e, #fd94bd);
 }
-.stage .bar {
+.stage .bar,
+.speech .bar {
     background: linear-gradient(90deg, #235785, #63cabf);
 }
 .win {

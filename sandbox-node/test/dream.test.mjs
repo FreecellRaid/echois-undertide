@@ -4,7 +4,7 @@ import { createPanel } from '../src/panel.ts';
 
 import { fixture } from './fixture.mjs';
 import { effectScope, nextTick, ref } from 'vue';
-import { useWindows } from '../src/ui/dream/shell/useWindows.ts';
+import { programs, useWindows } from '../src/ui/dream/shell/useWindows.ts';
 import { useInfiltrationGate } from '../src/ui/dream/actors/useInfiltrationGate.ts';
 import { drawClock, dreamTime } from '../src/ui/dream/apps/clock.ts';
 
@@ -65,6 +65,29 @@ test('角色窗口去重，显示桌面保留最小化状态，撤权和切换�
     scope.stop();
 });
 
+test('场景和发言共用演出任务，联动置顶、最小化、关闭和重开', () => {
+    const scope = effectScope();
+    const desk = scope.run(() => useWindows({ viewer: ref('GM'), names: ref([]) }));
+    const pair = () => desk.panes.value.filter(p => p.item.app === 'stage');
+    const [scene, speech] = pair();
+    assert.deepEqual(pair().map(p => p.kind), ['stage', 'speech']);
+    assert.equal(scene.item, speech.item);
+    desk.front(speech.item);
+    assert.equal(desk.top.value, scene.item);
+    scene.item.hidden = true;
+    assert.ok(speech.item.hidden);
+    desk.front(scene.item);
+    assert.ok(!speech.item.hidden);
+    desk.remove(speech.item);
+    assert.equal(pair().length, 0);
+    const app = programs.find(p => p.app === 'stage');
+    desk.open(app);
+    desk.open(app);
+    assert.equal(pair().length, 2);
+    assert.equal(desk.windows.value.filter(w => w.app === 'stage').length, 1);
+    scope.stop();
+});
+
 test('梦境 98 窗口拖动、八向缩放及视口缩小不越界', async () => {
     const { apps, defaults, drag, fit } = await import('../src/ui/dream/shell/windows.ts');
     for (const area of [
@@ -72,7 +95,7 @@ test('梦境 98 窗口拖动、八向缩放及视口缩小不越界', async () =
         { w: 810, h: 540 },
         { w: 700, h: 380 },
     ]) {
-        for (const app of apps) {
+        for (const app of [...apps, 'speech']) {
             const start = fit(defaults(area)[app], area, app);
             for (const edge of ['', 'n', 'e', 's', 'w', 'ne', 'nw', 'se', 'sw']) {
                 for (const delta of [-2000, 2000]) {

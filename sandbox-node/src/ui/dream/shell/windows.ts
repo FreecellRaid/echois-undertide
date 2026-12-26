@@ -2,6 +2,7 @@ export type Box = { x: number; y: number; w: number; h: number };
 export type Area = { w: number; h: number };
 export const apps = ["folder", "clock", "pet", "stage", "portrait", "control", "sheet"] as const;
 export type App = (typeof apps)[number];
+export type WindowKind = App | "speech";
 export function defaults({ w, h }: Area, index = 0) {
     const center = (width: number, height: number) => ({
         x: Math.max(6, Math.round((w - width) / 2)),
@@ -11,7 +12,10 @@ export function defaults({ w, h }: Area, index = 0) {
     });
     const left = Math.min(100, Math.round(w * 0.055));
     const right = Math.min(112, Math.round(w * 0.074));
-    const top = Math.round(h * 0.08);
+    const top = Math.round(h * 0.045);
+    const bottom = h - Math.round(h * 0.035);
+    const speechHeight = Math.max(124, Math.round(h * 0.2));
+    const stageWidth = w - left - right;
     const side = Math.max(215, Math.round(Math.min(w * 0.208, h * 0.35)));
     const offset = (index % 5) * 24;
     const sheet = center(Math.min(1060, Math.max(680, w - 350)), Math.min(630, h - 94));
@@ -20,23 +24,31 @@ export function defaults({ w, h }: Area, index = 0) {
         folder: { x: 0, y: h - 310, w: 480, h: 310 },
         clock: { x: Math.round(left * 0.4), y: Math.round(h * 0.39), w: side, h: side - 5 },
         pet: { x: w - side, y: Math.round(h * 0.525), w: side, h: side },
-        stage: { x: left, y: top, w: w - left - right, h: h - top - Math.round(h * 0.035) },
+        stage: { x: left, y: top, w: stageWidth, h: bottom - top - speechHeight - 10 },
+        speech: { x: left, y: bottom - speechHeight, w: stageWidth, h: speechHeight },
         portrait: { x: w - side - 4, y: 4, w: side, h: side + 7 },
         sheet: { ...sheet, x: Math.max(8, sheet.x - 65) + offset, y: sheet.y + offset },
     };
 }
 const clamp = (x: number, min: number, max: number) => Math.min(max, Math.max(min, x));
-export function fit(box: Box, area: Area, app: App): Box {
+export function fit(box: Box, area: Area, app: WindowKind): Box {
     const main = app === "sheet" || app === "control";
     const w = clamp(box.w, app === "sheet" ? 620 : app === "control" ? 290 : 215, area.w);
     const h = clamp(
         box.h,
-        app === "control" ? 320 : main ? 340 : app === "clock" ? 210 : 160,
+        app === "control" ? 320 : main ? 340 : app === "clock" ? 210 : app === "speech" ? 112 : 160,
         area.h,
     );
     return { w, h, x: clamp(box.x, 0, area.w - w), y: clamp(box.y, 0, area.h - h) };
 }
-export function drag(start: Box, area: Area, app: App, edge: string, dx: number, dy: number): Box {
+export function drag(
+    start: Box,
+    area: Area,
+    app: WindowKind,
+    edge: string,
+    dx: number,
+    dy: number,
+): Box {
     if (!edge) return fit({ ...start, x: start.x + dx, y: start.y + dy }, area, app);
     const { x, y, w, h } = start;
     const min = fit({ x: 0, y: 0, w: 0, h: 0 }, area, app);

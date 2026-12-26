@@ -17,6 +17,7 @@ import InfiltrationGate from "./actors/InfiltrationGate.vue";
 import { useInfiltrationGate } from "./actors/useInfiltrationGate.ts";
 import ActorWindow from "./actors/ActorWindow.vue";
 import DreamClock from "./apps/DreamClock.vue";
+import Speech from "./theatre/Speech.vue";
 import Theatre from "./theatre/Theatre.vue";
 import { useBroadcast } from "./theatre/broadcast.ts";
 import { programs, useWindows } from "./shell/useWindows.ts";
@@ -34,7 +35,8 @@ const observer = new ResizeObserver(([{ contentRect }]) => {
 });
 onMounted(() => observer.observe(stage.value!));
 onBeforeUnmount(() => observer.disconnect());
-const { windows, order, top, actors, open, front, remove, openActor, desktop } = useWindows(view);
+const { windows, panes, order, top, actors, open, front, remove, openActor, desktop } =
+    useWindows(view);
 const { target, confirmed, enter } = useInfiltrationGate(view, flagged, openActor);
 const shortcuts = computed(() => programs.filter((p) => p.app !== "control" || gm.value));
 async function launch(program: (typeof programs)[number]) {
@@ -86,11 +88,11 @@ function closeControl() {
         </nav>
         <div ref="stage" class="windows">
             <DeskWindow
-                v-for="item in windows"
-                :key="item.app + ':' + (item.actor ?? '')"
+                v-for="{ item, kind, title } in panes"
+                :key="kind + ':' + (item.actor ?? '')"
                 v-show="!item.hidden"
-                :app="item.app"
-                :title="item.app === 'control' && dirty ? '设置 *' : item.title"
+                :app="kind"
+                :title="item.app === 'control' && dirty ? '设置 *' : title"
                 :area="area"
                 :index="actors.indexOf(item)"
                 :layer="order.indexOf(item) + 1"
@@ -98,7 +100,24 @@ function closeControl() {
                 @hide="item.hidden = true"
                 @close="item.app === 'control' ? closeControl() : remove(item)"
             >
-                <template #icon><Icon :icon="item.icon" /></template>
+                <template #icon>
+                    <svg
+                        v-if="kind === 'speech'"
+                        width="20"
+                        height="20"
+                        viewBox="0 0 20 20"
+                        fill="currentColor"
+                        shape-rendering="crispEdges"
+                        aria-hidden="true"
+                    >
+                        <path
+                            fill-rule="evenodd"
+                            d="M1 2h18v13H9v2H7v2H4v-4H1zM3 4v9h3v2h1v-2h10V4z"
+                        />
+                        <path d="M5 6h10v2H5zm0 4h7v1H5z" />
+                    </svg>
+                    <Icon v-else :icon="item.icon" />
+                </template>
                 <template v-if="item.app === 'folder'">
                     <div class="address">
                         地址
@@ -127,6 +146,7 @@ function closeControl() {
                 />
                 <DreamClock v-else-if="item.app === 'clock'" />
                 <Pocket v-else-if="item.app === 'pet'" />
+                <Speech v-else-if="kind === 'speech'" :feed="feed" />
                 <Theatre
                     v-else-if="item.app === 'stage' || item.app === 'portrait'"
                     :feed="feed"

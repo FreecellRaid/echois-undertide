@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { defaults, drag, fit, type App, type Area, type Box } from "./windows.ts";
+import { defaults, drag, fit, type WindowKind, type Area, type Box } from "./windows.ts";
 const props = defineProps<{
-    app: App;
+    app: WindowKind;
     area: Area;
     title: string;
     layer: number;

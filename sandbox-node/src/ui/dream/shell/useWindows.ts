@@ -1,6 +1,6 @@
 import { computed, reactive, ref, watch } from "vue";
 import type { PanelView } from "../../../composables/panel.ts";
-import type { App } from "./windows.ts";
+import type { App, WindowKind } from "./windows.ts";
 
 export const programs = [
     { app: "folder", title: "角色文件夹", icon: "folder" },
@@ -14,6 +14,17 @@ type WindowItem = { app: App; title: string; icon: string; actor?: string; hidde
 export function useWindows({ viewer, names }: Pick<PanelView, "viewer" | "names">) {
     let minimized: WindowItem[] = [];
     const windows = ref<WindowItem[]>([]);
+    // 演出只占一个任务栏项。两个窗体持有同一个 item，独立保存窗口尺寸。
+    const panes = computed(() =>
+        windows.value.flatMap<{ item: WindowItem; kind: WindowKind; title: string }>((item) =>
+            item.app === "stage"
+                ? [
+                      { item, kind: "stage", title: "场景" },
+                      { item, kind: "speech", title: "发言" },
+                  ]
+                : [{ item, kind: item.app, title: item.title }],
+        ),
+    );
     const order = ref<WindowItem[]>([]);
     const top = computed(() =>
         order.value
@@ -63,5 +74,5 @@ export function useWindows({ viewer, names }: Pick<PanelView, "viewer" | "names"
             minimized = [];
         }
     }
-    return { windows, order, top, actors, open, front, remove, openActor, desktop };
+    return { windows, panes, order, top, actors, open, front, remove, openActor, desktop };
 }
