@@ -8,6 +8,7 @@ const checks = [
     [1600, "Secondary Master", "ECHO CD-ROM"],
     [1900, "Secondary Slave", "DEEP SEA MODEM"],
 ] as const;
+const playbackRate = 1.75;
 const elapsed = ref(0);
 const memory = computed(() => Math.min(64, Math.floor(elapsed.value / 14)) * 1024);
 let timer: number;
@@ -20,9 +21,9 @@ function skip(event: KeyboardEvent) {
 onMounted(() => {
     const start = performance.now();
     timer = window.setInterval(() => {
-        elapsed.value = performance.now() - start;
+        elapsed.value = (performance.now() - start) * playbackRate;
         if (elapsed.value >= 3100) emit("done");
-    }, 40);
+    }, 24);
     window.addEventListener("keydown", skip);
 });
 onUnmounted(() => {

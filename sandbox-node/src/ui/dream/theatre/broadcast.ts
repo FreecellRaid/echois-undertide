@@ -63,5 +63,5 @@ export function useBroadcast(host: EIApi, viewer: Ref<string>) {
     const sceneUrl = computed(() => sceneSource(rawScene.value));
     // 比较宿主查找名。空位与无人发言时两者都可能为空。
     const speaking = computed(() => !calling.value && speaker.value === role.value);
-    return { portrait, calling, author, subtitle, text, scene, sceneUrl, speaking };
+    return { role, portrait, calling, author, subtitle, text, scene, sceneUrl, speaking };
 }

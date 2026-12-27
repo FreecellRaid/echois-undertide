@@ -1,16 +1,47 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import type { useBroadcast } from "./broadcast.ts";
 import SeaEffects from "./SeaEffects.vue";
 const preview = import.meta.env.DEV;
 const props = defineProps<{ feed: ReturnType<typeof useBroadcast>; portraitOnly: boolean }>();
-const { portrait, calling, scene, sceneUrl, speaking } = props.feed;
+const { role, portrait, calling, scene, sceneUrl, speaking } = props.feed;
+const address = computed(() => "dream://scene/" + (scene.value.trim() || "等待场景"));
+const reload = ref(0);
 const failed = ref(false);
+const figure = ref<HTMLElement>();
+let jump: Animation | undefined;
+function bounce() {
+    jump?.cancel();
+    if (!figure.value || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    jump = figure.value.animate(
+        [
+            { transform: "translateY(0)", easing: "ease-out" },
+            { transform: "translateY(-6%)", offset: 0.42, easing: "ease-in" },
+            { transform: "translateY(0)", offset: 0.78, easing: "ease-out" },
+            { transform: "translateY(-1%)", offset: 0.89, easing: "ease-in" },
+            { transform: "translateY(0)" },
+        ],
+        380,
+    );
+}
+// 等立绘节点就绪后再跳，避免切角时在空白的加载阶段播放。
+watch(figure, bounce, { flush: "post" });
 watch(sceneUrl, () => (failed.value = false));
 </script>
 <template>
     <div v-if="portraitOnly" class="portrait" :class="{ speaking }">
-        <div v-if="portrait" class="figure">
+        <div
+            v-if="portrait"
+            :key="role"
+            ref="figure"
+            class="figure"
+            role="button"
+            tabindex="0"
+            :aria-label="portrait + '，点击跳跃'"
+            @click="bounce"
+            @keydown.enter.prevent="bounce"
+            @keydown.space.prevent="bounce"
+        >
             <img
                 v-if="preview"
                 class="sample"
@@ -45,11 +76,54 @@ watch(sceneUrl, () => (failed.value = false));
         <b v-if="portrait" :title="portrait">{{ portrait }}</b>
     </div>
     <div v-else class="theatre">
+        <div class="address scene-address">
+            <span>地址</span>
+            <div :title="address">
+                <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 18 18"
+                    aria-hidden="true"
+                    shape-rendering="crispEdges"
+                >
+                    <path
+                        fill="#244581"
+                        d="M6 1h6v1h2v2h2v2h1v6h-1v2h-2v2h-2v1H6v-1H4v-2H2v-2H1V6h1V4h2V2h2z"
+                    />
+                    <path fill="#5ecfff" d="M6 2h6v1h2v2h1v2h1v4h-1v2h-2v2H6v-1H4v-2H3V6h1V4h2z" />
+                    <path
+                        fill="#168764"
+                        d="M4 5h3V3h4v2H9v2H7v2H5v3H3V6h1zm7 3h4v3h-2v3h-2v-2H9v-2h2z"
+                    />
+                    <path fill="#fff" d="M4 4h2v2H4zm2-1h2v1H6z" /></svg
+                >{{ address }}
+            </div>
+            <button
+                type="button"
+                title="刷新场景图"
+                aria-label="刷新场景图"
+                :disabled="!sceneUrl"
+                @click="reload++"
+            >
+                <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 18 18"
+                    aria-hidden="true"
+                    shape-rendering="crispEdges"
+                >
+                    <path
+                        fill="#147361"
+                        d="M2 8V5h2V3h2V2h6v1h2V1h2v6h-6V5h2V4H6v1H5v1H4v2zm14 2v3h-2v2h-2v1H6v-1H4v2H2v-6h6v2H6v1h6v-1h1v-1h1v-2z"
+                    />
+                </svg>
+            </button>
+        </div>
         <div class="artwork" role="group" :aria-label="scene || '等待场景'">
             <img
                 v-if="sceneUrl"
                 v-show="!failed"
-                :key="sceneUrl"
+                :key="reload + '/' + sceneUrl"
                 class="scene"
                 :src="sceneUrl"
                 :alt="scene"
@@ -79,8 +153,49 @@ watch(sceneUrl, () => (failed.value = false));
     background: linear-gradient(160deg, #352969, #877ed2 55%, #f7bcca);
 }
 .theatre {
-    container-type: size;
-    background: #0019ff;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+    align-items: stretch;
+    justify-items: stretch;
+    box-shadow: none;
+}
+.scene-address {
+    padding: 4px 3px;
+    color: var(--ink);
+    background: var(--paper);
+    border-top: 1px solid white;
+    gap: 6px;
+}
+.scene-address::before {
+    content: "";
+    width: 3px;
+    height: 22px;
+    box-shadow:
+        inset 1px 1px white,
+        inset -1px -1px #958bad;
+}
+.scene-address div {
+    user-select: text;
+    cursor: text;
+}
+.scene-address div svg {
+    vertical-align: middle;
+    margin-right: 6px;
+}
+.scene-address button {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 30px;
+    border: 0;
+    border-radius: 0;
+    background: var(--paper);
+    box-shadow: var(--raised);
+}
+.scene-address button:active {
+    box-shadow: var(--well);
+}
+.scene-address button:disabled {
+    opacity: 0.5;
 }
 .artwork {
     position: relative;
@@ -119,6 +234,7 @@ character {
     image-rendering: pixelated;
 }
 .figure {
+    cursor: pointer;
     filter: brightness(0.55) saturate(0.65);
     transition: filter 0.35s;
 }
@@ -126,6 +242,7 @@ character {
     filter: brightness(1.07) drop-shadow(0 0 14px #fff7db88);
 }
 .portrait b {
+    pointer-events: none;
     position: absolute;
     background: #211849df;
 

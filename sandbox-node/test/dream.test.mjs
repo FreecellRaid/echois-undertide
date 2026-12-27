@@ -203,6 +203,7 @@ test('立绘按发言者与第一角色的查找名高亮，不受字幕和假�
     const feed = scope.run(() => useBroadcast(ei, ref('GM')));
     await new Promise(setImmediate);
     assert.equal(feed.speaking.value, true);
+    assert.equal(feed.role.value, '甲');
     assert.equal(feed.portrait.value, '旅人');
     assert.equal(feed.author.value, '旅人');
     assert.equal(feed.subtitle.value, '乘客');
@@ -240,6 +241,7 @@ test('立绘按发言者与第一角色的查找名高亮，不受字幕和假�
     assert.equal(feed.calling.value, false);
     for (const fn of callbacks.get('当前.角色.1')) fn('');
     await nextTick();
+    assert.equal(feed.role.value, '');
     assert.equal(feed.calling.value, true);
     assert.equal(feed.portrait.value, '');
     for (const fn of callbacks.get('当前.发言者')) fn('');
