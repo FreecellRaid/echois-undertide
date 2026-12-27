@@ -8,21 +8,57 @@ const { role, portrait, calling, scene, sceneUrl, speaking } = props.feed;
 const address = computed(() => "dream://scene/" + (scene.value.trim() || "等待场景"));
 const reload = ref(0);
 const failed = ref(false);
-const sceneImage = ref<HTMLImageElement>();
-function followPointer(event: PointerEvent) {
-    const image = sceneImage.value;
-    if (!image || event.pointerType !== "mouse") return;
-    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    // 单侧最多偏移 1.2%，小于底图放大后每边预留的 1.5%。
-    const offset = (ratio: number) => Math.max(-1, Math.min(1, ratio * 2 - 1)) * 1.2;
-    const x = offset((event.clientX - rect.left) / rect.width);
-    const y = offset((event.clientY - rect.top) / rect.height);
-    image.style.setProperty("--parallax", x + "%, " + y + "%");
+const artwork = ref<HTMLElement>();
+// 在画面外按最近的边缘计算，沿边移动时另一轴仍连续跟随。
+function offset(ratio: number) {
+    return Math.max(-1, Math.min(1, ratio * 2 - 1)) * 1.2;
 }
-function centerScene() {
-    sceneImage.value?.style.removeProperty("--parallax");
-}
+watch(artwork, (area, _, cleanup) => {
+    if (!area) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let frame = 0;
+    let last = 0;
+    let pointer: PointerEvent | undefined;
+    const target = { x: 0, y: 0 };
+    const lag = { x: 0, y: 0 };
+    const position = { x: 0, y: 0 };
+    const animate = (now: number) => {
+        frame = 0;
+        if (pointer) {
+            const rect = area.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            target.x = offset((pointer.clientX - rect.left) / rect.width);
+            target.y = offset((pointer.clientY - rect.top) / rect.height);
+            pointer = undefined;
+        }
+        // 两次平滑跟随产生轻微延迟，连续移动时不会反复重置起步时间。
+        const blend = 1 - Math.exp(-Math.max(0, now - last) / 80);
+        last = now;
+        const settled =
+            reduced.matches ||
+            (Math.hypot(target.x - position.x, target.y - position.y) < 0.002 &&
+                Math.hypot(target.x - lag.x, target.y - lag.y) < 0.002);
+        for (const axis of ["x", "y"] as const) {
+            lag[axis] += (target[axis] - lag[axis]) * blend;
+            position[axis] += (lag[axis] - position[axis]) * blend;
+            if (settled) position[axis] = lag[axis] = target[axis];
+        }
+        area.style.setProperty("--parallax", position.x + "%, " + position.y + "%");
+        if (!settled) frame = requestAnimationFrame(animate);
+    };
+    const followPointer = (event: PointerEvent) => {
+        if (event.pointerType !== "mouse" || reduced.matches) return;
+        pointer = event;
+        if (frame) return;
+        last = performance.now();
+        frame = requestAnimationFrame(animate);
+    };
+    window.addEventListener("pointermove", followPointer, { capture: true, passive: true });
+    cleanup(() => {
+        window.removeEventListener("pointermove", followPointer, true);
+        cancelAnimationFrame(frame);
+    });
+});
 const figure = ref<HTMLElement>();
 let jump: Animation | undefined;
 function bounce() {
@@ -134,19 +170,11 @@ watch(sceneUrl, () => (failed.value = false));
                 </svg>
             </button>
         </div>
-        <div
-            class="artwork"
-            @pointermove="followPointer"
-            @pointerleave="centerScene"
-            @pointercancel="centerScene"
-            role="group"
-            :aria-label="scene || '等待场景'"
-        >
+        <div class="artwork" ref="artwork" role="group" :aria-label="scene || '等待场景'">
             <img
                 v-if="sceneUrl"
                 v-show="!failed"
                 :key="reload + '/' + sceneUrl"
-                ref="sceneImage"
                 class="scene"
                 :src="sceneUrl"
                 :alt="scene"
@@ -235,7 +263,6 @@ watch(sceneUrl, () => (failed.value = false));
 @media (prefers-reduced-motion: no-preference) {
     .artwork .scene {
         transform: translate(var(--parallax, 0%, 0%)) scale(1.03);
-        transition: transform 220ms ease-out;
     }
 }
 .scene-status {
