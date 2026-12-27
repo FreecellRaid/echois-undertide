@@ -62,6 +62,15 @@ async function launch(program: (typeof programs)[number]) {
     }
     open({ ...program });
 }
+// DK 的设置入口常驻任务栏，点击时才读取名单和创建草稿。
+const control = programs.find((p) => p.app === "control")!;
+const tasks = computed(() => {
+    const items = windows.value;
+    if (!gm.value || items.some((item) => item.app === "control")) return items;
+    const index = items.findIndex((item) => item.app === "folder");
+    const at = index < 0 ? items.length : index;
+    return [...items.slice(0, at), null, ...items.slice(at)];
+});
 const confirmClose = ref<HTMLDialogElement>();
 const time = ref(new Date());
 const timer = window.setInterval(() => (time.value = new Date()), 10000);
@@ -177,20 +186,29 @@ function closeControl() {
                 <Icon icon="monitor" /><b>桌面</b>
             </button>
             <div class="tasks">
-                <button
-                    v-for="item in windows"
-                    :key="item.app + ':' + (item.actor ?? '')"
-                    :aria-pressed="locked ? !item.hidden : top === item"
-                    :title="item.title"
-                    @click="
-                        (locked ? !item.hidden : top === item) ? (item.hidden = true) : front(item)
-                    "
+                <template
+                    v-for="item in tasks"
+                    :key="item ? item.app + ':' + (item.actor ?? '') : 'settings'"
                 >
-                    <Icon :icon="item.icon" /><span
-                        >{{ item.actor || item.title
-                        }}{{ item.app === "control" && dirty ? " *" : "" }}</span
+                    <button v-if="!item" :title="control.title" @click="launch(control)">
+                        <Icon :icon="control.icon" /><span>{{ control.title }}</span>
+                    </button>
+                    <button
+                        v-else
+                        :aria-pressed="locked ? !item.hidden : top === item"
+                        :title="item.title"
+                        @click="
+                            (locked ? !item.hidden : top === item)
+                                ? (item.hidden = true)
+                                : front(item)
+                        "
                     >
-                </button>
+                        <Icon :icon="item.icon" /><span
+                            >{{ item.actor || item.title
+                            }}{{ item.app === "control" && dirty ? " *" : "" }}</span
+                        >
+                    </button>
+                </template>
             </div>
             <button
                 class="layout-lock"

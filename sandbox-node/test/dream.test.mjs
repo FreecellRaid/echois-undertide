@@ -48,8 +48,8 @@ test('角色窗口去重，显示桌面保留最小化状态，撤权和切换�
     const names = ref(['甲', '乙']);
     const scope = effectScope();
     const desk = scope.run(() => useWindows({ viewer, names }));
-    assert.deepEqual(desk.windows.value.map(w => w.app), ['clock', 'stage', 'speech', 'portrait']);
-    assert.deepEqual(desk.order.value.map(w => w.app), ['clock', 'stage', 'speech', 'portrait']);
+    assert.deepEqual(desk.windows.value.map(w => w.app), ['clock', 'stage', 'speech', 'portrait', 'folder', 'pet']);
+    assert.deepEqual(desk.order.value.map(w => w.app), ['folder', 'pet', 'stage', 'clock', 'portrait', 'speech']);
     desk.openActor('甲');
     desk.openActor('乙');
     desk.openActor('甲');
@@ -94,7 +94,7 @@ test('演出快捷方式同时打开场景和发言，两个任务独立置顶�
     assert.equal(desk.top.value, reopened);
     desk.open(app);
     desk.open(app);
-    assert.equal(desk.windows.value.length, 4);
+    assert.equal(desk.windows.value.length, 6);
     assert.equal(desk.top.value.app, 'speech');
     scope.stop();
 });
@@ -103,17 +103,17 @@ test('锁定期间保留演出双窗和检定层级，撤权清理已关闭的�
     const scope = effectScope();
     const names = ref(['甲']);
     const desk = scope.run(() => useWindows({ viewer: ref('GM'), names }));
-    const [clock, stage, speech, portrait] = desk.windows.value;
+    const [clock, stage, speech, portrait, folder, pet] = desk.windows.value;
     stage.layout.custom = { x: 14, y: 15, w: 600, h: 400 };
     speech.layout.full = true;
     desk.toggleLock();
     desk.front(clock);
-    assert.equal(desk.top.value, portrait);
+    assert.equal(desk.top.value, speech);
     desk.remove(stage);
     desk.openActor('甲');
     const actor = desk.top.value;
     desk.open(programs.find(p => p.app === 'stage'));
-    assert.deepEqual(desk.order.value, [clock, stage, speech, portrait, actor]);
+    assert.deepEqual(desk.order.value, [folder, pet, stage, clock, portrait, speech, actor]);
     assert.equal(desk.windows.value.at(-1), stage);
     assert.equal(stage.layout.custom.x, 14);
     assert.equal(speech.layout.full, true);
@@ -127,6 +127,17 @@ test('锁定期间保留演出双窗和检定层级，撤权清理已关闭的�
     desk.front(clock);
     assert.equal(desk.top.value, clock);
     scope.stop();
+});
+
+test('默认桌面在参考尺寸下保留左右窗口重叠和底部文件夹', async () => {
+    const { defaults } = await import('../src/ui/dream/shell/windows.ts');
+    const layout = defaults({ w: 1190, h: 738 });
+    assert.deepEqual(layout.stage, { x: 109, y: 6, w: 935, h: 589 });
+    assert.deepEqual(layout.speech, { x: 658, y: 440, w: 532, h: 298 });
+    assert.deepEqual(layout.clock, { x: 942, y: 10, w: 248, h: 243 });
+    assert.deepEqual(layout.portrait, { x: 0, y: 280, w: 248, h: 255 });
+    assert.equal(layout.folder.y + layout.folder.h, 738);
+    assert.ok(layout.pet.x + layout.pet.w > layout.stage.x + layout.stage.w);
 });
 
 test('梦境 98 窗口拖动、八向缩放及视口缩小不越界', async () => {
@@ -419,7 +430,7 @@ test('布局读取忽略切角前的迟到结果，写入失败仅本次锁定',
     await nextTick();
     late.resolve({ v: 1, windows: [['clock', 0, 0]] });
     await new Promise(setImmediate);
-    assert.equal(desk.windows.value.length, 4);
+    assert.equal(desk.windows.value.length, 6);
     assert.equal(desk.locked.value, false);
     await desk.toggleLock();
     assert.equal(desk.locked.value, true);

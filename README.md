@@ -20,7 +20,7 @@
 | [聊天指令](rulescript/README.md#用法)             | 按简称自动记格、按数量无卡检定、硬撑、风干和晾干 | 三条均为私密草稿，已回读核对 |
 | [简版](sandbox-node/README.md#简版)               | 头像状态同步、检定草稿、手记尺寸调节             | v2，revision 32，已回读核对  |
 | [深海手记](sandbox-node/README.md#美术版深海手记) | 静观模式、随机鱼群、分层光束与透视梦钟           | v1，revision 59，已回读核对  |
-| [梦境 98](sandbox-node/README.md#梦境-98)         | 多角色窗口、梦钟、场景、发言终端和立绘           | v1，revision 13，已回读核对  |
+| [梦境 98](sandbox-node/README.md#梦境-98)         | 按观看者保存布局、梦钟、场景、发言终端和立绘     | v1，revision 16，已回读核对  |
 
 创建器和三条指令暂无已发布版本。各作品的版本及代码比对结果见[更新记录](CHANGELOG.md)。
 

@@ -106,7 +106,11 @@ export function useWindows({
         locked.value = false;
         windows.value = [];
         order.value = [];
-        for (const app of ["clock", "stage", "portrait"] as const) open(programFor(app));
+        // 任务栏按启动顺序排列，桌面上将文件夹和小眠压在场景后面。
+        for (const app of ["clock", "stage", "portrait", "folder", "pet"] as const)
+            open(programFor(app));
+        const [clock, stage, speech, portrait, folder, pet] = windows.value;
+        order.value = [folder, pet, stage, clock, portrait, speech];
     }
     resetDesktop();
     if (host)

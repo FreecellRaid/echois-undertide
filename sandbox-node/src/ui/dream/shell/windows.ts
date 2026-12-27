@@ -11,29 +11,27 @@ export function defaults({ w, h }: Area, index = 0) {
         w: Math.min(w - 12, width),
         h: Math.min(h - 12, height),
     });
-    const left = Math.min(100, Math.round(w * 0.055));
+    // 参考桌面为 1190 × 738（已扣除任务栏）。保留左侧快捷方式和底部露出的文件夹。
+    const left = Math.min(110, Math.round(w * 0.092));
     const right = Math.round(w * 0.123);
-    const top = Math.round(h * 0.045);
-    const bottom = h - Math.round(h * 0.035);
-    const speechHeight = Math.round(h * 0.375);
-    const speechRight = Math.round(w * 0.993);
-    const speechLeft = Math.round(w * 0.559);
+    const speechHeight = Math.round(h * 0.404);
+    const speechLeft = Math.round(w * 0.553);
     const side = Math.max(215, Math.round(Math.min(w * 0.208, h * 0.35)));
     const offset = (index % 5) * 24;
     const sheet = center(Math.min(1060, Math.max(680, w - 350)), Math.min(630, h - 94));
     return {
         control: center(510, 480),
-        folder: { x: 0, y: h - 310, w: 480, h: 310 },
-        clock: { x: w - side, y: 0, w: side, h: side - 5 },
-        pet: { x: w - side, y: Math.round(h * 0.525), w: side, h: side },
-        stage: { x: left, y: top, w: w - left - right, h: bottom - top },
+        folder: { x: 6, y: h - 310, w: 480, h: 310 },
+        clock: { x: w - side, y: 10, w: side, h: side - 5 },
+        pet: { x: w - side - Math.round(w * 0.053), y: Math.round(h * 0.289), w: side, h: side },
+        stage: { x: left, y: 6, w: w - left - right, h: Math.round(h * 0.798) },
         speech: {
             x: speechLeft,
             y: h - speechHeight,
-            w: speechRight - speechLeft,
+            w: w - speechLeft,
             h: speechHeight,
         },
-        portrait: { x: 0, y: Math.round(h * 0.42), w: side, h: side + 7 },
+        portrait: { x: 0, y: Math.round(h * 0.379), w: side, h: side + 7 },
         sheet: { ...sheet, x: Math.max(8, sheet.x - 65) + offset, y: sheet.y + offset },
     };
 }
