@@ -6,7 +6,7 @@ import { fixture } from './fixture.mjs';
 import { effectScope, nextTick, ref } from 'vue';
 import { programs, useWindows } from '../src/ui/dream/shell/useWindows.ts';
 import { useInfiltrationGate } from '../src/ui/dream/actors/useInfiltrationGate.ts';
-import { drawClock, dreamTime, wallpaperShade } from '../src/ui/dream/apps/clock.ts';
+import { dialSize, drawClock, dreamTime, wallpaperShade } from '../src/ui/dream/apps/clock.ts';
 
 test('壁纸逐格加深，指针超过十二格后保持最深色，回退时恢复', () => {
     assert.equal(wallpaperShade(0), 0);
@@ -24,6 +24,30 @@ test('梦钟满十二格后重新着色，阶段始终按原始指针计算', ()
     for (const tick of [12, 24, 36]) {
         assert.equal(dreamTime(tick).hour, 12);
         assert.deepEqual(dreamTime(tick + 1), { hour: 1, phase: '沉没' });
+    }
+});
+
+test('低分辨率梦钟只标十二个刻度，指针旋转时不遮挡刻度', () => {
+    assert.equal(dialSize, 35);
+    const marks = [];
+    for (const sign of [-1, 1]) {
+        marks.push([0, sign * 12], [sign * 12, 0], [0, sign * 11], [sign * 11, 0]);
+        for (const other of [-1, 1]) marks.push([6 * sign, 10 * other], [10 * sign, 6 * other]);
+    }
+    for (let hour = 0; hour <= 12; hour++) {
+        const ticks = new Set();
+        drawClock({
+            clearRect() {}, save() {}, translate() {}, restore() {},
+            fillRect(x, y, w, h) {
+                for (let i = x; i < x + w; i++) for (let j = y; j < y + h; j++) {
+                    const r = Math.hypot(i, j);
+                    if (r < 10.5 || r > 12.5) continue;
+                    if (this.fillStyle === '#352958') ticks.add([i, j].join());
+                    else ticks.delete([i, j].join());
+                }
+            },
+        }, hour);
+        assert.deepEqual(ticks, new Set(marks.map(point => point.join())));
     }
 });
 
