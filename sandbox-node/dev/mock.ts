@@ -102,6 +102,18 @@ export function installMock() {
         return lookup(Object.hasOwn(presets, parts[0]) ? presets : state[scope], parts);
     };
     const listeners = new Set<() => void>();
+    if (import.meta.env.MODE === "dream" && params.get("morph") === "1") {
+        const station = Object.values(examples)[0] ?? new URL("./dream-portrait.svg", import.meta.url).href;
+        const beacon = new URL("./dream-light.svg", import.meta.url).href;
+        write(presets, "当前.场景图", station);
+        let night = false;
+        window.setInterval(() => {
+            night = !night;
+            write(presets, "当前.场景名", night ? "暮色灯塔" : "潮声站台");
+            write(presets, "当前.场景图", night ? beacon : station);
+            for (const notify of listeners) notify();
+        }, 4500);
+    }
     let design = document
         .querySelector<HTMLMetaElement>('meta[name="ei-design-size"]')
         ?.content.split("x")

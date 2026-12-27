@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import type { useBroadcast } from "./broadcast.ts";
+import SceneMorph from "./SceneMorph.vue";
 import SeaEffects from "./SeaEffects.vue";
 const preview = import.meta.env.DEV;
 const props = defineProps<{ feed: ReturnType<typeof useBroadcast>; portraitOnly: boolean }>();
@@ -77,7 +78,6 @@ function bounce() {
 }
 // 等立绘节点就绪后再跳，避免切角时在空白的加载阶段播放。
 watch(figure, bounce, { flush: "post" });
-watch(sceneUrl, () => (failed.value = false));
 </script>
 <template>
     <div v-if="portraitOnly" class="portrait" :class="{ speaking }">
@@ -171,16 +171,7 @@ watch(sceneUrl, () => (failed.value = false));
             </button>
         </div>
         <div class="artwork" ref="artwork" role="group" :aria-label="scene || '等待场景'">
-            <img
-                v-if="sceneUrl"
-                v-show="!failed"
-                :key="reload + '/' + sceneUrl"
-                class="scene"
-                :src="sceneUrl"
-                :alt="scene"
-                @load="failed = false"
-                @error="failed = true"
-            />
+            <SceneMorph :src="sceneUrl" :name="scene" :reload="reload" @failed="failed = $event" />
             <SeaEffects :name="scene" />
             <span v-if="!sceneUrl || failed" class="scene-status" role="status">
                 {{ failed ? "场景图加载失败" : "未设置场景图" }}
