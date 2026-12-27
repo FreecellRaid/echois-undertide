@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from "vue";
+import { onMounted, onUnmounted, ref, watch } from "vue";
 import { zones } from "../model";
 
 const sections = {
@@ -11,6 +11,53 @@ const sections = {
 const isPinned = ref(false);
 const activeSection = ref("profile");
 const navigation = ref<HTMLElement>();
+
+const marker = ref<HTMLElement>();
+let movement: Animation | undefined;
+
+function positionMarker(animate = false) {
+    const nav = navigation.value;
+    const bar = marker.value;
+    const button = nav?.querySelector("[aria-current]");
+    if (!nav || !bar || !button) return;
+
+    const origin = nav.getBoundingClientRect().left;
+    const target = button.getBoundingClientRect();
+    const center = target.left + target.width / 2 - origin;
+    const current = bar.getBoundingClientRect();
+    const start = current.left + current.width / 2 - origin;
+    movement?.cancel();
+    bar.style.left = `${center}px`;
+    if (!animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    // 从当前画面接续，前端先行，尾端追上后略微压缩再复原。
+    const width = bar.offsetWidth;
+    const stretch = Math.min(Math.abs(center - start) * 0.45, 56);
+    movement = bar.animate(
+        [
+            {
+                left: `${start}px`,
+                width: `${current.width}px`,
+                easing: "cubic-bezier(0.3, 0, 0.25, 1)",
+            },
+            {
+                offset: 0.36,
+                width: `${width + stretch}px`,
+                easing: "cubic-bezier(0.2, 0.65, 0.35, 1)",
+            },
+            {
+                offset: 0.76,
+                left: `${center}px`,
+                width: `${width - 3}px`,
+                easing: "ease-out",
+            },
+            { left: `${center}px`, width: `${width}px` },
+        ],
+        420,
+    );
+}
+
+watch(activeSection, () => positionMarker(true), { flush: "post" });
 
 function scrollToSection(id: string) {
     const section = document.querySelector(`.anchor-${id}`);
@@ -29,25 +76,34 @@ function highlight() {
     let current = "profile";
     for (const id of Object.keys(sections)) {
         const section = document.querySelector(`.anchor-${id}`);
-        if (section && section.getBoundingClientRect().top <= threshold)
-            current = id;
+        if (section && section.getBoundingClientRect().top <= threshold) current = id;
     }
     const page = document.documentElement;
     const atBottom =
-        page.scrollTop > 0 &&
-        page.scrollHeight - page.scrollTop <= page.clientHeight + 2;
+        page.scrollTop > 0 && page.scrollHeight - page.scrollTop <= page.clientHeight + 2;
     activeSection.value = atBottom ? "submission" : current;
 }
+
+const resizeObserver = new ResizeObserver(() => {
+    highlight();
+    positionMarker();
+});
 
 onMounted(() => {
     window.addEventListener("scroll", highlight, { passive: true });
     highlight();
+    positionMarker();
+    if (navigation.value) resizeObserver.observe(navigation.value);
 });
-onUnmounted(() => window.removeEventListener("scroll", highlight));
+onUnmounted(() => {
+    resizeObserver.disconnect();
+    window.removeEventListener("scroll", highlight);
+});
 </script>
 
 <template>
     <nav ref="navigation" :class="{ pinned: isPinned }" aria-label="表单导航">
+        <span ref="marker" class="marker" aria-hidden="true" />
         <button
             v-for="(label, id) in sections"
             :key="id"
@@ -110,7 +166,6 @@ nav.pinned::before {
     opacity: 0.96;
 }
 nav button {
-    position: relative;
     padding: 16px 2px 12px;
     background: transparent;
     white-space: nowrap;
@@ -120,20 +175,15 @@ nav button {
     transition: color 0.2s ease;
 }
 
-nav button::before {
-    content: "";
+.marker {
     position: absolute;
+    pointer-events: none;
     top: 8px;
-    left: 50%;
     width: 17px;
     height: 5px;
     border-radius: 50% 48% 50% 42%;
     background: var(--gold);
-    opacity: 0;
-    transform: translate(-50%, 3px) scaleX(0.25);
-    transition:
-        transform 0.3s ease,
-        opacity 0.25s ease;
+    transform: translateX(-50%);
 }
 
 nav button:hover {
@@ -143,10 +193,6 @@ nav button:hover {
 nav button[aria-current] {
     color: var(--ink);
     font-weight: 650;
-}
-nav button[aria-current]::before {
-    opacity: 1;
-    transform: translate(-50%, 0) scaleX(1);
 }
 
 @media (max-width: 480px) {
@@ -159,8 +205,7 @@ nav button[aria-current]::before {
 
 @media (prefers-reduced-motion: reduce) {
     nav::before,
-    nav button,
-    nav button::before {
+    nav button {
         transition: none;
     }
 }
