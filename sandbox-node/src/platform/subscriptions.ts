@@ -29,7 +29,7 @@ export function subscribePanel(
         const generationAtStart = generation;
         if (!name || !(await visibleActors()).includes(name) || generation !== generationAtStart)
             return;
-        // 多格和豁免可能分多条消息到达，合并这一批后只通知界面读一次快照。
+        // 心境和碎片可能分多条消息到达，合并这一批后只通知界面读一次快照。
         function scheduleRefresh() {
             if (generation !== generationAtStart || pending !== undefined) return;
             pending = setTimeout(() => {
@@ -40,7 +40,6 @@ export function subscribePanel(
         const bind = (key: string) => cardOffs.push(ei.subscribe(key, scheduleRefresh));
         try {
             bind(path(name, moodFields.moods));
-            bind(path(name, moodFields.exemptions));
             bind(path(name, fragmentKey));
         } catch (error) {
             clearCard();

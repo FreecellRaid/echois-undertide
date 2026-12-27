@@ -1,6 +1,6 @@
 import {
     decodeMoodTable,
-    moodPatch,
+    updatedMoodTable,
     moodFields,
     normalizeName,
     type MoodState,
@@ -18,7 +18,7 @@ export function readMoods() {
             throw new Error("心境表格式无效");
         }
     }
-    return decodeMoodTable(table, getAttr(character, moodFields.exemptions));
+    return decodeMoodTable(table);
 }
 
 export function findMood(moods: Mood[], input: string) {
@@ -30,14 +30,14 @@ export function findMood(moods: Mood[], input: string) {
     return matches[0];
 }
 
-export function moodEffects(moods: Mood[], updates: Map<Mood, MoodState>) {
+export function moodEffects(moods: Mood[], updates: Map<Mood, MoodState>): SetFieldEffect[] {
     if (!updates.size) return [];
-    return Object.entries(moodPatch(moods, updates)).map(
-        ([path, value]): SetFieldEffect => ({
+    return [
+        {
             type: "setField",
             target: "self",
-            path,
-            value,
-        }),
-    );
+            path: moodFields.moods,
+            value: updatedMoodTable(moods, updates),
+        },
+    ];
 }

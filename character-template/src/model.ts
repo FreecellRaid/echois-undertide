@@ -64,7 +64,6 @@ const reservedAliases = new Set(
         ...Object.values(profileFields),
         "版本",
         moodFields.moods,
-        moodFields.exemptions,
         "怪诞碎片",
         "锚点状态",
     ].map(norm),
@@ -207,10 +206,6 @@ function payload(preset: Preset, state: State, result: ReturnType<typeof evaluat
         ...profile,
         心境表: result.table,
         锚点状态: state.anchor.trim() ? state.anchorStatus : 0,
-        渗透豁免: result.rows
-            .filter((row) => row.moodState === 3)
-            .map((row) => row.alias)
-            .join(" "),
     };
     // 只为平台补全提供属性名。检定和结算始终以心境表为准。
     const attributes = Object.fromEntries(

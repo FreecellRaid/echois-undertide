@@ -54,62 +54,9 @@ export function createStorage(ei: EIApi) {
     const write = (key: string, value: EIJson) => ei.assign(key, value, 'scope');
     const batch = (patch: Record<string, EIJson>) => ei.assign(patch, 'scope');
     const roleField = async (key: string) => optionalValue(await ei.read(key));
-    const readTable = (name: string) => roleField(path(name, moodFields.moods));
-
-    function decodeSnapshot(table: unknown, exempt: unknown) {
-        if (table == null || table === '') return { moods: [], stale: null };
-        try {
-            return { moods: decodeMoodTable(table, exempt), stale: null };
-        } catch (error) {
-            if (typeof exempt !== 'string' || !exempt) throw error;
-            // 仅当移除整份名单就能通过校验时，才判定为豁免失效。
-            return { moods: decodeMoodTable(table, ''), stale: exempt };
-        }
-    }
-
-    let disposed = false;
-    const repairs = new Map<string, Promise<ReturnType<typeof decodeMoodTable>>>();
-    async function repair(name: string, stale: string) {
-        // 指令对心境表和名单的写入可能先后到达，复查后只清理仍失效的原名单。
-        await new Promise((resolve) => setTimeout(resolve, 250));
-        const key = path(name, moodFields.exemptions);
-        // 复查时最后取名单，避免清除读表期间同步的新值。
-        const latest = decodeSnapshot(await readTable(name), await roleField(key));
-        if (latest.stale === stale && !disposed && ei.me === 'GM') {
-            try {
-                await write(key, '');
-            } catch {
-                ei.toast?.(name + '的渗透豁免未能清空，请核对角色变量');
-            }
-        }
-        return latest.moods;
-    }
-    async function moodSnapshot(name: string) {
-        const [table, exempt] = await Promise.all([
-            readTable(name),
-            roleField(path(name, moodFields.exemptions)),
-        ]);
-        return decodeSnapshot(table, exempt);
-    }
     async function moodRows(name: string) {
-        const { moods, stale } = await moodSnapshot(name);
-        if (!stale || disposed || ei.me !== 'GM') return moods;
-        let pending = repairs.get(name);
-        if (!pending) {
-            pending = repair(name, stale).finally(() => repairs.delete(name));
-            repairs.set(name, pending);
-        }
-        return pending;
+        const table = await roleField(path(name, moodFields.moods));
+        return table == null || table === '' ? [] : decodeMoodTable(table);
     }
-    return {
-        read,
-        write,
-        batch,
-        roleField,
-        moodRows,
-        moodSnapshot,
-        dispose() {
-            disposed = true;
-        },
-    };
+    return { read, write, batch, roleField, moodRows };
 }

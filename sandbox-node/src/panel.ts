@@ -80,7 +80,6 @@ export async function createPanel(ei = window.EI) {
             return () => listeners.delete(fn);
         },
         dispose() {
-            storage.dispose();
             commands.dispose();
             subscriptions.dispose();
             listeners.clear();

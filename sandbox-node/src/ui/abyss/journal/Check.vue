@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { stateLabels, canWind } from '@undertide/core';
 import labels from '../../../resources/labels.json' with { type: 'json' };
 
 import NumberInput from '../../shared/NumberInput.vue';
@@ -45,8 +46,8 @@ const picks = computed(() =>
             <button v-for="m in picks" :key="m.alias" class="pick" @click="toggleMood(m.alias)">
                 <Solar icon="close-circle" />
                 <div>
-                    <small v-if="m.state === 1 || m.state === 3"
-                        >{{ m.state === 3 ? labels.exemptWet : labels.damp }}　</small
+                    <small v-if="canWind(m.state)"
+                        >{{ stateLabels[m.state] }}　</small
                     >
                     <strong>{{ m.alias }}</strong>
                     <br />

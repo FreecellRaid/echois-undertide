@@ -1,4 +1,4 @@
-import { decodeMoodTable, exemptions, stateLabels, dryingSteps, canWind } from "@undertide/core";
+import { decodeMoodTable, stateLabels, dryingSteps, canWind } from "@undertide/core";
 import { fixture } from "./fixture";
 
 type Variables = Record<string, EIJson>;
@@ -201,7 +201,7 @@ export function installMock() {
             if (!result) return;
             const [, actor, command, arg] = result;
             const base = "角色." + (actor || fixture.me) + ".";
-            const moods = decodeMoodTable(get(base + "心境表"), get(base + "渗透豁免"));
+            const moods = decodeMoodTable(get(base + "心境表"));
             for (const m of moods) {
                 if (command === "wind") {
                     if (m.alias === arg && canWind(m.state)) m.state = 0;
@@ -212,7 +212,6 @@ export function installMock() {
                 }
                 m.row.状态 = stateLabels[m.state];
             }
-            write(presets, base + "渗透豁免", exemptions(moods));
             for (const notify of listeners) notify();
         },
         toast(text) {

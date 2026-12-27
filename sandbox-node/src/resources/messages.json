@@ -46,7 +46,7 @@
     "dryingTimeout": "未收到晾干更新，已停止。",
     "integerModifier": "骰数修正须为整数",
     "ownActorOnly": "只能修改自己的角色",
-    "unknownState": "未知心境状态",
+    "manualState": "只能手动设置正常、湿格或沉底",
     "moodMissing": "心境不存在",
     "wetChanged": "湿格已改变，请重新选择",
     "poolOnly": "成长圈只能为正常或湿格",

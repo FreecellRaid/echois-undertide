@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import fields from '../../resources/fields.json' with { type: 'json' };
+import { stateLabels } from '@undertide/core';
 import labels from '../../resources/labels.json' with { type: 'json' };
 import type { Card } from '../../types/models.ts';
 import { usePanelView } from '../../composables/panel.ts';
@@ -64,13 +65,7 @@ function pick(alias: string) {
                         </em>
                         <span>
                             <b>{{ m.alias }}</b>
-                            <small>
-                                {{
-                                    [labels.normal, labels.damp, labels.sunk, labels.exemptWet][
-                                        m.state
-                                    ]
-                                }}
-                            </small>
+                            <small>{{ stateLabels[m.state] }}</small>
                         </span>
                         <p v-if="m.text && m.text !== m.alias">{{ m.text }}</p>
                     </button>

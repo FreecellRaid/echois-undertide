@@ -1,4 +1,4 @@
-import { moodPatch, dryingSteps, type DecodedMood } from '@undertide/core';
+import { updatedMoodTable, moodFields, dryingSteps, type DecodedMood } from '@undertide/core';
 import messages from '../resources/messages.json' with { type: 'json' };
 import type { ReadCard, MoodState } from '../types/models.ts';
 import type { Storage } from './storage.ts';
@@ -97,7 +97,7 @@ export function createCommands(
     async function setMoods(name: string, aliases: string[], state: MoodState) {
         const viewer = ei.me;
         check(ei.isGM || name === viewer, messages.ownActorOnly);
-        check([0, 1, 2, 3].includes(state), messages.unknownState);
+        check([0, 1, 2].includes(state), messages.manualState);
         const { moods } = await character(name);
         const updates = new Map<DecodedMood, MoodState>();
         check(aliases.length, messages.moodMissing);
@@ -108,11 +108,7 @@ export function createCommands(
             updates.set(m, state);
         }
         check(viewer === ei.me, messages.viewerChanged);
-        const patch = Object.entries(moodPatch(moods, updates)).map(([key, value]) => [
-            path(name, key),
-            value,
-        ]);
-        await storage.batch(Object.fromEntries(patch));
+        await storage.batch({ [path(name, moodFields.moods)]: updatedMoodTable(moods, updates) });
     }
     return {
         send,

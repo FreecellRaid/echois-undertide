@@ -3,16 +3,15 @@ import { moodFields } from '@undertide/core';
 import { path } from '../platform/storage.ts';
 import type { PanelView } from './panel.ts';
 
-// 4 路房间与观看者、3 路当前角色。深海手记另留 3 路立绘和性别。
-// 梦境 98 再留 8 路演出和立绘，最多 4 张独立窗口各 3 路。
-const reserved = { card: 7, abyss: 10, dream: 27 };
-const fields = [moodFields.moods, moodFields.exemptions];
+// 4 路房间与观看者、2 路当前角色。深海手记另留 3 路立绘和性别。
+// 梦境 98 再留 8 路演出和立绘，最多 4 张独立窗口各 2 路。
+const reserved = { card: 6, abyss: 9, dream: 22 };
 
 export function useInfiltrationFlags(
     { host, names, card, name, viewer, busy, needsInfiltration }: PanelView,
     layout: keyof typeof reserved,
 ) {
-    const limit = Math.floor((32 - reserved[layout]) / fields.length);
+    const limit = 32 - reserved[layout];
     const flagged = ref(new Set<string>());
     const visible = ref(host.visible !== false);
     onScopeDispose(host.onVisible((show) => (visible.value = show)));
@@ -69,17 +68,13 @@ export function useInfiltrationFlags(
             }
 
             for (const n of others) {
-                if (offs.length < limit * fields.length) {
-                    const pair: (() => void)[] = [];
+                if (offs.length < limit) {
                     try {
-                        for (const field of fields)
-                            pair.push(host.subscribe(path(n, field), () => schedule(n)));
-                        offs.push(...pair);
+                        offs.push(host.subscribe(path(n, moodFields.moods), () => schedule(n)));
                         void refresh(n);
                         continue;
                     } catch {
-                        // 部分订阅失败时归还已占用的路径，改用低频刷新。
-                        pair.forEach((off) => off());
+                        // 订阅失败时改用低频刷新。
                     }
                 }
                 overflow.push(n);

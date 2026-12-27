@@ -12,7 +12,6 @@ export function fixture() {
             区域: i === 3 ? '成长圈' : '潮汐池',
         }));
         data.set('角色.' + name + '.心境表', rows);
-        data.set('角色.' + name + '.渗透豁免', '');
     }
     const messages = [];
     const ei = {

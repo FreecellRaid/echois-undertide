@@ -5,7 +5,7 @@ import { createPanel } from '../src/panel.ts';
 
 import { fixture } from './fixture.mjs';
 
-test('单击晾干只发一次指令，原湿格恢复正常、沉底变湿格，成长圈不变', async () => {
+test('单击晾干只发一次指令，原湿格恢复正常、沉底变*湿格，成长圈不变', async () => {
     const dry = loadCommand('dry');
     const { ei, data, messages } = fixture();
     const rows = Array.from({ length: 13 }, (_, i) => ({
@@ -16,7 +16,7 @@ test('单击晾干只发一次指令，原湿格恢复正常、沉底变湿格�
         状态: i < 2 || i === 12 ? '湿格' : '沉底',
     }));
     data.set('角色.甲.心境表', rows);
-    data.set('角色.甲.渗透豁免', '格0');
+    rows[0].状态 = '*湿格';
     ei.msg = (msg) => {
         messages.push(msg);
         const { effects } = dry({ phase: msg.split(' ')[1] }, '甲', (name, key) =>

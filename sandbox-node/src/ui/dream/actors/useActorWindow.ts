@@ -58,7 +58,7 @@ export function useActorWindow(actor: string, live: () => boolean) {
             };
             if (live()) {
                 try {
-                    for (const key of [moodFields.moods, moodFields.exemptions, fragmentKey])
+                    for (const key of [moodFields.moods, fragmentKey])
                         off.push(host.subscribe(path(actor, key), schedule));
                 } catch {
                     off.splice(0).forEach((stop) => stop());

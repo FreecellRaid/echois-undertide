@@ -219,7 +219,6 @@ test('房间 NPC 读取整张心境表，缺少碎片时返回双问号', async 
         data.set('角色.' + name + '.心境表', [
             { 简称: '潮', 心境: '潮水', 区域: '潮汐池', 面向: '亮面', 状态: '正常' },
         ]);
-        data.set('角色.' + name + '.渗透豁免', '');
     }
     const panel = await createPanel(ei);
     for (const name of await panel.visibleActors()) {
@@ -528,7 +527,7 @@ test('检定的本地选择、取消和清空都不触发宿主读取或刷新',
     const { ei, data, messages } = fixture();
     const rows = data.get('角色.甲.心境表');
     rows[0].状态 = rows[2].状态 = '正常';
-    data.set('角色.甲.渗透豁免', '二');
+    rows[1].状态 = '*湿格';
     const panel = await createPanel(ei);
     const { effectScope, ref, nextTick } = await import('vue');
     const { useCheck } = await import('../src/composables/useCheck.ts');
@@ -603,7 +602,7 @@ test('检定的本地选择、取消和清空都不触发宿主读取或刷新',
     panel.dispose();
 });
 
-test('手动改格同步豁免，超过 16 条路径时保留整表扩展列', async () => {
+test('禁止手动设置*湿格，超过 16 条路径时保留整表扩展列', async () => {
     const { ei, data } = fixture();
     const key = '角色.甲.心境表';
     const rows = Array.from({ length: 18 }, (_, i) => ({
@@ -616,14 +615,13 @@ test('手动改格同步豁免，超过 16 条路径时保留整表扩展列', a
     }));
     data.set(key, rows);
     const panel = await createPanel(ei);
-    await panel.setMoods('甲', ['格0'], 3);
-    assert.equal(data.get('角色.甲.渗透豁免'), '格0');
+    await assert.rejects(panel.setMoods('甲', ['格0'], 3), /只能手动设置/);
+    assert.equal(data.get(key)[0].状态, '湿格');
     await panel.setMoods(
         '甲',
         rows.map((r) => r.简称),
         0,
     );
-    assert.equal(data.get('角色.甲.渗透豁免'), '');
     assert.ok(data.get(key).every((r) => r.状态 === '正常' && r.备注 === '保留'));
     panel.dispose();
 });
@@ -679,7 +677,7 @@ test('每次打开添加角色都更新候选，保留名单草稿并忽略上�
     panel.dispose();
 });
 
-test('仅订阅整表即可刷新行数不变的检定和风干，多格与豁免合并刷新', async (t) => {
+test('仅订阅整表即可刷新行数不变的检定和风干，识别*湿格', async (t) => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
     const { ei, data, messages } = fixture();
     const base = '角色.甲.心境表';
@@ -692,7 +690,7 @@ test('仅订阅整表即可刷新行数不变的检定和风干，多格与豁�
     const panel = await createPanel(ei);
     let updates = 0;
     panel.onChange(() => updates++);
-    assert.equal(listeners.size, 7);
+    assert.equal(listeners.size, 6);
     const update = (key, value) => {
         data.set(key, value);
         listeners.get(key)(value);
@@ -710,14 +708,13 @@ test('仅订阅整表即可刷新行数不变的检定和风干，多格与豁�
     t.mock.timers.tick(20);
     assert.equal(updates, 2);
     assert.equal((await panel.character()).infiltrationDue, true);
-    setStates(['湿格', '正常', '正常']);
-    update('角色.甲.渗透豁免', '一');
+    setStates(['*湿格', '正常', '正常']);
     t.mock.timers.tick(20);
     assert.equal(updates, 3);
-    const exempt = await panel.character();
-    assert.deepEqual(exempt.wet, []);
-    assert.equal(exempt.moods[0].state, 3);
-    assert.equal(exempt.moods[3].state, 1);
+    const resurfaced = await panel.character();
+    assert.deepEqual(resurfaced.wet, []);
+    assert.equal(resurfaced.moods[0].state, 3);
+    assert.equal(resurfaced.moods[3].state, 1);
     assert.deepEqual(messages, []);
     const previous = listeners.get(base);
     previous();
@@ -725,7 +722,7 @@ test('仅订阅整表即可刷新行数不变的检定和风干，多格与豁�
     previous();
     t.mock.timers.tick(20);
     assert.equal(updates, 3);
-    assert.equal(listeners.size, 7);
+    assert.equal(listeners.size, 6);
     assert.ok(![...listeners.keys()].some((k) => k.startsWith('角色.甲.')));
     assert.ok(![...listeners.keys()].some((key) => key.startsWith('角色.乙.心境表.')));
     listeners.get('角色.乙.心境表')();
@@ -737,88 +734,24 @@ test('仅订阅整表即可刷新行数不变的检定和风干，多格与豁�
     assert.equal(listeners.size, 0);
 });
 
-test('DK 读到改名、恢复正常、沉底或成长圈的失效豁免，只清空整份名单一次', async () => {
-    await Promise.all(
-        ['改名', '正常', '沉底', '成长圈'].map(async (change) => {
-            const { ei, data, messages } = fixture();
-            ei.me = 'GM';
-            const panel = await createPanel(ei);
-            const key = '角色.甲.渗透豁免';
-            const table = data.get('角色.甲.心境表');
-            data.set(key, '一 二');
-            if (change === '改名') table[1].简称 = '新名';
-            else if (change === '成长圈') table[1].区域 = change;
-            else table[1].状态 = change;
-            const before = structuredClone(table);
-            const writes = [];
-            const assign = ei.assign;
-            ei.assign = async (key, value) => {
-                writes.push([key, value]);
-                await assign(key, value);
-            };
-            const [card, due] = await Promise.all([
-                panel.character('甲'),
-                panel.needsInfiltration('甲'),
-            ]);
-            assert.deepEqual(writes, [[key, '']]);
-            assert.equal(data.get(key), '');
-            assert.equal(card.moods[0].state, 1);
-            assert.equal(due, change === '改名');
-            assert.equal(card.infiltrationDue, due);
-            assert.deepEqual(data.get('角色.甲.心境表'), before);
-            assert.deepEqual(messages, []);
-            panel.dispose();
-        }),
-    );
-});
-
-test('玩家按空名单显示失效豁免，旁观和本人均不自动写入，坏表保留原错误', async () => {
-    const { ei, data } = fixture();
-    const panel = await createPanel(ei);
-    for (const name of ['甲', '乙']) {
-        const key = '角色.' + name + '.渗透豁免';
-        data.set(key, '一 旧名');
-        assert.deepEqual((await panel.character(name)).wet, ['一', '二', '三']);
-        assert.equal(data.get(key), '一 旧名');
-    }
-    ei.me = 'GM';
-    data.get('角色.甲.心境表')[0].状态 = '错误';
-    await assert.rejects(panel.character('甲'), /第1行无效/);
-    assert.equal(data.get('角色.甲.渗透豁免'), '一 旧名');
-    panel.dispose();
-});
-
-test('整表读取时复查分步更新的豁免，保留已同步的新名单', async () => {
+test('头像和角色卡都只读取心境表判定渗透，拒绝成长圈的*湿格', async () => {
     const { ei, data } = fixture();
     ei.me = 'GM';
     const panel = await createPanel(ei);
-    const base = '角色.甲.心境表';
-    const key = '角色.甲.渗透豁免';
-    data.set(key, '旧名');
-    const read = ei.read;
-    let passes = 0;
-    ei.read = async (k) => {
-        if (k === base && ++passes === 2) data.set(key, '一');
-        return read(k);
-    };
-    assert.deepEqual((await panel.character('甲')).wet, ['二', '三']);
-    assert.equal(data.get(key), '一');
-    panel.dispose();
-});
-
-test('DK 的头像提示按空名单处理失效豁免，不写角色变量', async () => {
-    const { ei, data } = fixture();
-    ei.me = 'GM';
-    const panel = await createPanel(ei);
-    data.set('角色.乙.渗透豁免', '旧名');
-    assert.equal(await panel.needsInfiltration('乙'), true);
-    assert.equal(data.get('角色.乙.渗透豁免'), '旧名');
+    const rows = data.get('角色.乙.心境表');
+    rows[0].状态 = '*湿格';
+    assert.equal(await panel.needsInfiltration('乙'), false);
+    assert.deepEqual((await panel.character('乙')).wet, ['二', '三']);
+    rows[3].状态 = '*湿格';
+    await assert.rejects(panel.character('乙'), /第4行/);
+    await assert.rejects(panel.needsInfiltration('乙'), /第4行/);
     panel.dispose();
 });
 
 for (const [layout, limit] of [
-    ['card', 12],
-    ['abyss', 11],
+    ['card', 26],
+    ['abyss', 23],
+    ['dream', 10],
 ]) {
     test(layout + ' 头像只刷新变动角色，超额轮询，切角和撤权释放订阅', async (t) => {
         const { effectScope, ref, nextTick } = await import('vue');
@@ -848,6 +781,7 @@ for (const [layout, limit] of [
         let result = true;
         const view = {
             host,
+            busy: ref(false),
             name,
             names,
             viewer: ref('甲'),
@@ -860,13 +794,12 @@ for (const [layout, limit] of [
         const flagged = scope.run(() => useInfiltrationFlags(view, layout));
         const settle = () => new Promise(setImmediate);
         await settle();
-        assert.equal(listeners.size, 2 * limit);
+        assert.equal(listeners.size, limit);
         assert.deepEqual(calls.splice(0), [...others, '乙']);
         assert.equal(flagged('甲'), false);
         assert.equal(flagged('玩家0'), true);
         result = false;
         listeners.get('角色.玩家0.心境表')();
-        listeners.get('角色.玩家0.渗透豁免')();
         t.mock.timers.tick(20);
         await settle();
         assert.deepEqual(calls.splice(0), ['玩家0']);
@@ -880,7 +813,7 @@ for (const [layout, limit] of [
         await nextTick();
         await settle();
         assert.deepEqual(calls.splice(0), ['甲', '乙']);
-        assert.equal(listeners.size, 4);
+        assert.equal(listeners.size, 2);
         assert.equal(flagged('玩家1'), false);
         t.mock.timers.tick(12000);
         assert.deepEqual(calls, []);
@@ -894,7 +827,7 @@ for (const [layout, limit] of [
         late.resolve(true);
         await settle();
         assert.equal(flagged('乙'), false);
-        assert.equal(listeners.size, 2);
+        assert.equal(listeners.size, 1);
         show(false);
         await nextTick();
         assert.equal(listeners.size, 0);

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { state, stateLabels } from "@undertide/core";
 import { computed } from "vue";
 import { Book2Icon } from "@solar-icons/vue/bold-duotone/book-2";
 import {
@@ -32,11 +33,9 @@ const aspect = computed({
     get: () => props.slot.aspect,
     set: (value) => emit("edit", { aspect: value }),
 });
-const stateOptions = computed(() =>
-    props.zone === "pool" ? moodStates : moodStates.slice(0, 2),
-);
+const stateOptions = computed(() => (props.zone === "pool" ? moodStates : moodStates.slice(0, 2)));
 const moodState = computed<MoodState>({
-    get: () => (props.slot.moodState === 3 ? 1 : props.slot.moodState),
+    get: () => props.slot.moodState,
     set: (value) => emit("edit", { moodState: value }),
 });
 
@@ -50,21 +49,14 @@ function updateAlias(event: Event) {
 
 <template>
     <div class="slot mood-palette" :data-aspect="slot.aspect">
-        <span class="slot-number" aria-hidden="true">{{
-            String(index + 1).padStart(2, "0")
-        }}</span>
+        <span class="slot-number" aria-hidden="true">{{ String(index + 1).padStart(2, "0") }}</span>
         <div class="slot-content">
             <div class="slot-head" :data-state="moodState">
                 <input
                     class="slot-alias"
                     :value="slot.alias"
                     data-field="alias"
-                    :aria-label="
-                        label +
-                        ' ' +
-                        (index + 1) +
-                        ' 简称，最多 8 字，用于检定指令'
-                    "
+                    :aria-label="label + ' ' + (index + 1) + ' 简称，最多 8 字，用于检定指令'"
                     placeholder="点击填写简称"
                     @input="updateAlias"
                     @compositionend="updateAlias"
@@ -78,7 +70,15 @@ function updateAlias(event: Event) {
                     >
                         <Book2Icon aria-hidden="true" />
                     </button>
+                    <span
+                        v-if="moodState === state.resurfaced"
+                        class="resurfaced"
+                        title="不计入渗透，可风干或晾干"
+                    >
+                        {{ stateLabels[moodState] }}
+                    </span>
                     <CycleControl
+                        v-else
                         v-model="moodState"
                         :class="moodState"
                         :label="label + ' ' + (index + 1) + ' 状态'"
@@ -147,6 +147,11 @@ function updateAlias(event: Event) {
     border-bottom: 1px solid transparent;
 }
 
+.resurfaced {
+    font-size: 12px;
+    white-space: nowrap;
+}
+
 .slot-head::after {
     content: "";
     position: absolute;
@@ -158,6 +163,7 @@ function updateAlias(event: Event) {
 }
 
 .slot-head[data-state="1"]::after,
+.slot-head[data-state="3"]::after,
 .slot-head[data-state="2"]::after {
     bottom: -7px;
     height: 14px;

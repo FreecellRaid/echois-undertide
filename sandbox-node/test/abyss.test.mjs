@@ -244,7 +244,7 @@ test("左侧裂缝从画布最左端延伸，海域右缘与顶部垂直对齐",
     );
 });
 
-test("心境鱼提示随豁免标记更新，恢复普通湿格时移除豁免提示", () => {
+test("心境鱼提示直接区分*湿格和普通湿格", () => {
     const mood = { alias: "拾贝", aspect: "暗", text: "海浪遗落的贝壳", state: 3 };
     assert.match(describe(mood), /\*湿格/);
     const ordinary = describe({ ...mood, state: 1 });

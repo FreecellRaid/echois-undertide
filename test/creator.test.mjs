@@ -1,6 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { initial, evaluate, payload, draw, restoreDraft } from "../character-template/src/model.ts";
+import {
+    moodStates,
+    initial,
+    evaluate,
+    payload,
+    draw,
+    restoreDraft,
+} from "../character-template/src/model.ts";
 import { decodeMoodTable, moodTableError } from "../packages/core/mood.ts";
 import preset from "../data/character_preset.json" with { type: "json" };
 import presets from "../data/mood_presets.json" with { type: "json" };
@@ -15,8 +22,12 @@ function draft() {
 }
 const build = (d) => payload(preset, d, evaluate(preset, d));
 
-test("五列按简称索引，草稿恢复后保留面向和渗透资格", () => {
+test("建卡不可选择*湿格，恢复草稿时保留已有状态和面向", () => {
     const d = draft();
+    assert.deepEqual(
+        moodStates.map((option) => option.label),
+        ["正常", "湿格", "沉底"],
+    );
     d.pool[0].moodState = 3;
     d.pool[1].moodState = 2;
     d.growth[1].alias = "糖0";
@@ -25,12 +36,12 @@ test("五列按简称索引，草稿恢复后保留面向和渗透资格", () =>
     const rows = card.scope.心境表;
     assert.equal(rows.length, 13);
     assert.deepEqual(Object.keys(rows[0]), ["简称", "心境", "区域", "面向", "状态"]);
-    assert.deepEqual(Object.values(rows[0]), ["糖0", "橘子糖0", "潮汐池", "亮面", "湿格"]);
-    assert.equal(card.scope.渗透豁免, "糖0");
+    assert.deepEqual(Object.values(rows[0]), ["糖0", "橘子糖0", "潮汐池", "亮面", "*湿格"]);
+    assert.ok(!("渗透豁免" in card.scope));
     assert.equal(rows[1].状态, "沉底");
     assert.equal(rows[1].面向, "暗面");
     assert.deepEqual(Object.values(rows[12]), ["糖02", "", "成长圈", "亮面", "正常"]);
-    assert.equal(decodeMoodTable(rows, card.scope.渗透豁免)[0].state, 3);
+    assert.equal(decodeMoodTable(rows)[0].state, 3);
 });
 test("无效简称和重名被阻止，自动简称避开参数、行号和手填简称", () => {
     for (const bad of ["12", "m1", "w糖", "a.b", "a b", "__proto__", "糖1", "一二三四五六七八九"]) {
@@ -44,7 +55,7 @@ test("无效简称和重名被阻止，自动简称避开参数、行号和手�
     d.pool[4].alias = "糖3";
     const rows = build(d).scope.心境表;
     assert.equal(rows[1].简称, "糖32");
-    assert.equal(decodeMoodTable(rows, "").length, 12);
+    assert.equal(decodeMoodTable(rows).length, 12);
 });
 test("预设和草稿共用 50 字校验，超限不截断", () => {
     const d = draft();
@@ -93,7 +104,7 @@ test("每次提交都按最终简称重建心境索引，属性值统一为 0，
 
 test("角色变量不会被简称属性遮蔽，锚点状态只写入角色变量", () => {
     const d = draft();
-    for (const name of ["版本", "性别", "现实锚点", "锚点状态", "心境表", "渗透豁免", "怪诞碎片"]) {
+    for (const name of ["版本", "性别", "现实锚点", "锚点状态", "心境表", "怪诞碎片"]) {
         d.pool[0].alias = name;
         assert.throws(() => build(d), /与角色字段/);
     }
