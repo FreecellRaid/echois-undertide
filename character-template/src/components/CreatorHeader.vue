@@ -1,4 +1,6 @@
 <script setup lang="ts">
+defineProps<{ loading: boolean; error: string }>();
+
 const titlePrefix = "潮汐之下";
 const titleName = "游离者角色卡";
 
@@ -30,7 +32,7 @@ const fish = [...rearFish, ...frontFish];
 </script>
 
 <template>
-    <header class="masthead">
+    <header class="masthead" :class="{ loading }">
         <div class="water" aria-hidden="true">
             <div class="light-shafts">
                 <span class="light-beam light-beam-left"></span>
@@ -57,7 +59,13 @@ const fish = [...rearFish, ...frontFish];
         >
             <span class="fish"></span>
         </span>
-        <h1 :aria-label="titlePrefix + '·' + titleName">
+        <p class="status" role="status" :class="{ error }" :aria-hidden="!loading">
+            {{ error || "正在沉入梦境……" }}
+        </p>
+        <h1
+            :aria-hidden="loading"
+            :aria-label="titlePrefix + '·' + titleName"
+        >
             <span class="title-prefix" aria-hidden="true">
                 <span
                     v-for="(character, index) in titlePrefix"
@@ -95,6 +103,24 @@ const fish = [...rearFish, ...frontFish];
     align-items: center;
     min-height: clamp(116px, 18.75vw, 189px);
     padding: 20px var(--gutter);
+    transition: transform 760ms cubic-bezier(0.65, 0, 0.18, 1);
+}
+
+.masthead.loading {
+    transform: translateY(calc(50vh - 50%));
+    transform: translateY(calc(50dvh - 50%));
+}
+
+/* 水面在画面中央时柔化上沿，移至页首后恢复光束。 */
+.water {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    mask-image: linear-gradient(transparent, #000 25%);
+    mask-size: 100% 200%;
+    mask-position: bottom;
+    transition: mask-position 400ms ease 360ms;
     background:
         radial-gradient(
             ellipse at 70% -35%,
@@ -102,6 +128,42 @@ const fish = [...rearFish, ...frontFish];
             transparent 70%
         ),
         linear-gradient(var(--sheet) 22%, var(--paper));
+}
+
+.loading .water {
+    mask-position: top;
+}
+
+.status,
+h1 {
+    grid-area: 1 / 1;
+    transition: opacity 320ms ease 300ms;
+}
+
+.status {
+    z-index: 1;
+    margin: 0;
+    text-align: center;
+    font: 600 clamp(19px, 3vw, 30px)/1.6 var(--serif);
+    letter-spacing: 0.14em;
+    opacity: 0;
+    pointer-events: none;
+    user-select: none;
+    transition-delay: 0ms;
+}
+.status.error {
+    color: var(--error);
+    font-size: 16px;
+    letter-spacing: normal;
+    overflow-wrap: anywhere;
+    pointer-events: auto;
+}
+.loading .status {
+    opacity: 1;
+}
+.loading h1 {
+    opacity: 0;
+    user-select: none;
 }
 
 h1 {
@@ -136,13 +198,6 @@ h1 {
     --wave-blur: 2px;
     white-space: nowrap;
     font-size: 0.8em;
-}
-
-.water {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
 }
 
 .water::before {
@@ -315,6 +370,12 @@ h1 {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .masthead,
+    .water,
+    .status,
+    h1 {
+        transition: none;
+    }
     .title-character,
     .header-waves,
     .fish {

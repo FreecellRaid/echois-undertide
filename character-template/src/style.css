@@ -51,6 +51,17 @@ body {
     color: var(--ink);
     background: var(--paper);
 }
+#app > p {
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0;
+    padding-inline: var(--gutter);
+    text-align: center;
+    font: 600 clamp(19px, 3vw, 30px)/1.6 var(--serif);
+    letter-spacing: 0.14em;
+}
 .mood-palette {
     --slot-surface: #f1eacf;
     --slot-ink: #31291e;

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, reactive, ref, shallowRef, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from "vue";
 import { CheckCircleIcon } from "@solar-icons/vue/bold-duotone/check-circle";
 import CreatorHeader from "./components/CreatorHeader.vue";
 import CreatorNav from "./components/CreatorNav.vue";
@@ -37,6 +37,18 @@ const { preset, moods, keywords, presetError, libraryErrors } = useCreatorData((
 const result = computed(() =>
     preset.value && state.value ? evaluate(preset.value, state.value) : undefined,
 );
+
+// 与规则请求同时计时，避免本地数据瞬间返回时文案闪烁。
+const introComplete = ref(false);
+let introTimer: number;
+onMounted(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        introComplete.value = true;
+        return;
+    }
+    introTimer = window.setTimeout(() => (introComplete.value = true), 520);
+});
+onUnmounted(() => window.clearTimeout(introTimer));
 
 function snapshot(state: State): State {
     return JSON.parse(JSON.stringify(state));
@@ -135,13 +147,10 @@ function submit() {
 </script>
 
 <template>
-    <main v-if="!preset || !state || !result">
-        <p role="status">{{ presetError || "正在加载角色创建规则…" }}</p>
-    </main>
-    <template v-else>
-        <CreatorHeader />
-        <CreatorNav />
-        <main>
+    <CreatorHeader :loading="!introComplete || !preset" :error="presetError" />
+    <template v-if="introComplete && preset && state && result">
+        <CreatorNav class="reveal" />
+        <main class="reveal">
             <p v-if="libraryErrors.length" class="error" role="status">
                 无法加载
                 {{ libraryErrors.join("、") }}，对应的选词或重抽暂不可用。仍可手动填写心境。
@@ -195,6 +204,19 @@ function submit() {
 </template>
 
 <style scoped>
+@media (prefers-reduced-motion: no-preference) {
+    .reveal {
+        animation: reveal 360ms ease-out 440ms backwards;
+    }
+    @keyframes reveal {
+        from {
+            visibility: hidden;
+            opacity: 0;
+            transform: translateY(12px);
+        }
+    }
+}
+
 main {
     padding-inline: var(--gutter);
 }
