@@ -7,7 +7,7 @@
 | 建卡、预设、草稿             | [角色卡约定](README.md#角色卡与数据) · [model.ts](character-template/src/model.ts)                                                                       | `pnpm build:template`                                  |
 | 检定、风干、晾干             | [参数及用法](rulescript/README.md) · [共用状态](rulescript/mood-state.ts)                                                                                | `pnpm build:tide`、`pnpm build:wind`、`pnpm build:dry` |
 | 简版、深海手记、房间同步     | 先读[运行约束](sandbox-node/README.md#运行环境与开发约束)和[构建与发布](sandbox-node/README.md#构建与发布) · [源码导航](sandbox-node/README.md#源码导航) | `pnpm build:card`、`pnpm build:abyss`                  |
-| 梦境 98 桌面、角色窗口、演出 | [操作说明](sandbox-node/README.md#梦境-98) · [源码导航](sandbox-node/README.md#梦境-98-源码) · [作品绑定](sandbox-node/dream/echois.json)                                  | `pnpm build:dream`                                     |
+| 梦境 98 桌面、角色窗口、演出 | [操作说明](sandbox-node/README.md#梦境-98) · [源码导航](sandbox-node/README.md#梦境-98-源码) · [作品绑定](sandbox-node/dream/echois.json)                | `pnpm build:dream`                                     |
 
 在仓库根执行 `pnpm install --frozen-lockfile`。日常按上表验证涉及的作品，最终产物集中在根目录 `dist/`。三条指令或三个沙盒布局可分别运行 `pnpm verify:scripts`、`pnpm verify:frames`。改动角色字段、共享心境逻辑或构建流程后执行 `pnpm verify`。依赖版本统一在 [catalog](pnpm-workspace.yaml) 维护。跨模块心境规则见 [core](packages/core/mood.ts)，发布与版本记录见[发布流程](README.md#发布流程)。
 
@@ -20,6 +20,7 @@
 - 上表命令只做本地验证。真实房间操作可能修改角色和聊天记录，按[房间验收](sandbox-node/README.md#房间验收)区分已验证和未验证项。发布时保留原作品绑定，令牌只从环境读取。
 - 完成改动并通过本地验证后，主动将本次任务的改动提交到本地 Git。仅在用户明确要求推送时才推送，按用户指定的范围执行。以往的推送授权不延续到后续任务。
 - 用户要求完整推送沙盒更新时，先将涉及的版本推送到回声岛，核对作品绑定和 revision，再将版本号变更与其余改动一并做最后一次 Git 提交，最后推送到 GitHub。回声岛发布失败时先处理失败项，暂缓最后一次提交和 GitHub 推送。
+- 每次发布到回声岛时需要同步更新 [CHANGELOG](CHANGELOG.md)
 
 ## Git 提交信息
 
