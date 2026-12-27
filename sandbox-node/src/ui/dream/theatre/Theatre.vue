@@ -8,6 +8,21 @@ const { role, portrait, calling, scene, sceneUrl, speaking } = props.feed;
 const address = computed(() => "dream://scene/" + (scene.value.trim() || "等待场景"));
 const reload = ref(0);
 const failed = ref(false);
+const sceneImage = ref<HTMLImageElement>();
+function followPointer(event: PointerEvent) {
+    const image = sceneImage.value;
+    if (!image || event.pointerType !== "mouse") return;
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    // 单侧最多偏移 1.2%，小于底图放大后每边预留的 1.5%。
+    const offset = (ratio: number) => Math.max(-1, Math.min(1, ratio * 2 - 1)) * 1.2;
+    const x = offset((event.clientX - rect.left) / rect.width);
+    const y = offset((event.clientY - rect.top) / rect.height);
+    image.style.setProperty("--parallax", x + "%, " + y + "%");
+}
+function centerScene() {
+    sceneImage.value?.style.removeProperty("--parallax");
+}
 const figure = ref<HTMLElement>();
 let jump: Animation | undefined;
 function bounce() {
@@ -119,11 +134,19 @@ watch(sceneUrl, () => (failed.value = false));
                 </svg>
             </button>
         </div>
-        <div class="artwork" role="group" :aria-label="scene || '等待场景'">
+        <div
+            class="artwork"
+            @pointermove="followPointer"
+            @pointerleave="centerScene"
+            @pointercancel="centerScene"
+            role="group"
+            :aria-label="scene || '等待场景'"
+        >
             <img
                 v-if="sceneUrl"
                 v-show="!failed"
                 :key="reload + '/' + sceneUrl"
+                ref="sceneImage"
                 class="scene"
                 :src="sceneUrl"
                 :alt="scene"
@@ -201,12 +224,19 @@ watch(sceneUrl, () => (failed.value = false));
     position: relative;
     width: 100%;
     height: 100%;
+    overflow: hidden;
     background: #090d42;
     container-type: size;
 }
 .artwork .scene {
     left: min(4.6875cqw, 8.3333cqh);
     width: calc(100% - min(10.375cqw, 18.4444cqh));
+}
+@media (prefers-reduced-motion: no-preference) {
+    .artwork .scene {
+        transform: translate(var(--parallax, 0%, 0%)) scale(1.03);
+        transition: transform 220ms ease-out;
+    }
 }
 .scene-status {
     position: absolute;
