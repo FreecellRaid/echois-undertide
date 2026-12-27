@@ -355,3 +355,94 @@ test('演出蒙版分别锚定上下边，宽窗扩列、竖窗延长实心段',
         });
     }
 });
+
+test('布局按观看者保存，重挂恢复位置、层级和锁定，发言者与代骰目标不影响归属', async () => {
+    const { ei, data } = fixture();
+    ei.toast = () => {};
+    const viewer = ref('甲');
+    const names = ref(['甲', '乙']);
+    const mount = async () => {
+        const scope = effectScope();
+        const desk = scope.run(() => useWindows({ viewer, names, host: ei }));
+        await new Promise(setImmediate);
+        return { scope, desk };
+    };
+    const first = await mount();
+    const [clock, scene, speech] = first.desk.windows.value;
+    const box = { x: 35, y: 27, w: 712, h: 423 };
+    scene.layout.custom = box;
+    clock.hidden = true;
+    speech.layout.full = true;
+    first.desk.openActor('乙');
+    first.desk.front(scene);
+    data.set('当前.发言者', '乙');
+    await first.desk.toggleLock();
+    const saved = data.get('梦境布局_甲');
+    assert.ok(saved);
+    assert.ok(!data.has('梦境布局_乙'));
+    await first.desk.toggleLock();
+    scene.layout.custom.x = 85;
+    first.scope.stop();
+    const { scope, desk } = await mount();
+    assert.equal(desk.locked.value, true);
+    assert.equal(desk.top.value.app, 'stage');
+    assert.deepEqual(desk.top.value.layout.custom, { x: 35, y: 27, w: 712, h: 423 });
+    assert.equal(desk.actors.value[0].actor, '乙');
+    assert.equal(desk.windows.value.find(w => w.app === 'clock').hidden, true);
+    assert.equal(desk.windows.value.find(w => w.app === 'speech').layout.full, true);
+    ei.me = viewer.value = '乙';
+    await new Promise(setImmediate);
+    assert.equal(desk.locked.value, false);
+    assert.equal(desk.actors.value.length, 0);
+    desk.remove(desk.top.value);
+    await desk.toggleLock();
+    assert.notDeepEqual(data.get('梦境布局_乙'), saved);
+    names.value = ['甲'];
+    ei.me = viewer.value = '甲';
+    await new Promise(setImmediate);
+    assert.equal(desk.actors.value.length, 0);
+    assert.equal(desk.top.value.layout.custom.x, 35);
+    scope.stop();
+});
+
+test('布局读取忽略切角前的迟到结果，写入失败仅本次锁定', async () => {
+    const { ei } = fixture();
+    const late = Promise.withResolvers();
+    const viewer = ref('甲');
+    const scope = effectScope();
+    const notices = [];
+    ei.toast = t => notices.push(t);
+    ei.read = async key => key === '梦境布局_甲' ? late.promise : '未知变量';
+    ei.assign = async () => { throw new Error('DENIED'); };
+    const desk = scope.run(() => useWindows({ viewer, names: ref([]), host: ei }));
+    ei.me = viewer.value = '乙';
+    await nextTick();
+    late.resolve({ v: 1, windows: [['clock', 0, 0]] });
+    await new Promise(setImmediate);
+    assert.equal(desk.windows.value.length, 4);
+    assert.equal(desk.locked.value, false);
+    await desk.toggleLock();
+    assert.equal(desk.locked.value, true);
+    assert.match(notices[0], /仅本次锁定/);
+    scope.stop();
+});
+
+test('布局字段转义、校验和容量限制', async () => {
+    const { layoutKey, unpackLayout } = await import('../src/ui/dream/shell/savedLayout.ts');
+    assert.notEqual(layoutKey('a.b'), layoutKey('a_2e_b'));
+    assert.ok(!layoutKey('a.b').includes('.'));
+    assert.throws(() => unpackLayout({ v: 1, windows: [['stage', 0, 0, 0, 0, -1, 0]] }));
+    assert.throws(() => unpackLayout({ v: 1, windows: [['stage', 0, 0], ['stage', 0, 0]] }));
+    const { ei, data } = fixture();
+    const names = ref(Array.from({ length: 120 }, (_, i) => '角色' + i));
+    const notices = [];
+    ei.toast = t => notices.push(t);
+    const scope = effectScope();
+    const desk = scope.run(() => useWindows({ viewer: ref('甲'), names, host: ei }));
+    await new Promise(setImmediate);
+    names.value.forEach(desk.openActor);
+    await desk.toggleLock();
+    assert.match(notices[0], /布局过大/);
+    assert.ok(!data.has(layoutKey('甲')));
+    scope.stop();
+});

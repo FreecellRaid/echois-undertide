@@ -37,8 +37,21 @@ const observer = new ResizeObserver(([{ contentRect }]) => {
 });
 onMounted(() => observer.observe(stage.value!));
 onBeforeUnmount(() => observer.disconnect());
-const { locked, toggleLock, windows, order, top, actors, open, front, remove, openActor, desktop } =
-    useWindows(view);
+const {
+    locked,
+    restoring,
+    savingLayout,
+    toggleLock,
+    windows,
+    order,
+    top,
+    actors,
+    open,
+    front,
+    remove,
+    openActor,
+    desktop,
+} = useWindows(view);
 const { target, confirmed, enter } = useInfiltrationGate(view, flagged, openActor);
 const shortcuts = computed(() => programs.filter((p) => p.app !== "control" || gm.value));
 async function launch(program: (typeof programs)[number]) {
@@ -80,7 +93,7 @@ function closeControl() {
 </script>
 <template>
     <BootScreen v-if="booting" @done="booting = false" />
-    <main class="desktop" :inert="booting">
+    <main class="desktop" :inert="booting || restoring">
         <Sky :pointer="progress.dreamPointer" />
         <InfiltrationGate v-if="!booting" :actor="target" :entered="!!confirmed" @confirm="enter" />
         <div id="layers" style="display: contents"></div>
@@ -181,8 +194,9 @@ function closeControl() {
             </div>
             <button
                 class="layout-lock"
+                :disabled="savingLayout || restoring || !view.viewer.value"
                 :aria-pressed="locked"
-                :title="locked ? '解锁布局' : '锁定布局'"
+                :title="locked ? '解锁并调整布局' : '锁定并保存布局'"
                 @click="toggleLock"
             >
                 <svg

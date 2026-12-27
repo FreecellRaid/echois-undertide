@@ -103,7 +103,8 @@ export function installMock() {
     };
     const listeners = new Set<() => void>();
     if (import.meta.env.MODE === "dream" && params.get("morph") === "1") {
-        const station = Object.values(examples)[0] ?? new URL("./dream-portrait.svg", import.meta.url).href;
+        const station =
+            Object.values(examples)[0] ?? new URL("./dream-portrait.svg", import.meta.url).href;
         const beacon = new URL("./dream-light.svg", import.meta.url).href;
         write(presets, "当前.场景图", station);
         let night = false;
@@ -130,6 +131,9 @@ export function installMock() {
     window.addEventListener("resize", resize);
     resize();
 
+    // 本地预览仅模拟布局跨刷新保存。角色数据和其他房间变量仍随刷新重置。
+    const isLayout = (key: string) =>
+        import.meta.env.MODE === "dream" && key.startsWith("梦境布局_");
     const mock = {
         version: 2,
         libs: {},
@@ -158,6 +162,7 @@ export function installMock() {
         localVariables: clone(state.scope),
         globalVariables: clone(state.db),
         async read(path, scope) {
+            if (isLayout(path)) return JSON.parse(sessionStorage.getItem(path) ?? "null");
             return clone(get(path, scope));
         },
         async assign(path: string | Variables, value?: EIJson, scope: EIScope = "scope") {
@@ -173,6 +178,8 @@ export function installMock() {
                     throw Object.assign(new Error(key), { code: "INVALID_PATH", path: key });
                 write(key.startsWith("角色.") ? roles : next, key, item);
             }
+            if (typeof path === "string" && isLayout(path))
+                sessionStorage.setItem(path, JSON.stringify(value));
             presets.角色 = roles.角色!;
             state[target] = next;
             for (const notify of listeners) notify();

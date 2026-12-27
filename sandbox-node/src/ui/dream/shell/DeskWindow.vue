@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, toRef } from "vue";
+import { computed } from "vue";
 import {
     defaults,
     drag,
@@ -19,8 +19,18 @@ const props = defineProps<{
     index?: number;
 }>();
 const emit = defineEmits(["front", "hide", "close"]);
-const custom = toRef(props.layout, "custom");
-const full = toRef(props.layout, "full");
+const custom = computed({
+    get: () => props.layout.custom,
+    set: (value) => {
+        props.layout.custom = value;
+    },
+});
+const full = computed({
+    get: () => props.layout.full,
+    set: (value) => {
+        props.layout.full = value;
+    },
+});
 const box = computed(() =>
     full.value
         ? { ...props.area, x: 0, y: 0 }
