@@ -751,7 +751,7 @@ test('头像和角色卡都只读取心境表判定渗透，拒绝成长圈的*�
 for (const [layout, limit] of [
     ['card', 26],
     ['abyss', 23],
-    ['dream', 10],
+    ['dream', 9],
 ]) {
     test(layout + ' 头像只刷新变动角色，超额轮询，切角和撤权释放订阅', async (t) => {
         const { effectScope, ref, nextTick } = await import('vue');

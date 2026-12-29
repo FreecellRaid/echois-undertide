@@ -11,21 +11,23 @@ function sceneSource(raw: string) {
 }
 
 export function useBroadcast(host: EIApi, viewer: Ref<string>) {
-    function field(key: () => string) {
+    function field(key: () => string, ready?: Ref<boolean>) {
         const value = ref("");
         watch(
             [key, viewer],
             ([key], _, cleanup) => {
                 value.value = "";
+                if (ready) ready.value = false;
                 if (!key) return;
                 let active = true,
                     received = false;
                 const update = (v: unknown) => {
-                    if (active)
-                        value.value =
-                            typeof v === "string" && v !== "??" && v !== fields.missingValue
-                                ? v
-                                : "";
+                    if (!active) return;
+                    value.value =
+                        typeof v === "string" && v !== "??" && v !== fields.missingValue
+                            ? v
+                            : "";
+                    if (ready) ready.value = true;
                 };
                 const off = host.subscribe(key, (v) => {
                     received = true;
@@ -49,14 +51,23 @@ export function useBroadcast(host: EIApi, viewer: Ref<string>) {
     const role = field(() => "当前.角色.1");
     const speaker = field(() => "当前.发言者");
     const text = field(() => "当前.消息");
-    function characterField(key: Ref<string>, property: "显示名称" | "副标题") {
-        return field(() =>
-            key.value.trim() && !/[.\n\r]/.test(key.value) ? path(key.value, property) : "",
+    function characterField(
+        key: Ref<string>,
+        property: "显示名称" | "副标题" | "真名" | "假名",
+        ready?: Ref<boolean>,
+    ) {
+        return field(
+            () => (key.value.trim() && !/[.\n\r]/.test(key.value) ? path(key.value, property) : ""),
+            ready,
         );
     }
     const calling = computed(() => !role.value.trim());
     const portrait = characterField(role, "显示名称");
-    const author = characterField(speaker, "显示名称");
+    // 无卡发言者也有真名。等假名返回后再回退，避免先闪出真名。
+    const aliasReady = ref(false);
+    const alias = characterField(speaker, "假名", aliasReady);
+    const realName = characterField(speaker, "真名");
+    const author = computed(() => (aliasReady.value ? alias.value || realName.value : ""));
     const subtitle = characterField(speaker, "副标题");
     const scene = field(() => "当前.场景名");
     const rawScene = field(() => "当前.场景图");

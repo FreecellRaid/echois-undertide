@@ -70,6 +70,7 @@ export function installMock() {
         for (const card of Object.values(cards)) {
             for (const mood of card.心境表) if (mood.状态 === "湿格") mood.状态 = "正常";
         }
+        cards["阿遥"].假名 = "旅人";
         cards["阿遥"].显示名称 = "旅人";
     }
     if (import.meta.env.MODE === "dream") {

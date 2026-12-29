@@ -227,9 +227,14 @@ test('立绘按发言者与第一角色的查找名高亮，不受字幕和假�
         subs.add(fn);
         return () => subs.delete(fn);
     };
+    const read = ei.read;
+    const pendingAlias = Promise.withResolvers();
+    ei.read = (key) => key === '角色.乙.假名' ? pendingAlias.promise : read(key);
     data.set('当前.角色.1', '甲');
     data.set('当前.发言者', '甲');
     data.set('角色.甲.显示名称', '旅人');
+    data.set('角色.甲.真名', '甲');
+    data.set('角色.甲.假名', '旅人');
     data.set('角色.甲.副标题', '乘客');
     data.set('当前.消息', '你好');
     const url = 'https://example.org/scene/sky.png?size=1200&token=a%2Bb';
@@ -271,6 +276,18 @@ test('立绘按发言者与第一角色的查找名高亮，不受字幕和假�
     assert.equal(feed.author.value, '');
     assert.equal(feed.subtitle.value, '');
     assert.equal(callbacks.get('角色.甲.副标题').size, 0);
+    assert.equal(callbacks.get('角色.甲.假名').size, 0);
+    assert.equal(callbacks.get('角色.甲.真名').size, 0);
+    assert.equal(callbacks.has('角色.乙.显示名称'), false);
+    for (const fn of callbacks.get('角色.乙.真名')) fn('向导');
+    assert.equal(feed.author.value, '');
+    pendingAlias.resolve('来客');
+    await nextTick();
+    assert.equal(feed.author.value, '来客');
+    for (const [alias, expected] of [['??', '向导'], ['旅人', '旅人'], ['', '向导']]) {
+        for (const fn of callbacks.get('角色.乙.假名')) fn(alias);
+        assert.equal(feed.author.value, expected);
+    }
     for (const fn of callbacks.get('角色.乙.副标题')) fn('??');
     assert.equal(feed.subtitle.value, '');
     assert.equal(feed.calling.value, false);
