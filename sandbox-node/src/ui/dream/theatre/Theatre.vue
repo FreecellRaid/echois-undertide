@@ -1,14 +1,21 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import type { useBroadcast } from "./broadcast.ts";
+import SeaCanvas from "./SeaCanvas.vue";
 import SceneMorph from "./SceneMorph.vue";
 import SeaEffects from "./SeaEffects.vue";
 const preview = import.meta.env.DEV;
-const props = defineProps<{ feed: ReturnType<typeof useBroadcast>; portraitOnly: boolean }>();
+const props = defineProps<{
+    feed: ReturnType<typeof useBroadcast>;
+    portraitOnly: boolean;
+    hidden: boolean;
+}>();
 const { role, portrait, calling, scene, sceneUrl, speaking } = props.feed;
 const address = computed(() => "dream://scene/" + (scene.value.trim() || "等待场景"));
 const reload = ref(0);
 const failed = ref(false);
+const fallback = ref(false);
+const acceleration = ref<InstanceType<typeof SeaCanvas>>();
 const artwork = ref<HTMLElement>();
 // 在画面外按最近的边缘计算，沿边移动时另一轴仍连续跟随。
 function offset(ratio: number) {
@@ -44,7 +51,8 @@ watch(artwork, (area, _, cleanup) => {
             position[axis] += (lag[axis] - position[axis]) * blend;
             if (settled) position[axis] = lag[axis] = target[axis];
         }
-        area.style.setProperty("--parallax", position.x + "%, " + position.y + "%");
+        if (acceleration.value) acceleration.value.move(position.x / 100, position.y / 100);
+        else area.style.setProperty("--parallax", position.x + "%, " + position.y + "%");
         if (!settled) frame = requestAnimationFrame(animate);
     };
     const followPointer = (event: PointerEvent) => {
@@ -170,9 +178,30 @@ watch(figure, bounce, { flush: "post" });
                 </svg>
             </button>
         </div>
-        <div class="artwork" ref="artwork" role="group" :aria-label="scene || '等待场景'">
-            <SceneMorph :src="sceneUrl" :name="scene" :reload="reload" @failed="failed = $event" />
-            <SeaEffects :name="scene" />
+        <div
+            v-if="!hidden"
+            class="artwork"
+            ref="artwork"
+            role="group"
+            :aria-label="scene || '等待场景'"
+        >
+            <SeaCanvas
+                v-if="sceneUrl && !fallback"
+                ref="acceleration"
+                :src="sceneUrl"
+                :name="scene"
+                :reload="reload"
+                @fallback="fallback = true"
+            />
+            <template v-else>
+                <SceneMorph
+                    :src="sceneUrl"
+                    :name="scene"
+                    :reload="reload"
+                    @failed="failed = $event"
+                />
+                <SeaEffects :name="scene" />
+            </template>
             <span v-if="!sceneUrl || failed" class="scene-status" role="status">
                 {{ failed ? "场景图加载失败" : "未设置场景图" }}
             </span>

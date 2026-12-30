@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from "vue";
+import { origins, slope, wave } from "./school.ts";
 import sprites from "echois-image:images/dream-fish.png";
 import SeaBackdrop from "./SeaBackdrop.vue";
 import { sceneLabels } from "./sceneLabels.ts";
@@ -65,34 +66,6 @@ function paintDots(ink: CanvasRenderingContext2D, mask: HTMLCanvasElement, t: nu
     ink.drawImage(mask, 0, 0, width, height);
     ink.globalCompositeOperation = "source-over";
 }
-// 精灵图每行六格，每格 240 × 120。坐标是各条鱼在原稿上的中心。
-const origins = [
-    [966, 152.5],
-    [105, 218],
-    [1034.5, 216.5],
-    [8, 209],
-    [216, 269.5],
-    [1140.5, 238],
-    [1203.5, 285.5],
-    [57.5, 268],
-    [696, 316.5],
-    [1221.5, 353],
-    [472.5, 351],
-    [924, 353],
-    [181.5, 320.5],
-    [1253.5, 327.5],
-    [189.5, 402],
-    [618, 374.5],
-    [578, 428.5],
-    [1304.5, 413.5],
-    [1489.5, 439],
-    [361, 443],
-    [1366, 465],
-    [449, 460],
-    [1427, 488.5],
-];
-const wave = (x: number) => 307 + 118 * Math.cos(((x - 441) * Math.PI) / 509);
-const slope = (x: number) => Math.atan((wave(x + 1) - wave(x - 1)) / 2);
 function swim(ctx: CanvasRenderingContext2D, img: HTMLImageElement, t: number) {
     if (!img.naturalWidth) return;
     const { width, height } = ctx.canvas;

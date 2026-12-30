@@ -160,6 +160,7 @@ function closeControl() {
                 <Theatre
                     v-else-if="item.app === 'stage' || item.app === 'portrait'"
                     :feed="feed"
+                    :hidden="item.hidden"
                     :portrait-only="item.app === 'portrait'"
                 />
                 <template v-else-if="draft && editing">
