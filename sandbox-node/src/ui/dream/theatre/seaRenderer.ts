@@ -1,6 +1,6 @@
 import seaFragment from "./sea.frag?raw";
 import { origins, slope, wave } from "./school.ts";
-import { sceneLabels } from "./sceneLabels.ts";
+import { sceneLabels, sceneFont } from "./sceneLabels.ts";
 
 const vertex = `#version 300 es
 out vec2 uv;
@@ -98,7 +98,7 @@ export function seaRenderer(canvas: HTMLCanvasElement) {
     atlas.width = 768;
     atlas.height = 512;
     const ctx = atlas.getContext("2d")!;
-    const family = getComputedStyle(canvas).getPropertyValue("--serif").trim() || "sans-serif";
+    const labelFont = sceneFont(document.fonts);
     let previousText = "";
     const poses = new Float32Array(origins.length * 4);
     const labels = new Float32Array(16);
@@ -165,11 +165,15 @@ export function seaRenderer(canvas: HTMLCanvasElement) {
         if (now - labelTime >= 120) {
             labelTime = now;
             const text = sceneLabels(name, t);
-            const signature = JSON.stringify(text);
+            const typeface = labelFont(
+                name,
+                document.documentElement.style.getPropertyValue("--pixel"),
+            );
+            const signature = JSON.stringify([typeface, ...text]);
             if (signature !== previousText) {
                 previousText = signature;
                 ctx.clearRect(0, 0, 768, 512);
-                ctx.font = "88px " + family;
+                ctx.font = typeface;
                 ctx.fillStyle = "white";
                 ctx.shadowColor = "#07093c99";
                 ctx.shadowBlur = 4;

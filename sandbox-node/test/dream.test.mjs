@@ -379,6 +379,37 @@ test('DK 结算其他角色时即使没有心境表通知也能自动解除渗�
     scope.stop();
 });
 
+test('点阵字体迟到时重绘场景名，换场后忽略旧字形请求', async () => {
+    const { sceneFont } = await import('../src/ui/dream/theatre/sceneLabels.ts');
+    const requests = [];
+    const font = sceneFont({
+        load(css, chars) {
+            const pending = Promise.withResolvers();
+            requests.push({ css, chars, ...pending });
+            return pending.promise;
+        },
+    });
+    const pixel = '"点阵宋体"';
+    const fallback = font('潮声站台', '');
+    assert.equal(requests.length, 0);
+    assert.equal(font('潮声站台', pixel), fallback);
+    assert.equal(font('潮声站台', pixel), fallback);
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].css, '88px ' + pixel);
+    for (const c of '■…潮声站台◇') assert.ok(requests[0].chars.includes(c));
+    requests[0].resolve([]);
+    await nextTick();
+    assert.ok(font('潮声站台', pixel).includes(pixel));
+    font('走廊', pixel);
+    font('天台', pixel);
+    requests[1].resolve([]);
+    await nextTick();
+    assert.equal(font('天台', pixel), fallback);
+    requests[2].reject(new Error('离线'));
+    await new Promise(setImmediate);
+    assert.equal(font('天台', pixel), fallback);
+});
+
 test('场景名错峰解码，始终保留一处原名，切换时清除旧名', async () => {
     const { sceneLabels } = await import('../src/ui/dream/theatre/sceneLabels.ts');
     const name = '潮声站台';

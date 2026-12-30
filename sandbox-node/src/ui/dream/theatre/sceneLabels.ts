@@ -22,3 +22,29 @@ export function sceneLabels(name: string, time: number) {
             .join(""),
     );
 }
+
+// 桌面加载字体后才会写入 --pixel。Canvas 不会像 DOM 一样在分包到位后自动重排。
+export function sceneFont(fonts: Pick<FontFaceSet, "load">) {
+    const fallback = '88px "PingFang SC", sans-serif';
+    let requested = "",
+        current = fallback;
+    return (name: string, family: string) => {
+        const key = JSON.stringify([name, family]);
+        if (requested !== key) {
+            requested = key;
+            current = fallback;
+            if (family) {
+                const font = "88px " + family;
+                void fonts
+                    .load(font, "■…" + (name || "等待场景") + glyphs.join(""))
+                    .then(() => {
+                        if (requested === key) current = font + ', "PingFang SC", sans-serif';
+                    })
+                    .catch(() => {
+                        // 字库不可用时继续用系统字体，保留场景动画。
+                    });
+            }
+        }
+        return current;
+    };
+}
