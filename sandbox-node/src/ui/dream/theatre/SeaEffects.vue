@@ -28,18 +28,12 @@ function noise(x: number, y: number) {
         (grid[l + m] * (1 - a) + grid[l + n] * a) * b
     );
 }
-let lastMotion = NaN;
 function onBackdrop(mask: HTMLCanvasElement) {
-    lastMotion = NaN;
     sea.value = mask;
     if (dots.value) paintDots(dots.value.getContext("2d")!, mask, performance.now() / 1000);
 }
 function paintDots(ink: CanvasRenderingContext2D, mask: HTMLCanvasElement, t: number) {
     if (!mask.width || !mask.height) return;
-    // 复用上一帧网点，噪声移动到可见距离时才重新生成。
-    const motion = 4 * Math.sin(t * 0.14);
-    if (Math.abs(motion - lastMotion) < 0.13) return;
-    lastMotion = motion;
     const scale = 1600 / Math.max(mask.width, mask.height);
     const width = Math.round(mask.width * scale);
     const height = Math.round(mask.height * scale);
@@ -50,6 +44,7 @@ function paintDots(ink: CanvasRenderingContext2D, mask: HTMLCanvasElement, t: nu
     ink.clearRect(0, 0, width, height);
     ink.fillStyle = "rgba(225,244,255,.58)";
     ink.beginPath();
+    const motion = 4 * Math.sin(t * 0.14);
     for (let j = 0; j * 8 < height; j++)
         for (let i = 0; i * 11.3 < width; i++) {
             const x = 11.3 * i + (j % 2) * 5.65,
@@ -98,53 +93,21 @@ const origins = [
 ];
 const wave = (x: number) => 307 + 118 * Math.cos(((x - 441) * Math.PI) / 509);
 const slope = (x: number) => Math.atan((wave(x + 1) - wave(x - 1)) / 2);
-// 在精灵图载入时一次生成半透明剪影，避免逐帧过滤整个场景。
-const shadow = document.createElement("canvas");
-function prepareShadow() {
-    const img = fish.value!;
-    shadow.width = img.naturalWidth;
-    shadow.height = img.naturalHeight;
-    const ctx = shadow.getContext("2d")!;
-    ctx.drawImage(img, 0, 0);
-    ctx.globalCompositeOperation = "source-in";
-    ctx.fillStyle = "#0005";
-    ctx.fillRect(0, 0, shadow.width, shadow.height);
-}
-
 function swim(ctx: CanvasRenderingContext2D, img: HTMLImageElement, t: number) {
-    if (!img.naturalWidth || shadow.width !== img.naturalWidth) return;
+    if (!img.naturalWidth) return;
     const { width, height } = ctx.canvas;
     ctx.clearRect(0, 0, width, height);
     const scale = 0.85 * Math.min(width / 1600, height / 900);
-    const poses = origins.map(([start, y0]) => {
+    origins.forEach(([start, y0], i) => {
         const x = ((start + 59 * t + 140) % 1880) - 140;
         const y = wave(x) + y0 - wave(start) + 2.5 * Math.sin(2.2 * t + start);
-        return {
-            x: (x * width) / 1600,
-            y: (y * height) / 900,
-            angle: slope(x) - slope(start) + 0.022 * Math.sin(3 * t + start),
-        };
+        ctx.save();
+        ctx.translate((x * width) / 1600, (y * height) / 900);
+        ctx.rotate(slope(x) - slope(start) + 0.022 * Math.sin(3 * t + start));
+        ctx.scale(scale, scale);
+        ctx.drawImage(img, (i % 6) * 240, Math.floor(i / 6) * 120, 240, 120, -120, -60, 240, 120);
+        ctx.restore();
     });
-    for (const sheet of [shadow, img]) {
-        const offset = sheet === shadow ? height * 0.022 : 0;
-        poses.forEach(({ x, y, angle }, i) => {
-            const c = scale * Math.cos(angle),
-                s = scale * Math.sin(angle);
-            ctx.setTransform(c, s, -s, c, x, y + offset);
-            ctx.drawImage(
-                sheet,
-                (i % 6) * 240,
-                Math.floor(i / 6) * 120,
-                240,
-                120,
-                -120,
-                -60,
-                240,
-                120,
-            );
-        });
-    }
-    ctx.resetTransform();
 }
 let frame = 0;
 let resize: ResizeObserver;
@@ -155,7 +118,7 @@ onMounted(() => {
     resize = new ResizeObserver(([{ contentRect }]) => {
         const density = Math.min(
             devicePixelRatio,
-            1600 / Math.max(1, contentRect.width, contentRect.height),
+            2400 / Math.max(1, contentRect.width, contentRect.height),
         );
         canvas.width = Math.round(contentRect.width * density);
         canvas.height = Math.round(contentRect.height * density);
@@ -185,7 +148,7 @@ onUnmounted(() => {
 <template>
     <SeaBackdrop @paint="onBackdrop" />
     <canvas ref="dots" width="1600" height="900" aria-hidden="true" />
-    <img ref="fish" hidden :src="sprites" alt="" @load="prepareShadow" />
+    <img ref="fish" hidden :src="sprites" alt="" />
     <strong v-for="(label, i) in labels" :key="i" :title="name" aria-hidden="true">{{
         label
     }}</strong>
@@ -199,6 +162,9 @@ canvas {
     height: 100%;
     pointer-events: none;
     object-fit: fill;
+}
+.school {
+    filter: drop-shadow(0 2.2cqh 0 #0005);
 }
 strong {
     position: absolute;
