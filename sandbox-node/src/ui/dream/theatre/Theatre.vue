@@ -4,7 +4,11 @@ import type { useBroadcast } from "./broadcast.ts";
 import SceneMorph from "./SceneMorph.vue";
 import SeaEffects from "./SeaEffects.vue";
 const preview = import.meta.env.DEV;
-const props = defineProps<{ feed: ReturnType<typeof useBroadcast>; portraitOnly: boolean }>();
+const props = defineProps<{
+    feed: ReturnType<typeof useBroadcast>;
+    portraitOnly: boolean;
+    hidden: boolean;
+}>();
 const { role, portrait, calling, scene, sceneUrl, speaking } = props.feed;
 const address = computed(() => "dream://scene/" + (scene.value.trim() || "等待场景"));
 const reload = ref(0);
@@ -170,7 +174,13 @@ watch(figure, bounce, { flush: "post" });
                 </svg>
             </button>
         </div>
-        <div class="artwork" ref="artwork" role="group" :aria-label="scene || '等待场景'">
+        <div
+            v-if="!hidden"
+            class="artwork"
+            ref="artwork"
+            role="group"
+            :aria-label="scene || '等待场景'"
+        >
             <SceneMorph :src="sceneUrl" :name="scene" :reload="reload" @failed="failed = $event" />
             <SeaEffects :name="scene" />
             <span v-if="!sceneUrl || failed" class="scene-status" role="status">

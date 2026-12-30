@@ -219,9 +219,9 @@ PL 可登记自己的碎片。本人或 DK 可结算渗透。玩家需要沙盒�
 
 角色窗口通过 [panel.ts](src/panel.ts) 的 `bindChecks(name)` 固定指令目标，再由 [composeView](src/composables/panel.ts) 组合该窗口的检定、渗透和碎片草稿。不要用全桌的 `selectTarget()` 实现窗口置顶。检定仍由指令写入湿格。修改简版共用组件时运行 `pnpm verify:frames`，同时检查简版和梦境 98 的显示。
 
-[SceneMorph.vue](src/ui/dream/theatre/SceneMorph.vue) 使用 SVG 噪声和位移滤镜处理两张底图。转场只作用于底图，蒙版、场景名、游鱼和地址栏独立渲染。
+[SceneMorph.vue](src/ui/dream/theatre/SceneMorph.vue) 使用 SVG 噪声和位移滤镜处理两张底图。Firefox 保留同样的缩放和时长，改用四处扩散的渐变蒙版揭开新图。最小化场景时卸载画面，恢复时直接显示最新场景。转场只作用于底图，蒙版、场景名、游鱼和地址栏独立渲染。
 
-**演出素材**　[场景布局](src/ui/dream/theatre/sceneLayout.ts) 分别定位四张独立蒙版 `dream-mask-1.png` 至 `dream-mask-4.png`。奇数列贴顶，偶数列贴底，宽窗扩展列宽，窄高窗延长实心段。两张 `dream-wave-*.png` 静止在右上角和左下角，游动鱼群使用 `assets/images/dream-fish.png`，网点由 [SeaEffects.vue](src/ui/dream/theatre/SeaEffects.vue) 按噪声动态绘制，图片通过[素材清单](../assets/manifest.json)引用房主素材库。[示例立绘](dev/dream-portrait.svg) 只在开发预览中显示，正式构建使用宿主的 `<character mode="full">`。示例场景图见[本地预览场景](#本地预览场景)。
+**演出素材**　[场景布局](src/ui/dream/theatre/sceneLayout.ts) 分别定位四张独立蒙版 `dream-mask-1.png` 至 `dream-mask-4.png`。奇数列贴顶，偶数列贴底，宽窗扩展列宽，窄高窗延长实心段。两张 `dream-wave-*.png` 静止在右上角和左下角，游动鱼群使用 `assets/images/dream-fish.png`，网点由 [SeaEffects.vue](src/ui/dream/theatre/SeaEffects.vue) 按噪声动态绘制并复用相近帧。鱼群画布长边上限为 1600 像素，投影由精灵图预先生成。图片通过[素材清单](../assets/manifest.json)引用房主素材库。[示例立绘](dev/dream-portrait.svg) 只在开发预览中显示，正式构建使用宿主的 `<character mode="full">`。示例场景图见[本地预览场景](#本地预览场景)。
 
 可在 [mock.ts](dev/mock.ts) 调整场景和发言样例。
 

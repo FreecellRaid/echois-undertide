@@ -4,6 +4,8 @@ import { computed, onUnmounted, ref, useId, watch } from "vue";
 const props = defineProps<{ src: string; name: string; reload: number }>();
 const emit = defineEmits<{ failed: [value: boolean] }>();
 const id = useId();
+// Firefox 对大幅 SVG 噪声位移逐帧处理开销很高。用相互扩散的水纹揭开新图。
+const ripple = CSS.supports("-moz-appearance", "none");
 const layer = ref<HTMLDivElement>();
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 type Picture = { key: number; src: string };
@@ -15,6 +17,15 @@ const morphing = ref(false);
 const span = ref(1);
 const swell = computed(() => Math.sin(Math.PI * progress.value));
 const displacement = computed(() => span.value * 0.31 * swell.value);
+const reveal = computed(() => {
+    const radius = progress.value * 115;
+    return ["22% 38%", "73% 62%", "55% 12%", "35% 94%"]
+        .map(
+            (center) =>
+                `radial-gradient(ellipse farthest-corner at ${center}, #000 ${radius - 15}%, transparent ${radius}%)`,
+        )
+        .join(",");
+});
 let sequence = 0;
 let frame = 0;
 
@@ -78,7 +89,7 @@ onUnmounted(() => cancelAnimationFrame(frame));
 <template>
     <div class="scene" ref="layer">
         <!-- 直接过滤宿主解析的 img，跨域素材也无需读取像素或重新请求。 -->
-        <svg v-if="morphing" width="0" height="0" aria-hidden="true">
+        <svg v-if="morphing && !ripple" width="0" height="0" aria-hidden="true">
             <defs>
                 <filter
                     v-for="side in ['out', 'in']"
@@ -127,9 +138,11 @@ onUnmounted(() => cancelAnimationFrame(frame));
             :alt="name"
             :style="{
                 visibility: !morphing && picture === incoming ? 'hidden' : 'visible',
-                filter: morphing
-                    ? 'url(#' + id + (picture === incoming ? 'in' : 'out') + ')'
-                    : undefined,
+                maskImage: ripple && morphing && picture === incoming ? reveal : undefined,
+                filter:
+                    morphing && !ripple
+                        ? 'url(#' + id + (picture === incoming ? 'in' : 'out') + ')'
+                        : undefined,
                 transform: morphing ? 'scale(' + (1 + swell * 0.18) + ')' : undefined,
             }"
             @load="loaded(picture.key)"
