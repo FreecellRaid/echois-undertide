@@ -11,34 +11,39 @@ function sceneSource(raw: string) {
 }
 
 export function useBroadcast(host: EIApi, viewer: Ref<string>) {
-    function field(key: () => string, ready?: Ref<boolean>) {
+    function field(
+        source: () => string,
+        { property, template }: { property?: "显示名称" | "副标题"; template?: string } = {},
+    ) {
         const value = ref("");
         watch(
-            [key, viewer],
-            ([key], _, cleanup) => {
+            [source, viewer],
+            ([name], _, cleanup) => {
                 value.value = "";
-                if (ready) ready.value = false;
-                if (!key) return;
+                if (!name) return;
+                // 查找名无法拼成单一路径时，仍可让宿主解析发言者模板。
+                let key = name;
+                if (property) {
+                    key = name.trim() && !/[.\n\r]/.test(name) ? path(name, property) : "";
+                }
+                if (!key && !template) return;
                 let active = true,
                     received = false;
                 const update = (v: unknown) => {
-                    if (!active) return;
-                    value.value =
-                        typeof v === "string" && v !== "??" && v !== fields.missingValue
-                            ? v
-                            : "";
-                    if (ready) ready.value = true;
+                    if (active) value.value = typeof v === "string" ? v : "";
                 };
-                const off = host.subscribe(key, (v) => {
-                    received = true;
-                    update(v);
-                });
+                const off =
+                    key &&
+                    host.subscribe(key, (v) => {
+                        received = true;
+                        update(v);
+                    });
                 cleanup(() => {
                     active = false;
-                    off();
+                    if (off) off();
                 });
-                void host
-                    .read(key)
+                const initial = template ? host.parse(template) : host.read(key);
+                void initial
                     .then((v) => {
                         if (!received) update(v);
                     })
@@ -46,29 +51,27 @@ export function useBroadcast(host: EIApi, viewer: Ref<string>) {
             },
             { immediate: true },
         );
-        return value;
-    }
-    const role = field(() => "当前.角色.1");
-    const speaker = field(() => "当前.发言者");
-    const text = field(() => "当前.消息");
-    function characterField(
-        key: Ref<string>,
-        property: "显示名称" | "副标题" | "真名" | "假名",
-        ready?: Ref<boolean>,
-    ) {
-        return field(
-            () => (key.value.trim() && !/[.\n\r]/.test(key.value) ? path(key.value, property) : ""),
-            ready,
+        // 发言信息保留原文，由终端按字段精确判断占位符。
+        if (template) return value;
+        return computed(() =>
+            value.value === "??" || value.value === fields.missingValue ? "" : value.value,
         );
     }
+    const role = field(() => "当前.角色.1");
+    const speaker = field(() => "当前.发言者", { template: "${当前.发言者}" });
+    const text = field(() => "当前.消息");
     const calling = computed(() => !role.value.trim());
-    const portrait = characterField(role, "显示名称");
-    // 无卡发言者也有真名。等假名返回后再回退，避免先闪出真名。
-    const aliasReady = ref(false);
-    const alias = characterField(speaker, "假名", aliasReady);
-    const realName = characterField(speaker, "真名");
-    const author = computed(() => (aliasReady.value ? alias.value || realName.value : ""));
-    const subtitle = characterField(speaker, "副标题");
+    const portrait = field(() => role.value, { property: "显示名称" });
+    const displayName = field(() => speaker.value, {
+        property: "显示名称",
+        template: "${角色.${当前.发言者}.显示名称}",
+    });
+    const title = field(() => speaker.value, {
+        property: "副标题",
+        template: "${角色.${当前.发言者}.副标题}",
+    });
+    const author = computed(() => (displayName.value === "??" ? speaker.value : displayName.value));
+    const subtitle = computed(() => (title.value === "??" ? "" : title.value));
     const scene = field(() => "当前.场景名");
     const rawScene = field(() => "当前.场景图");
     const sceneUrl = computed(() => sceneSource(rawScene.value));

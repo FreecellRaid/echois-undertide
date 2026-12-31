@@ -217,7 +217,43 @@ test('梦境 98 的控制面板保存其他角色的名单时不切换代骰角�
     panel.dispose();
 });
 
-test('立绘按发言者与第一角色的查找名高亮，不受字幕和假名影响', async () => {
+test('发言终端直接解析显示名称和副标题，只有两个半角问号触发回退或隐藏', async () => {
+    const { useBroadcast } = await import('../src/ui/dream/theatre/broadcast.ts');
+    const { ei } = fixture();
+    const templates = [];
+    const values = new Map([
+        ['${当前.发言者}', '向导'],
+        ['${角色.${当前.发言者}.显示名称}', '??'],
+        ['${角色.${当前.发言者}.副标题}', '摆渡人'],
+    ]);
+    ei.parse = async (template) => {
+        templates.push(template);
+        return values.get(template);
+    };
+    const callbacks = new Map();
+    ei.subscribe = (key, fn) => {
+        callbacks.set(key, fn);
+        return () => callbacks.delete(key);
+    };
+    const scope = effectScope();
+    const feed = scope.run(() => useBroadcast(ei, ref('GM')));
+    await new Promise(setImmediate);
+    assert.deepEqual(templates, [...values.keys()]);
+    assert.equal(feed.author.value, '向导');
+    assert.equal(feed.subtitle.value, '摆渡人');
+    assert.equal(callbacks.has('角色.向导.假名'), false);
+    assert.equal(callbacks.has('角色.向导.真名'), false);
+    for (const value of ['？？', '？?', '?？', '???', ' ?? ', '未知变量', '', '??']) {
+        callbacks.get('角色.向导.显示名称')(value);
+        callbacks.get('角色.向导.副标题')(value);
+        assert.equal(feed.author.value, value === '??' ? '向导' : value);
+        assert.equal(feed.subtitle.value, value === '??' ? '' : value);
+    }
+    scope.stop();
+    assert.equal(callbacks.size, 0);
+});
+
+test('立绘按发言者与第一角色的查找名高亮，不受字幕和显示名称影响', async () => {
     const { useBroadcast } = await import('../src/ui/dream/theatre/broadcast.ts');
     const { ei, data } = fixture();
     const callbacks = new Map();
@@ -227,14 +263,21 @@ test('立绘按发言者与第一角色的查找名高亮，不受字幕和假�
         subs.add(fn);
         return () => subs.delete(fn);
     };
-    const read = ei.read;
-    const pendingAlias = Promise.withResolvers();
-    ei.read = (key) => key === '角色.乙.假名' ? pendingAlias.promise : read(key);
+    const pendingName = Promise.withResolvers();
+    const pendingTitle = Promise.withResolvers();
+    ei.parse = async (template) => {
+        const key = template.slice(2, -1).replace('${当前.发言者}', data.get('当前.发言者'));
+        if (key === '角色.乙.显示名称') return pendingName.promise;
+        if (key === '角色.乙.副标题') return pendingTitle.promise;
+        return data.get(key);
+    };
+    function speak(name) {
+        data.set('当前.发言者', name);
+        for (const fn of callbacks.get('当前.发言者')) fn(name);
+    }
     data.set('当前.角色.1', '甲');
     data.set('当前.发言者', '甲');
     data.set('角色.甲.显示名称', '旅人');
-    data.set('角色.甲.真名', '甲');
-    data.set('角色.甲.假名', '旅人');
     data.set('角色.甲.副标题', '乘客');
     data.set('当前.消息', '你好');
     const url = 'https://example.org/scene/sky.png?size=1200&token=a%2Bb';
@@ -267,40 +310,37 @@ test('立绘按发言者与第一角色的查找名高亮，不受字幕和假�
     }
     for (const fn of callbacks.get('当前.消息')) fn('');
     assert.equal(feed.speaking.value, true);
-    for (const fn of callbacks.get('当前.发言者')) fn('旅人');
+    speak('旅人');
     assert.equal(feed.speaking.value, false);
-    for (const fn of callbacks.get('当前.发言者')) fn('乙');
+    speak('乙');
     for (const fn of callbacks.get('当前.消息')) fn('再见');
     await nextTick();
     assert.equal(feed.speaking.value, false);
     assert.equal(feed.author.value, '');
     assert.equal(feed.subtitle.value, '');
     assert.equal(callbacks.get('角色.甲.副标题').size, 0);
-    assert.equal(callbacks.get('角色.甲.假名').size, 0);
-    assert.equal(callbacks.get('角色.甲.真名').size, 0);
-    assert.equal(callbacks.has('角色.乙.显示名称'), false);
-    for (const fn of callbacks.get('角色.乙.真名')) fn('向导');
-    assert.equal(feed.author.value, '');
-    pendingAlias.resolve('来客');
-    await nextTick();
+    assert.equal(callbacks.get('角色.甲.显示名称').size, 1); // 立绘仍为甲
+    for (const fn of callbacks.get('角色.乙.显示名称')) fn('来客');
+    pendingName.resolve('较早的名字');
+    await new Promise(setImmediate);
     assert.equal(feed.author.value, '来客');
-    for (const [alias, expected] of [['??', '向导'], ['旅人', '旅人'], ['', '向导']]) {
-        for (const fn of callbacks.get('角色.乙.假名')) fn(alias);
-        assert.equal(feed.author.value, expected);
-    }
-    for (const fn of callbacks.get('角色.乙.副标题')) fn('??');
-    assert.equal(feed.subtitle.value, '');
     assert.equal(feed.calling.value, false);
     for (const fn of callbacks.get('当前.角色.1')) fn('');
     await nextTick();
     assert.equal(feed.role.value, '');
     assert.equal(feed.calling.value, true);
     assert.equal(feed.portrait.value, '');
-    for (const fn of callbacks.get('当前.发言者')) fn('');
+    speak('');
+    await nextTick();
     assert.equal(feed.speaking.value, false);
-    for (const fn of callbacks.get('当前.发言者')) fn('甲');
+    assert.equal(feed.author.value, '');
+    speak('甲');
     for (const fn of callbacks.get('当前.角色.1')) fn('甲');
     await new Promise(setImmediate);
+    pendingTitle.resolve('上一位发言者的副标题');
+    await new Promise(setImmediate);
+    assert.equal(feed.author.value, '旅人');
+    assert.equal(feed.subtitle.value, '乘客');
     assert.equal(feed.calling.value, false);
     assert.equal(feed.speaking.value, true);
     assert.equal(feed.portrait.value, '旅人');

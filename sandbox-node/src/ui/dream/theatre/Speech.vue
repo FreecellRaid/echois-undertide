@@ -11,7 +11,7 @@ watch([author, subtitle, text], () => pane.value?.scrollTo(0, 0), { flush: "post
     <div ref="pane" class="terminal" aria-live="polite" aria-atomic="true" tabindex="0">
         <div class="prompt">
             <span aria-hidden="true">C:&#92;</span><b>{{ author || "发言" }}</b
-            ><span v-if="author && subtitle.trim()">&#92;{{ subtitle.trim() }}</span
+            ><span v-if="subtitle">&#92;{{ subtitle }}</span
             ><span aria-hidden="true">&gt;</span>
         </div>
         <p>{{ text || "等待发言…" }}<i aria-hidden="true"></i></p>
