@@ -1,5 +1,7 @@
 # 回声岛自定义指令
 
+截至 2027-01-01，[检定](https://echois.fun/p-w2czaSt5an?type=RuleScript)、[风干](https://echois.fun/p-2IBLRPbYzA?type=RuleScript)和[晾干](https://echois.fun/p-yjMGQu0271?type=RuleScript)均为公开待审，暂无已发布版本。待审稿只读。作者房间可加载当前稿试跑，普通房间需等指令发布。各原稿的 revision 见[更新记录](../CHANGELOG.md)。
+
 在仓库根运行 `pnpm build:tide`、`pnpm build:wind` 或 `pnpm build:dry`，分别构建并测试单条指令。运行 `pnpm verify:scripts` 进行类型检查、构建和逐条官方检查。运行 `pnpm test` 可用创建器生成的角色卡联测三条指令的实际产物与面板。安装、拉取原稿和发布见[仓库发布流程](../README.md#发布流程)。
 
 每条指令的源文件为各自目录的 `index.ts`，与作品配置 `echois.json` 同目录。平台注入的变量和函数见 [host.d.ts](host.d.ts)，心境读写见 [mood-state.ts](mood-state.ts)，状态规则见 [core](../packages/core/mood.ts)。[构建脚本](build.mjs) 用 esbuild 内联依赖，生成独立的函数体，检查语法和含首行源码注释的 10 KiB 上限。最终文件位于仓库根目录的 `dist/<指令名>.js`。单项检查和测试在临时项目中读取本次生成的脚本，跨模块联测读取根目录的最终文件。
@@ -60,7 +62,7 @@
 
 ## 房间验收
 
-本轮已完成本地联测，真实房间待回归。请用测试角色对照聊天记录和角色变量。
+三条指令已通过建卡与面板的本地联测。新版 `*湿格` 的完整房间回归尚无记录。请在加载了当前稿的作者测试房间中，用测试角色对照聊天记录和角色变量。
 
 - 用三个正常心境的实际简称输入 `.tide 心境1 心境2 w心境3`，核对候选和 `w` 前缀。前两格变湿，只有大失败时第三格也变湿，变化合并为一条提示。
 - 用暗骰按简称检定，确认本人收到变化提示，旁观玩家看不到该提示。
